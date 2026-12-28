@@ -519,4 +519,97 @@ class AppLocalizationsFr extends AppLocalizations {
   String version(String version) {
     return 'Version $version';
   }
+
+  @override
+  String get parentalControl => 'Contrôle parental';
+
+  @override
+  String get setPin => 'Définir un code PIN';
+
+  @override
+  String get changePin => 'Changer le code PIN';
+
+  @override
+  String get removePin => 'Supprimer le code PIN';
+
+  @override
+  String get enterPin => 'Saisissez le code PIN';
+
+  @override
+  String get newPin => 'Nouveau code PIN (4 chiffres)';
+
+  @override
+  String get confirmPin => 'Confirmez le code PIN';
+
+  @override
+  String get pinMismatch => 'Les deux codes ne correspondent pas.';
+
+  @override
+  String pinWrong(int attempts) {
+    String _temp0 = intl.Intl.pluralLogic(
+      attempts,
+      locale: localeName,
+      other: 'Code incorrect. Encore $attempts essais.',
+      one: 'Code incorrect. Encore 1 essai.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pinBlocked(int minutes) {
+    return 'Trop d’essais. Réessayez dans $minutes min.';
+  }
+
+  @override
+  String get forgotPin => 'Code oublié ?';
+
+  @override
+  String get forgotPinHelp =>
+      'Saisissez le mot de passe ou le lien M3U de l’un de vos comptes pour supprimer le code.';
+
+  @override
+  String get resetPin => 'Réinitialiser';
+
+  @override
+  String get resetFailed => 'Ce mot de passe ne correspond à aucun compte.';
+
+  @override
+  String get pinRemoved => 'Code PIN supprimé';
+
+  @override
+  String get pinSaved => 'Code PIN enregistré';
+
+  @override
+  String get unlockContent => 'Déverrouiller les contenus';
+
+  @override
+  String get lockAgain => 'Reverrouiller les contenus';
+
+  @override
+  String get contentUnlocked =>
+      'Contenus déverrouillés jusqu’à la fermeture de l’application';
+
+  @override
+  String get manageCategories => 'Catégories masquées et verrouillées';
+
+  @override
+  String get hiddenLabel => 'Masquée';
+
+  @override
+  String get lockedLabel => 'Verrouillée';
+
+  @override
+  String get pinNeededFirst =>
+      'Définissez d’abord un code PIN pour verrouiller des contenus.';
+
+  @override
+  String get lockedCategory => 'Catégorie verrouillée';
+
+  @override
+  String digitKey(int digit) {
+    return 'Chiffre $digit';
+  }
+
+  @override
+  String get eraseKey => 'Effacer';
 }

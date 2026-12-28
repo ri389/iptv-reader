@@ -976,6 +976,162 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Version {version}'**
   String version(String version);
+
+  /// No description provided for @parentalControl.
+  ///
+  /// In fr, this message translates to:
+  /// **'Contrôle parental'**
+  String get parentalControl;
+
+  /// No description provided for @setPin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Définir un code PIN'**
+  String get setPin;
+
+  /// No description provided for @changePin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer le code PIN'**
+  String get changePin;
+
+  /// No description provided for @removePin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer le code PIN'**
+  String get removePin;
+
+  /// No description provided for @enterPin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez le code PIN'**
+  String get enterPin;
+
+  /// No description provided for @newPin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau code PIN (4 chiffres)'**
+  String get newPin;
+
+  /// No description provided for @confirmPin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmez le code PIN'**
+  String get confirmPin;
+
+  /// No description provided for @pinMismatch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les deux codes ne correspondent pas.'**
+  String get pinMismatch;
+
+  /// No description provided for @pinWrong.
+  ///
+  /// In fr, this message translates to:
+  /// **'{attempts, plural, =1{Code incorrect. Encore 1 essai.} other{Code incorrect. Encore {attempts} essais.}}'**
+  String pinWrong(int attempts);
+
+  /// No description provided for @pinBlocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop d’essais. Réessayez dans {minutes} min.'**
+  String pinBlocked(int minutes);
+
+  /// No description provided for @forgotPin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code oublié ?'**
+  String get forgotPin;
+
+  /// No description provided for @forgotPinHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez le mot de passe ou le lien M3U de l’un de vos comptes pour supprimer le code.'**
+  String get forgotPinHelp;
+
+  /// No description provided for @resetPin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réinitialiser'**
+  String get resetPin;
+
+  /// No description provided for @resetFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce mot de passe ne correspond à aucun compte.'**
+  String get resetFailed;
+
+  /// No description provided for @pinRemoved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code PIN supprimé'**
+  String get pinRemoved;
+
+  /// No description provided for @pinSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code PIN enregistré'**
+  String get pinSaved;
+
+  /// No description provided for @unlockContent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déverrouiller les contenus'**
+  String get unlockContent;
+
+  /// No description provided for @lockAgain.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reverrouiller les contenus'**
+  String get lockAgain;
+
+  /// No description provided for @contentUnlocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Contenus déverrouillés jusqu’à la fermeture de l’application'**
+  String get contentUnlocked;
+
+  /// No description provided for @manageCategories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégories masquées et verrouillées'**
+  String get manageCategories;
+
+  /// No description provided for @hiddenLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Masquée'**
+  String get hiddenLabel;
+
+  /// No description provided for @lockedLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Verrouillée'**
+  String get lockedLabel;
+
+  /// No description provided for @pinNeededFirst.
+  ///
+  /// In fr, this message translates to:
+  /// **'Définissez d’abord un code PIN pour verrouiller des contenus.'**
+  String get pinNeededFirst;
+
+  /// No description provided for @lockedCategory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie verrouillée'**
+  String get lockedCategory;
+
+  /// No description provided for @digitKey.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chiffre {digit}'**
+  String digitKey(int digit);
+
+  /// No description provided for @eraseKey.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer'**
+  String get eraseKey;
 }
 
 class _AppLocalizationsDelegate

@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
-import '../../ui/focus.dart';
 import '../../ui/widgets.dart';
+import '../common/category_browser.dart';
 import 'movie_detail_screen.dart';
 import 'series_detail_screen.dart';
 
@@ -41,16 +41,18 @@ Future<void> toggleVodFavorite(BuildContext context, WidgetRef ref, AccountRow a
 
 final _favoriteVodProvider = FutureProvider.autoDispose.family<List<VodItem>, ({int accountId, ContentKind kind})>(
   (ref, arg) async {
+    final excluded = ref.watch(excludedCategoriesProvider(arg));
     final favs = await ref.watch(favoritesProvider(arg.accountId).future);
+    if (excluded == null) return const [];
     final db = ref.watch(databaseProvider);
     final out = <VodItem>[];
     for (final f in favs.where((f) => f.kind == arg.kind.index)) {
       if (arg.kind == ContentKind.movie) {
         final m = await db.movieByKey(arg.accountId, f.stableKey);
-        if (m != null) out.add(VodItem.movie(m));
+        if (m != null && !excluded.contains(m.categoryId)) out.add(VodItem.movie(m));
       } else {
         final s = await db.seriesByKey(arg.accountId, f.stableKey);
-        if (s != null) out.add(VodItem.series(s));
+        if (s != null && !excluded.contains(s.categoryId)) out.add(VodItem.series(s));
       }
     }
     return out;
@@ -81,74 +83,31 @@ class _VodBrowserState extends ConsumerState<VodBrowser> {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => EmptyState(message: failureMessage(l, e)),
       data: (categories) {
-        final entries = <(String, String)>[
-          if (favs.isNotEmpty) (_favoritesKey, l.favorites),
-          for (final c in categories) (c.externalId, c.name),
+        final entries = [
+          if (favs.isNotEmpty) CategoryEntry(_favoritesKey, l.favorites, icon: Icons.star),
+          for (final c in categories) CategoryEntry(c.category.externalId, c.category.name, locked: c.locked),
         ];
         if (entries.isEmpty) return EmptyState(message: l.catalogLoading, icon: Icons.movie_outlined);
-        final selected = entries.any((e) => e.$1 == _category) ? _category! : entries.first.$1;
-        final wide = MediaQuery.sizeOf(context).width >= 720;
-        final grid = selected == _favoritesKey
-            ? _StaticGrid(account: widget.account, items: favs)
-            : _PagedGrid(
-                key: ValueKey('${widget.kind}-$selected'),
-                account: widget.account,
-                kind: widget.kind,
-                categoryId: selected,
-              );
-
-        if (!wide) {
-          return Column(children: [
-            SizedBox(
-              height: 64,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                itemCount: entries.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (_, i) => ChoiceChip(
-                  label: Text(entries[i].$2),
-                  selected: entries[i].$1 == selected,
-                  onSelected: (_) => setState(() => _category = entries[i].$1),
-                ),
-              ),
-            ),
-            Expanded(child: grid),
-          ]);
+        final selected = defaultCategory(entries, _category);
+        final Widget grid;
+        if (selected == null) {
+          grid = EmptyState(message: l.lockedCategory, icon: Icons.lock);
+        } else if (selected == _favoritesKey) {
+          grid = _StaticGrid(account: widget.account, items: favs);
+        } else {
+          grid = _PagedGrid(
+            key: ValueKey('${widget.kind}-$selected'),
+            account: widget.account,
+            kind: widget.kind,
+            categoryId: selected,
+          );
         }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              width: 260,
-              child: FocusTraversalGroup(
-                child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  itemCount: entries.length,
-                  itemBuilder: (_, i) {
-                    final (key, name) = entries[i];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                      child: FocusCard(
-                        scale: 1.02,
-                        autofocus: i == 0,
-                        onFocus: () => setState(() => _category = key),
-                        onPressed: () => setState(() => _category = key),
-                        semanticLabel: name,
-                        child: Container(
-                          color: key == selected ? Theme.of(context).colorScheme.secondaryContainer : null,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                          child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-            const VerticalDivider(width: 1),
-            Expanded(child: FocusTraversalGroup(child: grid)),
-          ],
+        return CategoryBrowser(
+          entries: entries,
+          selected: selected,
+          onSelect: (k) => setState(() => _category = k),
+          sideWidth: 260,
+          child: grid,
         );
       },
     );

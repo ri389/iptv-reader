@@ -7,6 +7,7 @@ import '../../data/db/database.dart';
 import '../../data/kinds.dart';
 import '../../ui/focus.dart';
 import '../../ui/widgets.dart';
+import '../common/category_browser.dart';
 import '../player/play_request.dart';
 import '../player/player_screen.dart';
 
@@ -38,12 +39,15 @@ List<ChannelRow> groupVariants(List<ChannelRow> channels) {
 
 /// Favorite channels in the user's order; also the zapping order (FAV-03).
 final favoriteChannelsProvider = FutureProvider.autoDispose.family<List<ChannelRow>, int>((ref, accountId) async {
+  // PAR-03: favorites in a locked category stay out until the PIN is entered.
+  final excluded = ref.watch(excludedCategoriesProvider((accountId: accountId, kind: ContentKind.live)));
   final favs = await ref.watch(favoritesProvider(accountId).future);
+  if (excluded == null) return const [];
   final db = ref.watch(databaseProvider);
   final out = <ChannelRow>[];
   for (final f in favs.where((f) => f.kind == ContentKind.live.index)) {
     final ch = await db.channelByKey(accountId, f.stableKey);
-    if (ch != null) out.add(ch);
+    if (ch != null && !excluded.contains(ch.categoryId)) out.add(ch);
   }
   return out;
 });
@@ -76,72 +80,19 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => EmptyState(message: failureMessage(l, e)),
       data: (categories) {
-        final entries = <(String, String)>[
-          if (favs.isNotEmpty) (favoritesCategoryKey, l.favorites),
-          for (final c in categories) (c.externalId, c.name),
+        final entries = [
+          if (favs.isNotEmpty) CategoryEntry(favoritesCategoryKey, l.favorites, icon: Icons.star),
+          for (final c in categories) CategoryEntry(c.category.externalId, c.category.name, locked: c.locked),
         ];
         if (entries.isEmpty) return EmptyState(message: l.catalogLoading, icon: Icons.live_tv);
-        final selected = entries.any((e) => e.$1 == _category) ? _category! : entries.first.$1;
-        final wide = MediaQuery.sizeOf(context).width >= 720;
-
-        final channelPane = _ChannelPane(account: widget.account, categoryKey: selected);
-        if (!wide) {
-          return Column(children: [
-            SizedBox(
-              height: 64,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                itemCount: entries.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (_, i) => ChoiceChip(
-                  label: Text(entries[i].$2),
-                  selected: entries[i].$1 == selected,
-                  onSelected: (_) => setState(() => _category = entries[i].$1),
-                ),
-              ),
-            ),
-            Expanded(child: channelPane),
-          ]);
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              width: 280,
-              child: FocusTraversalGroup(
-                child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  itemCount: entries.length,
-                  itemBuilder: (_, i) {
-                    final (key, name) = entries[i];
-                    final isSel = key == selected;
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                      child: FocusCard(
-                        scale: 1.02,
-                        autofocus: i == 0,
-                        // Moving the focus is enough to browse (remote-first).
-                        onFocus: () => setState(() => _category = key),
-                        onPressed: () => setState(() => _category = key),
-                        semanticLabel: name,
-                        child: Container(
-                          color: isSel ? Theme.of(context).colorScheme.secondaryContainer : null,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                          child: Row(children: [
-                            if (key == favoritesCategoryKey) ...[const Icon(Icons.star, size: 18), const SizedBox(width: 8)],
-                            Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                          ]),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-            const VerticalDivider(width: 1),
-            Expanded(child: channelPane),
-          ],
+        final selected = defaultCategory(entries, _category);
+        return CategoryBrowser(
+          entries: entries,
+          selected: selected,
+          onSelect: (k) => setState(() => _category = k),
+          child: selected == null
+              ? EmptyState(message: l.lockedCategory, icon: Icons.lock)
+              : _ChannelPane(account: widget.account, categoryKey: selected),
         );
       },
     );

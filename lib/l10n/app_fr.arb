@@ -1,7 +1,6 @@
 {
   "@@locale": "fr",
   "appTitle": "OPLI Player",
-
   "welcomeTitle": "Bienvenue",
   "welcomeSubtitle": "Ajoutez le compte IPTV que vous possédez déjà.",
   "addAccountTitle": "Ajouter un compte",
@@ -18,27 +17,30 @@
   "connect": "Se connecter",
   "checking": "Vérification…",
   "importing": "Import du catalogue… {percent} %",
-  "@importing": {"placeholders": {"percent": {"type": "int"}}},
+  "@importing": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "httpWarning": "Connexion non chiffrée (HTTP) : vos identifiants circulent en clair sur le réseau.",
   "xtreamDetected": "Ce lien vient d’un serveur Xtream. Le mode Xtream est plus complet (fiches, guide, état du compte).",
   "useXtream": "Utiliser Xtream",
   "keepM3u": "Garder M3U",
   "legalNotice": "OPLI Player est un lecteur : il ne fournit, ne vend et n’héberge aucun contenu.",
-
   "errorInvalidCredentials": "Identifiant ou mot de passe incorrect.",
   "errorUnreachable": "Serveur injoignable. Vérifiez l’adresse et votre connexion.",
   "errorExpired": "Ce compte a expiré ou est désactivé.",
   "errorInvalidList": "Cette adresse ne renvoie pas une liste M3U valide.",
   "errorTimeout": "Le serveur met trop de temps à répondre.",
   "errorUnknown": "Une erreur inattendue est survenue.",
-
   "navHome": "Accueil",
   "navLive": "Direct",
   "navMovies": "Films",
   "navSeries": "Séries",
   "navSearch": "Recherche",
   "navSettings": "Réglages",
-
   "continueWatching": "Reprendre",
   "recentChannels": "Dernières chaînes",
   "favorites": "Favoris",
@@ -46,14 +48,25 @@
   "recentSeries": "Séries ajoutées récemment",
   "catalogLoading": "Votre catalogue se charge…",
   "syncing": "Actualisation… {percent} %",
-  "@syncing": {"placeholders": {"percent": {"type": "int"}}},
+  "@syncing": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "syncFailed": "L’actualisation a échoué. L’ancien catalogue est conservé.",
   "expiresInDays": "{days, plural, =0{Votre abonnement expire aujourd’hui} =1{Votre abonnement expire demain} other{Votre abonnement expire dans {days} jours}}",
-  "@expiresInDays": {"placeholders": {"days": {"type": "int"}}},
+  "@expiresInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "accountExpired": "Votre abonnement a expiré.",
   "seeAll": "Tout voir",
   "favoritesAndHistory": "Favoris et historique",
-
   "categories": "Catégories",
   "noChannels": "Aucune chaîne dans cette catégorie",
   "noContent": "Aucun contenu dans cette catégorie",
@@ -61,11 +74,22 @@
   "upNext": "À suivre",
   "liveBadge": "DIRECT",
   "replayDays": "Replay {days} j",
-  "@replayDays": {"placeholders": {"days": {"type": "int"}}},
-
+  "@replayDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "play": "Lire",
   "resumeAt": "Reprendre à {time}",
-  "@resumeAt": {"placeholders": {"time": {"type": "String"}}},
+  "@resumeAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "restart": "Recommencer",
   "addFavorite": "Ajouter aux favoris",
   "removeFavorite": "Retirer des favoris",
@@ -74,32 +98,91 @@
   "markWatched": "Marquer comme vu",
   "markUnwatched": "Marquer comme non vu",
   "season": "Saison {number}",
-  "@season": {"placeholders": {"number": {"type": "int"}}},
+  "@season": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "episodeCode": "S{season} É{episode}",
-  "@episodeCode": {"placeholders": {"season": {"type": "int"}, "episode": {"type": "int"}}},
+  "@episodeCode": {
+    "placeholders": {
+      "season": {
+        "type": "int"
+      },
+      "episode": {
+        "type": "int"
+      }
+    }
+  },
   "playEpisode": "Lire S{season} É{episode}",
-  "@playEpisode": {"placeholders": {"season": {"type": "int"}, "episode": {"type": "int"}}},
+  "@playEpisode": {
+    "placeholders": {
+      "season": {
+        "type": "int"
+      },
+      "episode": {
+        "type": "int"
+      }
+    }
+  },
   "resumeEpisode": "Reprendre S{season} É{episode}",
-  "@resumeEpisode": {"placeholders": {"season": {"type": "int"}, "episode": {"type": "int"}}},
+  "@resumeEpisode": {
+    "placeholders": {
+      "season": {
+        "type": "int"
+      },
+      "episode": {
+        "type": "int"
+      }
+    }
+  },
   "cast": "Distribution",
   "director": "Réalisation",
   "genre": "Genre",
   "durationMinutes": "{minutes} min",
-  "@durationMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "@durationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "loadFailed": "Impossible de charger les informations.",
   "noEpisodes": "Aucun épisode disponible",
-
   "errorStreamDead": "Ce flux ne répond pas.",
   "errorAccessDenied": "Accès refusé par le serveur.",
   "errorTooManyConnections": "Trop de connexions simultanées sur ce compte.",
   "errorNoNetwork": "Pas de connexion réseau.",
   "reconnecting": "Reconnexion… ({attempt}/{max})",
-  "@reconnecting": {"placeholders": {"attempt": {"type": "int"}, "max": {"type": "int"}}},
+  "@reconnecting": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "retry": "Réessayer",
   "tryVariant": "Essayer {name}",
-  "@tryVariant": {"placeholders": {"name": {"type": "String"}}},
+  "@tryVariant": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "nextEpisodeIn": "Épisode suivant dans {seconds} s",
-  "@nextEpisodeIn": {"placeholders": {"seconds": {"type": "int"}}},
+  "@nextEpisodeIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "playNow": "Lire maintenant",
   "cancel": "Annuler",
   "close": "Fermer",
@@ -107,7 +190,13 @@
   "subtitles": "Sous-titres",
   "tracksOff": "Désactivés",
   "trackNumber": "Piste {number}",
-  "@trackNumber": {"placeholders": {"number": {"type": "int"}}},
+  "@trackNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "aspectRatio": "Format d’image",
   "aspectFit": "Adapté",
   "aspectFill": "Rempli",
@@ -123,40 +212,83 @@
   "previousChannel": "Chaîne précédente",
   "mobileDataWarning": "Vous êtes sur le réseau mobile. La lecture peut consommer beaucoup de données.",
   "continueAnyway": "Continuer",
-
   "searchHint": "Chaînes, films, séries…",
   "searchMinChars": "Tapez au moins 2 caractères",
   "searchNoResult": "Aucun résultat",
   "channels": "Chaînes",
   "movies": "Films",
   "series": "Séries",
-
   "accounts": "Comptes",
   "addAccount": "Ajouter un compte",
   "refresh": "Actualiser",
   "lastSync": "Dernière actualisation : {date}",
-  "@lastSync": {"placeholders": {"date": {"type": "String"}}},
+  "@lastSync": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "never": "jamais",
   "editAccount": "Modifier",
   "save": "Enregistrer",
   "deleteAccount": "Supprimer le compte",
   "deleteAccountConfirm": "Supprimer « {name} » et tout son catalogue ?",
-  "@deleteAccountConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "@deleteAccountConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "delete": "Supprimer",
   "expiresOn": "Expire le {date}",
-  "@expiresOn": {"placeholders": {"date": {"type": "String"}}},
+  "@expiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "noExpiry": "Sans date d’expiration",
   "connections": "Connexions : {active} sur {max}",
-  "@connections": {"placeholders": {"active": {"type": "String"}, "max": {"type": "String"}}},
+  "@connections": {
+    "placeholders": {
+      "active": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
   "accountStatus": "Statut : {status}",
-  "@accountStatus": {"placeholders": {"status": {"type": "String"}}},
+  "@accountStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "skippedEntries": "{count, plural, =1{1 entrée invalide ignorée} other{{count} entrées invalides ignorées}}",
-  "@skippedEntries": {"placeholders": {"count": {"type": "int"}}},
+  "@skippedEntries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "activeAccount": "Compte actif",
   "switchAccount": "Utiliser ce compte",
   "autoRefresh": "Actualisation automatique",
   "everyHours": "Toutes les {hours} h",
-  "@everyHours": {"placeholders": {"hours": {"type": "int"}}},
+  "@everyHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "disabled": "Désactivée",
   "language": "Langue",
   "languageSystem": "Langue du système",
@@ -177,5 +309,58 @@
   "legalText": "OPLI Player est un lecteur multimédia. Il ne fournit, ne vend et n’héberge aucun contenu, abonnement ou liste de chaînes. Vous êtes responsable des sources que vous y ajoutez et de leur légalité.",
   "licenses": "Licences",
   "version": "Version {version}",
-  "@version": {"placeholders": {"version": {"type": "String"}}}
+  "@version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "parentalControl": "Contrôle parental",
+  "setPin": "Définir un code PIN",
+  "changePin": "Changer le code PIN",
+  "removePin": "Supprimer le code PIN",
+  "enterPin": "Saisissez le code PIN",
+  "newPin": "Nouveau code PIN (4 chiffres)",
+  "confirmPin": "Confirmez le code PIN",
+  "pinMismatch": "Les deux codes ne correspondent pas.",
+  "pinWrong": "{attempts, plural, =1{Code incorrect. Encore 1 essai.} other{Code incorrect. Encore {attempts} essais.}}",
+  "@pinWrong": {
+    "placeholders": {
+      "attempts": {
+        "type": "int"
+      }
+    }
+  },
+  "pinBlocked": "Trop d’essais. Réessayez dans {minutes} min.",
+  "@pinBlocked": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "forgotPin": "Code oublié ?",
+  "forgotPinHelp": "Saisissez le mot de passe ou le lien M3U de l’un de vos comptes pour supprimer le code.",
+  "resetPin": "Réinitialiser",
+  "resetFailed": "Ce mot de passe ne correspond à aucun compte.",
+  "pinRemoved": "Code PIN supprimé",
+  "pinSaved": "Code PIN enregistré",
+  "unlockContent": "Déverrouiller les contenus",
+  "lockAgain": "Reverrouiller les contenus",
+  "contentUnlocked": "Contenus déverrouillés jusqu’à la fermeture de l’application",
+  "manageCategories": "Catégories masquées et verrouillées",
+  "hiddenLabel": "Masquée",
+  "lockedLabel": "Verrouillée",
+  "pinNeededFirst": "Définissez d’abord un code PIN pour verrouiller des contenus.",
+  "lockedCategory": "Catégorie verrouillée",
+  "digitKey": "Chiffre {digit}",
+  "@digitKey": {
+    "placeholders": {
+      "digit": {
+        "type": "int"
+      }
+    }
+  },
+  "eraseKey": "Effacer"
 }

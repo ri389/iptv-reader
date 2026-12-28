@@ -111,12 +111,23 @@ final excludedCategoriesProvider = Provider.family<Set<String>?, CategoryScope>(
   return out;
 });
 
-/// Categories shown in a browser, in provider order, without excluded ones.
-final visibleCategoriesProvider = Provider.family<AsyncValue<List<CategoryRow>>, CategoryScope>((ref, arg) {
+/// Categories shown in a browser, in provider order, without hidden ones.
+/// Locked ones stay listed with a padlock and ask for the PIN when opened.
+final visibleCategoriesProvider =
+    Provider.family<AsyncValue<List<({CategoryRow category, bool locked})>>, CategoryScope>((ref, arg) {
   final cats = ref.watch(categoriesProvider(arg));
-  final excluded = ref.watch(excludedCategoriesProvider(arg));
-  if (excluded == null) return cats.hasError ? cats : const AsyncLoading();
-  return cats.whenData((list) => list.where((c) => !excluded.contains(c.externalId)).toList());
+  final prefs = ref.watch(categoryPrefsProvider);
+  if (prefs.value == null) return cats.hasError ? AsyncError(cats.error!, cats.stackTrace!) : const AsyncLoading();
+  final unlocked = ref.watch(parentalUnlockedProvider);
+  final byKey = {
+    for (final p in prefs.value!.where((p) => p.accountId == arg.accountId && p.kind == arg.kind.index))
+      p.categoryKey: p,
+  };
+  return cats.whenData((list) => [
+        for (final c in list)
+          if (!categoryState(c, byKey[c.externalId]).hidden)
+            (category: c, locked: categoryState(c, byKey[c.externalId]).locked && !unlocked),
+      ]);
 });
 
 /// True for the rest of the session once the PIN has been entered.

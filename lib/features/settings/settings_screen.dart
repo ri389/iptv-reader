@@ -11,6 +11,8 @@ import '../../data/sync/sync_service.dart';
 import '../../ui/focus.dart';
 import '../../ui/widgets.dart';
 import '../accounts/add_account_screen.dart';
+import '../parental/category_prefs_screen.dart';
+import '../parental/pin_dialogs.dart';
 
 final _syncIntervalProvider = StreamProvider<int>((ref) => ref
     .watch(databaseProvider)
@@ -69,6 +71,8 @@ class SettingsScreen extends ConsumerWidget {
             value: hw,
             onChanged: (v) => db.setSetting('hwdec', '$v'),
           ),
+          SectionTitle(l.parentalControl),
+          _ParentalSection(account: active),
           SectionTitle(l.about),
           ListTile(
             leading: const Icon(Icons.gavel_outlined),
@@ -198,6 +202,8 @@ class _AccountCard extends ConsumerWidget {
                 label: l.deleteAccount,
                 icon: Icons.delete_outline,
                 onPressed: () async {
+                  if (!await requirePin(context, ref)) return;
+                  if (!context.mounted) return;
                   if (await confirmDialog(context,
                       message: l.deleteAccountConfirm(account.name), confirmLabel: l.delete)) {
                     await ref.read(accountServiceProvider).delete(account);
@@ -208,6 +214,70 @@ class _AccountCard extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// PIN, session unlock and category management (PAR-01, PAR-02, DIR-08).
+class _ParentalSection extends ConsumerWidget {
+  const _ParentalSection({required this.account});
+
+  final AccountRow? account;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final hasPin = ref.watch(hasPinProvider).value ?? false;
+    final unlocked = ref.watch(parentalUnlockedProvider);
+    final pins = ref.read(pinServiceProvider);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Wrap(spacing: 8, runSpacing: 8, children: [
+        if (!hasPin)
+          TvButton(label: l.setPin, icon: Icons.pin_outlined, onPressed: () => setNewPin(context, ref))
+        else ...[
+          TvButton(
+            label: l.changePin,
+            icon: Icons.pin_outlined,
+            onPressed: () async {
+              if (await requirePin(context, ref) && context.mounted) await setNewPin(context, ref);
+            },
+          ),
+          TvButton(
+            label: l.removePin,
+            icon: Icons.no_encryption_outlined,
+            onPressed: () async {
+              if (!await requirePin(context, ref)) return;
+              await pins.removePin();
+              if (context.mounted) showMessage(context, l.pinRemoved);
+            },
+          ),
+          if (unlocked)
+            TvButton(
+              label: l.lockAgain,
+              icon: Icons.lock_outline,
+              onPressed: () => ref.read(parentalUnlockedProvider.notifier).lock(),
+            )
+          else
+            TvButton(
+              label: l.unlockContent,
+              icon: Icons.lock_open,
+              onPressed: () async {
+                if (await requirePin(context, ref) && context.mounted) showMessage(context, l.contentUnlocked);
+              },
+            ),
+        ],
+        if (account != null)
+          TvButton(
+            label: l.manageCategories,
+            icon: Icons.category_outlined,
+            onPressed: () async {
+              if (!await requirePin(context, ref) || !context.mounted) return;
+              await Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => CategoryPrefsScreen(account: account!)));
+            },
+          ),
+      ]),
     );
   }
 }

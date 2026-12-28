@@ -515,4 +515,95 @@ class AppLocalizationsEn extends AppLocalizations {
   String version(String version) {
     return 'Version $version';
   }
+
+  @override
+  String get parentalControl => 'Parental control';
+
+  @override
+  String get setPin => 'Set a PIN';
+
+  @override
+  String get changePin => 'Change the PIN';
+
+  @override
+  String get removePin => 'Remove the PIN';
+
+  @override
+  String get enterPin => 'Enter the PIN';
+
+  @override
+  String get newPin => 'New PIN (4 digits)';
+
+  @override
+  String get confirmPin => 'Confirm the PIN';
+
+  @override
+  String get pinMismatch => 'The two codes do not match.';
+
+  @override
+  String pinWrong(int attempts) {
+    String _temp0 = intl.Intl.pluralLogic(
+      attempts,
+      locale: localeName,
+      other: 'Wrong code. $attempts tries left.',
+      one: 'Wrong code. 1 try left.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pinBlocked(int minutes) {
+    return 'Too many tries. Try again in $minutes min.';
+  }
+
+  @override
+  String get forgotPin => 'Forgot the PIN?';
+
+  @override
+  String get forgotPinHelp =>
+      'Type the password or the M3U link of one of your accounts to remove the PIN.';
+
+  @override
+  String get resetPin => 'Reset';
+
+  @override
+  String get resetFailed => 'This password matches no account.';
+
+  @override
+  String get pinRemoved => 'PIN removed';
+
+  @override
+  String get pinSaved => 'PIN saved';
+
+  @override
+  String get unlockContent => 'Unlock content';
+
+  @override
+  String get lockAgain => 'Lock content again';
+
+  @override
+  String get contentUnlocked => 'Content unlocked until the app is closed';
+
+  @override
+  String get manageCategories => 'Hidden and locked categories';
+
+  @override
+  String get hiddenLabel => 'Hidden';
+
+  @override
+  String get lockedLabel => 'Locked';
+
+  @override
+  String get pinNeededFirst => 'Set a PIN first to lock content.';
+
+  @override
+  String get lockedCategory => 'Locked category';
+
+  @override
+  String digitKey(int digit) {
+    return 'Digit $digit';
+  }
+
+  @override
+  String get eraseKey => 'Erase';
 }

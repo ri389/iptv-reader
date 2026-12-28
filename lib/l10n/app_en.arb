@@ -1,7 +1,6 @@
 {
   "@@locale": "en",
   "appTitle": "OPLI Player",
-
   "welcomeTitle": "Welcome",
   "welcomeSubtitle": "Add the IPTV account you already own.",
   "addAccountTitle": "Add an account",
@@ -23,21 +22,18 @@
   "useXtream": "Use Xtream",
   "keepM3u": "Keep M3U",
   "legalNotice": "OPLI Player is a player: it does not provide, sell or host any content.",
-
   "errorInvalidCredentials": "Wrong username or password.",
   "errorUnreachable": "Server unreachable. Check the address and your connection.",
   "errorExpired": "This account has expired or is disabled.",
   "errorInvalidList": "This address does not return a valid M3U list.",
   "errorTimeout": "The server takes too long to answer.",
   "errorUnknown": "An unexpected error occurred.",
-
   "navHome": "Home",
   "navLive": "Live",
   "navMovies": "Movies",
   "navSeries": "Series",
   "navSearch": "Search",
   "navSettings": "Settings",
-
   "continueWatching": "Continue watching",
   "recentChannels": "Recent channels",
   "favorites": "Favorites",
@@ -50,7 +46,6 @@
   "accountExpired": "Your subscription has expired.",
   "seeAll": "See all",
   "favoritesAndHistory": "Favorites and history",
-
   "categories": "Categories",
   "noChannels": "No channel in this category",
   "noContent": "Nothing in this category",
@@ -58,7 +53,6 @@
   "upNext": "Up next",
   "liveBadge": "LIVE",
   "replayDays": "Replay {days} d",
-
   "play": "Play",
   "resumeAt": "Resume at {time}",
   "restart": "Start over",
@@ -78,7 +72,6 @@
   "durationMinutes": "{minutes} min",
   "loadFailed": "Could not load the details.",
   "noEpisodes": "No episode available",
-
   "errorStreamDead": "This stream does not respond.",
   "errorAccessDenied": "Access denied by the server.",
   "errorTooManyConnections": "Too many simultaneous connections on this account.",
@@ -109,14 +102,12 @@
   "previousChannel": "Previous channel",
   "mobileDataWarning": "You are on mobile data. Playback may use a lot of data.",
   "continueAnyway": "Continue",
-
   "searchHint": "Channels, movies, series…",
   "searchMinChars": "Type at least 2 characters",
   "searchNoResult": "No results",
   "channels": "Channels",
   "movies": "Movies",
   "series": "Series",
-
   "accounts": "Accounts",
   "addAccount": "Add an account",
   "refresh": "Refresh",
@@ -155,5 +146,31 @@
   "legal": "Legal notice",
   "legalText": "OPLI Player is a media player. It does not provide, sell or host any content, subscription or channel list. You are responsible for the sources you add and their legality.",
   "licenses": "Licenses",
-  "version": "Version {version}"
+  "version": "Version {version}",
+  "parentalControl": "Parental control",
+  "setPin": "Set a PIN",
+  "changePin": "Change the PIN",
+  "removePin": "Remove the PIN",
+  "enterPin": "Enter the PIN",
+  "newPin": "New PIN (4 digits)",
+  "confirmPin": "Confirm the PIN",
+  "pinMismatch": "The two codes do not match.",
+  "pinWrong": "{attempts, plural, =1{Wrong code. 1 try left.} other{Wrong code. {attempts} tries left.}}",
+  "pinBlocked": "Too many tries. Try again in {minutes} min.",
+  "forgotPin": "Forgot the PIN?",
+  "forgotPinHelp": "Type the password or the M3U link of one of your accounts to remove the PIN.",
+  "resetPin": "Reset",
+  "resetFailed": "This password matches no account.",
+  "pinRemoved": "PIN removed",
+  "pinSaved": "PIN saved",
+  "unlockContent": "Unlock content",
+  "lockAgain": "Lock content again",
+  "contentUnlocked": "Content unlocked until the app is closed",
+  "manageCategories": "Hidden and locked categories",
+  "hiddenLabel": "Hidden",
+  "lockedLabel": "Locked",
+  "pinNeededFirst": "Set a PIN first to lock content.",
+  "lockedCategory": "Locked category",
+  "digitKey": "Digit {digit}",
+  "eraseKey": "Erase"
 }
