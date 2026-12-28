@@ -6,6 +6,7 @@ import '../data/accounts/credentials_store.dart';
 import '../data/catalog/content_service.dart';
 import '../data/db/database.dart';
 import '../data/kinds.dart';
+import '../data/profiles/profile_service.dart';
 import '../data/sync/sync_service.dart';
 
 /// Overridden in `main` with the opened database.
@@ -30,8 +31,39 @@ final contentServiceProvider = Provider<ContentService>(
 /// Set by `main` from the platform channel; true on Android TV.
 final isTvProvider = Provider<bool>((ref) => false);
 
-/// Profiles arrive in a later lot; every usage row already carries the id.
-final activeProfileIdProvider = Provider<int>((ref) => defaultProfileId);
+final profileServiceProvider = Provider<ProfileService>((ref) => ProfileService(ref.watch(databaseProvider)));
+
+final profilesProvider = StreamProvider<List<ProfileRow>>((ref) => ref.watch(profileServiceProvider).watchProfiles());
+
+final _savedProfileIdProvider = StreamProvider<int?>((ref) => ref.watch(profileServiceProvider).watchActiveId());
+
+/// The profile in use: the saved one, else the first (PRO-01).
+final activeProfileProvider = Provider<ProfileRow?>((ref) {
+  final list = ref.watch(profilesProvider).value;
+  if (list == null || list.isEmpty) return null;
+  final saved = ref.watch(_savedProfileIdProvider).value;
+  return list.where((p) => p.id == saved).firstOrNull ?? list.first;
+});
+
+/// Every usage row (favorites, progress, prefs, settings) is keyed by it.
+final activeProfileIdProvider = Provider<int>((ref) => ref.watch(activeProfileProvider)?.id ?? defaultProfileId);
+
+/// True once a profile was picked in this session (PRO-02).
+final profileChosenProvider = NotifierProvider<ProfileChosen, bool>(ProfileChosen.new);
+
+class ProfileChosen extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set() => state = true;
+}
+
+/// Switches profile; locked content locks again for the new viewer.
+Future<void> switchProfile(WidgetRef ref, int profileId) async {
+  await ref.read(profileServiceProvider).setActive(profileId);
+  ref.read(parentalUnlockedProvider.notifier).lock();
+  ref.read(profileChosenProvider.notifier).set();
+}
 
 final accountsProvider = StreamProvider<List<AccountRow>>((ref) => ref.watch(databaseProvider).watchAccounts());
 

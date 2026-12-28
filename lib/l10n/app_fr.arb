@@ -362,5 +362,22 @@
       }
     }
   },
-  "eraseKey": "Effacer"
+  "eraseKey": "Effacer",
+  "whoIsWatching": "Qui regarde ?",
+  "addProfile": "Ajouter un profil",
+  "editProfile": "Modifier le profil",
+  "deleteProfile": "Supprimer le profil",
+  "deleteProfileConfirm": "Supprimer le profil « {name} », ses favoris et son historique ?",
+  "profileName": "Nom du profil",
+  "avatar": "Avatar",
+  "profiles": "Profils",
+  "switchProfile": "Changer de profil",
+  "programmeInfo": "Programme",
+  "@deleteProfileConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

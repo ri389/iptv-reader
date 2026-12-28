@@ -606,4 +606,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eraseKey => 'Erase';
+
+  @override
+  String get whoIsWatching => 'Who is watching?';
+
+  @override
+  String get addProfile => 'Add a profile';
+
+  @override
+  String get editProfile => 'Edit profile';
+
+  @override
+  String get deleteProfile => 'Delete profile';
+
+  @override
+  String deleteProfileConfirm(String name) {
+    return 'Delete the profile “$name”, its favorites and its history?';
+  }
+
+  @override
+  String get profileName => 'Profile name';
+
+  @override
+  String get avatar => 'Avatar';
+
+  @override
+  String get profiles => 'Profiles';
+
+  @override
+  String get switchProfile => 'Switch profile';
+
+  @override
+  String get programmeInfo => 'Programme';
 }

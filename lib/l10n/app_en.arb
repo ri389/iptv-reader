@@ -172,5 +172,15 @@
   "pinNeededFirst": "Set a PIN first to lock content.",
   "lockedCategory": "Locked category",
   "digitKey": "Digit {digit}",
-  "eraseKey": "Erase"
+  "eraseKey": "Erase",
+  "whoIsWatching": "Who is watching?",
+  "addProfile": "Add a profile",
+  "editProfile": "Edit profile",
+  "deleteProfile": "Delete profile",
+  "deleteProfileConfirm": "Delete the profile “{name}”, its favorites and its history?",
+  "profileName": "Profile name",
+  "avatar": "Avatar",
+  "profiles": "Profiles",
+  "switchProfile": "Switch profile",
+  "programmeInfo": "Programme"
 }

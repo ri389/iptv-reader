@@ -13,6 +13,7 @@ import '../../ui/widgets.dart';
 import '../accounts/add_account_screen.dart';
 import '../parental/category_prefs_screen.dart';
 import '../parental/pin_dialogs.dart';
+import '../profiles/profile_screens.dart';
 
 final _syncIntervalProvider = StreamProvider<int>((ref) => ref
     .watch(databaseProvider)
@@ -47,6 +48,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           for (final a in accounts) _AccountCard(account: a, active: a.id == active?.id),
+          SectionTitle(l.profiles),
+          const _ProfilesSection(),
           SectionTitle(l.autoRefresh),
           _Choice<int>(
             value: interval,
@@ -277,6 +280,34 @@ class _ParentalSection extends ConsumerWidget {
                   .push(MaterialPageRoute<void>(builder: (_) => CategoryPrefsScreen(account: account!)));
             },
           ),
+      ]),
+    );
+  }
+}
+
+/// Profiles: switch, edit, add (PRO-01).
+class _ProfilesSection extends ConsumerWidget {
+  const _ProfilesSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final profiles = ref.watch(profilesProvider).value ?? const [];
+    final activeId = ref.watch(activeProfileIdProvider);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Wrap(spacing: 12, runSpacing: 12, children: [
+        for (final p in profiles)
+          InputChip(
+            avatar: ProfileAvatar(avatar: p.avatar, size: 24),
+            label: Text(p.name),
+            selected: p.id == activeId,
+            onPressed: () => p.id == activeId ? editProfile(context, ref, p) : switchProfile(ref, p.id),
+            onDeleted: () => editProfile(context, ref, p),
+            deleteIcon: const Icon(Icons.edit, size: 18),
+            deleteButtonTooltipMessage: l.editProfile,
+          ),
+        TvButton(label: l.addProfile, icon: Icons.person_add_alt, onPressed: () => editProfile(context, ref, null)),
       ]),
     );
   }

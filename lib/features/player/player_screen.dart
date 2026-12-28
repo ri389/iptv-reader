@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../platform/platform_bridge.dart';
 import '../../ui/focus.dart';
 import '../../ui/widgets.dart';
+import '../live/programme_sheet.dart';
 import 'play_request.dart';
 import 'player_session.dart';
 
@@ -149,7 +150,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         return KeyEventResult.handled;
       }
       if (e is KeyDownEvent && k == LogicalKeyboardKey.arrowRight) {
-        _showControls(); // shows the current programme
+        _openProgramme(); // section 6: right shows the current programme
         return KeyEventResult.handled;
       }
       if (e is KeyDownEvent && k == LogicalKeyboardKey.backspace) {
@@ -197,6 +198,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       ),
     );
     if (picked != null) await _session.jumpTo(picked);
+    _rootFocus.requestFocus();
+    _showControls();
+  }
+
+  Future<void> _openProgramme() async {
+    final ch = _session.channel;
+    if (ch == null) return;
+    _hideTimer?.cancel();
+    await showProgrammeSheet(context, channelName: ch.name, programmes: _session.programmes);
     _rootFocus.requestFocus();
     _showControls();
   }
@@ -304,6 +314,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                         ? _LiveBar(
                             session: s,
                             onChannels: _openChannelList,
+                            onProgramme: _openProgramme,
                             onOptions: _openOptions,
                             onExternal: _openExternal,
                           )
@@ -423,10 +434,17 @@ class _TopBar extends StatelessWidget {
 }
 
 class _LiveBar extends ConsumerWidget {
-  const _LiveBar({required this.session, required this.onChannels, required this.onOptions, required this.onExternal});
+  const _LiveBar({
+    required this.session,
+    required this.onChannels,
+    required this.onProgramme,
+    required this.onOptions,
+    required this.onExternal,
+  });
 
   final PlayerSession session;
   final VoidCallback onChannels;
+  final VoidCallback onProgramme;
   final VoidCallback onOptions;
   final VoidCallback onExternal;
 
@@ -442,6 +460,7 @@ class _LiveBar extends ConsumerWidget {
       children: [
         _TopBar(title: ch.name, actions: [
           _PointerButton(icon: Icons.list, tooltip: l.channelList, onPressed: onChannels),
+          _PointerButton(icon: Icons.info_outline, tooltip: l.programmeInfo, onPressed: onProgramme),
           if (session.hasPreviousChannel)
             _PointerButton(icon: Icons.history, tooltip: l.previousChannel, onPressed: session.previousChannel),
           _PointerButton(icon: Icons.open_in_new, tooltip: l.openExternal, onPressed: onExternal),

@@ -1132,6 +1132,66 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Effacer'**
   String get eraseKey;
+
+  /// No description provided for @whoIsWatching.
+  ///
+  /// In fr, this message translates to:
+  /// **'Qui regarde ?'**
+  String get whoIsWatching;
+
+  /// No description provided for @addProfile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un profil'**
+  String get addProfile;
+
+  /// No description provided for @editProfile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le profil'**
+  String get editProfile;
+
+  /// No description provided for @deleteProfile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer le profil'**
+  String get deleteProfile;
+
+  /// No description provided for @deleteProfileConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer le profil « {name} », ses favoris et son historique ?'**
+  String deleteProfileConfirm(String name);
+
+  /// No description provided for @profileName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du profil'**
+  String get profileName;
+
+  /// No description provided for @avatar.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avatar'**
+  String get avatar;
+
+  /// No description provided for @profiles.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profils'**
+  String get profiles;
+
+  /// No description provided for @switchProfile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer de profil'**
+  String get switchProfile;
+
+  /// No description provided for @programmeInfo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Programme'**
+  String get programmeInfo;
 }
 
 class _AppLocalizationsDelegate

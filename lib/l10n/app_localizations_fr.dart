@@ -612,4 +612,36 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get eraseKey => 'Effacer';
+
+  @override
+  String get whoIsWatching => 'Qui regarde ?';
+
+  @override
+  String get addProfile => 'Ajouter un profil';
+
+  @override
+  String get editProfile => 'Modifier le profil';
+
+  @override
+  String get deleteProfile => 'Supprimer le profil';
+
+  @override
+  String deleteProfileConfirm(String name) {
+    return 'Supprimer le profil « $name », ses favoris et son historique ?';
+  }
+
+  @override
+  String get profileName => 'Nom du profil';
+
+  @override
+  String get avatar => 'Avatar';
+
+  @override
+  String get profiles => 'Profils';
+
+  @override
+  String get switchProfile => 'Changer de profil';
+
+  @override
+  String get programmeInfo => 'Programme';
 }
