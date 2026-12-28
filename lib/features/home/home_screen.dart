@@ -111,7 +111,22 @@ class HomeScreen extends ConsumerWidget {
               ),
             ]),
           ),
-          if (empty) SizedBox(height: 320, child: EmptyState(message: l.catalogLoading, icon: Icons.live_tv)),
+          if (empty)
+            SizedBox(
+              height: 320,
+              child: account.lastSyncAt == null
+                  ? EmptyState(message: l.catalogLoading, icon: Icons.live_tv)
+                  : EmptyState(
+                      message: l.homeEmpty,
+                      icon: Icons.live_tv,
+                      action: TvButton(
+                        label: l.navLive,
+                        icon: Icons.live_tv,
+                        autofocus: true,
+                        onPressed: () => onOpenTab(1),
+                      ),
+                    ),
+            ),
           CardRow(
             title: l.continueWatching,
             itemCount: cont.length,

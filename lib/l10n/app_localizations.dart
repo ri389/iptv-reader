@@ -335,6 +335,12 @@ abstract class AppLocalizations {
   /// **'Votre catalogue se charge…'**
   String get catalogLoading;
 
+  /// No description provided for @homeEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien à reprendre pour l\'instant. Choisissez une chaîne ou un film pour commencer.'**
+  String get homeEmpty;
+
   /// No description provided for @syncing.
   ///
   /// In fr, this message translates to:

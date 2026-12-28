@@ -185,10 +185,11 @@ class ChannelTile extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(
           children: [
-            SizedBox(
-              width: 40,
-              child: Text(channel.number?.toString() ?? '', style: theme.textTheme.bodySmall),
-            ),
+            if (channel.number != null)
+              SizedBox(
+                width: 40,
+                child: Text(channel.number.toString(), style: theme.textTheme.bodySmall),
+              ),
             NetImage(channel.logo, width: 72, height: 52, fit: BoxFit.contain, placeholderIcon: Icons.live_tv),
             const SizedBox(width: 14),
             Expanded(

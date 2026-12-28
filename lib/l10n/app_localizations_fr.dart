@@ -139,6 +139,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get catalogLoading => 'Votre catalogue se charge…';
 
   @override
+  String get homeEmpty =>
+      'Rien à reprendre pour l\'instant. Choisissez une chaîne ou un film pour commencer.';
+
+  @override
   String syncing(int percent) {
     return 'Actualisation… $percent %';
   }

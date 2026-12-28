@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -61,8 +62,18 @@ class PlayerSession extends ChangeNotifier {
       player.stream.playing.listen((_) => notifyListeners()),
       player.stream.position.listen(_onPosition),
       player.stream.tracks.listen(_onTracks),
+      // Debug builds only: libmpv's own messages, to diagnose a stream.
+      if (kDebugMode) player.stream.log.listen((l) => debugPrint('mpv[${l.level}] ${l.prefix}: ${l.text.trim()}')),
     ];
   }
+
+  /// media_kit turns mpv's disk cache on, but Android gives libmpv no
+  /// writable cache folder: opening then hangs on "Failed to create file
+  /// cache". The 64 MB memory buffer is enough for live and VOD.
+  late final Future<void> _configured = () async {
+    final native = player.platform;
+    if (native is NativePlayer) await native.setProperty('cache-on-disk', 'no');
+  }();
 
   final AppDatabase db;
   final ContentService content;
@@ -137,6 +148,7 @@ class PlayerSession extends ChangeNotifier {
     notifyListeners();
     try {
       final stream = await _resolve();
+      await _configured;
       // Close the previous stream first: accounts limit connections (LEC-21).
       await player.stop();
       if (_disposed) return;
@@ -194,11 +206,13 @@ class PlayerSession extends ChangeNotifier {
   // ---- errors and reconnection (LEC-05, LEC-06, FIA-02) --------------------------
 
   void _onError(String message) {
+    if (kDebugMode) debugPrint('player error: $message');
     if (_disposed || opening) return;
     _scheduleReconnect(classifyPlaybackError(message));
   }
 
   void _onBuffering(bool buffering) {
+    if (kDebugMode) debugPrint('player buffering: $buffering');
     _stallTimer?.cancel();
     if (buffering && !_disposed) {
       // A stream stuck buffering for 20 s is treated as a cut.
@@ -208,6 +222,7 @@ class PlayerSession extends ChangeNotifier {
   }
 
   void _onCompleted(bool completed) {
+    if (kDebugMode && completed) debugPrint('player completed');
     if (!completed || _disposed || opening) return;
     final r = _request;
     if (r is LivePlayRequest) {
@@ -226,6 +241,7 @@ class PlayerSession extends ChangeNotifier {
 
   void _scheduleReconnect(PlaybackError kind) {
     if (_disposed || _retryTimer?.isActive == true) return;
+    if (kDebugMode) debugPrint('player reconnect #${reconnectAttempt + 1}: $kind');
     _stallTimer?.cancel();
     if (kind == PlaybackError.accessDenied || kind == PlaybackError.tooManyConnections) {
       // Retrying would not help and would hold one more connection.

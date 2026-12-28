@@ -137,6 +137,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogLoading => 'Your catalog is loading…';
 
   @override
+  String get homeEmpty =>
+      'Nothing to resume yet. Pick a channel or a movie to get started.';
+
+  @override
   String syncing(int percent) {
     return 'Refreshing… $percent%';
   }

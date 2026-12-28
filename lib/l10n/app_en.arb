@@ -40,6 +40,7 @@
   "recentMovies": "Recently added movies",
   "recentSeries": "Recently added series",
   "catalogLoading": "Your catalog is loading…",
+  "homeEmpty": "Nothing to resume yet. Pick a channel or a movie to get started.",
   "syncing": "Refreshing… {percent}%",
   "syncFailed": "Refresh failed. The previous catalog is kept.",
   "expiresInDays": "{days, plural, =0{Your subscription expires today} =1{Your subscription expires tomorrow} other{Your subscription expires in {days} days}}",

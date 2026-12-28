@@ -53,7 +53,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     )..addListener(_onSession);
     unawaited(_session.start());
     _showControls();
-    if (Platform.isAndroid) SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    if (Platform.isAndroid) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      // PLT-04: phones play in landscape, either way up.
+      if (!ref.read(isTvProvider)) {
+        SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+      }
+    }
   }
 
   @override
@@ -64,7 +70,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       ..removeListener(_onSession)
       ..dispose();
     _rootFocus.dispose();
-    if (Platform.isAndroid) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    if (Platform.isAndroid) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      SystemChrome.setPreferredOrientations(const []);
+    }
     super.dispose();
   }
 

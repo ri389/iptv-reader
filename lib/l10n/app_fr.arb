@@ -47,6 +47,7 @@
   "recentMovies": "Films ajoutés récemment",
   "recentSeries": "Séries ajoutées récemment",
   "catalogLoading": "Votre catalogue se charge…",
+  "homeEmpty": "Rien à reprendre pour l'instant. Choisissez une chaîne ou un film pour commencer.",
   "syncing": "Actualisation… {percent} %",
   "@syncing": {
     "placeholders": {
