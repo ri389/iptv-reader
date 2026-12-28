@@ -1,0 +1,213 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../../data/db/database.dart';
+import '../../data/kinds.dart';
+import '../../data/sync/sync_service.dart';
+import '../../ui/focus.dart';
+import '../../ui/widgets.dart';
+import '../accounts/add_account_screen.dart';
+
+final _syncIntervalProvider = StreamProvider<int>((ref) => ref
+    .watch(databaseProvider)
+    .watchSetting(SyncService.intervalKey)
+    .map((v) => int.tryParse(v ?? '') ?? SyncService.defaultIntervalHours));
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final db = ref.read(databaseProvider);
+    final accounts = ref.watch(accountsProvider).value ?? const [];
+    final active = ref.watch(activeAccountProvider).value;
+    final locale = ref.watch(localeProvider).value;
+    final theme = ref.watch(themeModeProvider).value ?? ThemeMode.dark;
+    final hw = ref.watch(hardwareDecodingProvider).value ?? true;
+    final interval = ref.watch(_syncIntervalProvider).value ?? SyncService.defaultIntervalHours;
+
+    return FocusTraversalGroup(
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          SectionTitle(
+            l.accounts,
+            trailing: TvButton(
+              label: l.addAccount,
+              icon: Icons.add,
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => const AddAccountScreen())),
+            ),
+          ),
+          for (final a in accounts) _AccountCard(account: a, active: a.id == active?.id),
+          SectionTitle(l.autoRefresh),
+          _Choice<int>(
+            value: interval,
+            options: [(0, l.disabled), for (final h in [6, 12, 24, 48]) (h, l.everyHours(h))],
+            onChanged: (v) => db.setSetting(SyncService.intervalKey, '$v'),
+          ),
+          SectionTitle(l.language),
+          _Choice<String>(
+            value: locale?.languageCode ?? '',
+            options: [('', l.languageSystem), ('fr', 'Français'), ('en', 'English')],
+            onChanged: (v) => db.setSetting('locale', v.isEmpty ? null : v),
+          ),
+          SectionTitle(l.theme),
+          _Choice<ThemeMode>(
+            value: theme,
+            options: [(ThemeMode.dark, l.themeDark), (ThemeMode.light, l.themeLight)],
+            onChanged: (v) => db.setSetting('theme', v == ThemeMode.light ? 'light' : 'dark'),
+          ),
+          SectionTitle(l.playback),
+          SwitchListTile(
+            title: Text(l.hardwareDecoding),
+            value: hw,
+            onChanged: (v) => db.setSetting('hwdec', '$v'),
+          ),
+          SectionTitle(l.about),
+          ListTile(
+            leading: const Icon(Icons.gavel_outlined),
+            title: Text(l.legal),
+            subtitle: Text(l.legalText),
+          ),
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: Text(l.licenses),
+            onTap: () => showLicensePage(context: context, applicationName: l.appTitle),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A row of choices that works with the remote.
+class _Choice<T> extends StatelessWidget {
+  const _Choice({required this.value, required this.options, required this.onChanged});
+
+  final T value;
+  final List<(T, String)> options;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (v, label) in options)
+              ChoiceChip(label: Text(label), selected: v == value, onSelected: (_) => onChanged(v)),
+          ],
+        ),
+      );
+}
+
+/// Status, expiry, connections and actions of one account (CPT-05..07, SYN-04).
+class _AccountCard extends ConsumerWidget {
+  const _AccountCard({required this.account, required this.active});
+
+  final AccountRow account;
+  final bool active;
+
+  Future<void> _rename(BuildContext context, WidgetRef ref) async {
+    final l = context.l10n;
+    final controller = TextEditingController(text: account.name);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.editAccount),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l.fieldAccountName),
+          onSubmitted: (v) => Navigator.pop(c, v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(c, controller.text), child: Text(l.save)),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name != null && name.trim().isNotEmpty) await ref.read(accountServiceProvider).rename(account.id, name);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final dateFmt = DateFormat.yMMMd(locale);
+    final sync = ref.watch(syncProgressProvider(account.id)).value;
+    final syncing = sync != null && !sync.done;
+    final lines = <String>[
+      account.kind == AccountKind.xtream.index ? l.tabXtream : l.tabM3u,
+      if (account.status != null) l.accountStatus(account.status!),
+      if (account.kind == AccountKind.xtream.index)
+        account.expiresAt == null ? l.noExpiry : l.expiresOn(dateFmt.format(account.expiresAt!.toLocal())),
+      if (account.maxConnections != null)
+        l.connections('${account.activeConnections ?? '?'}', '${account.maxConnections}'),
+      l.lastSync(account.lastSyncAt == null ? l.never : DateFormat.yMMMd(locale).add_Hm().format(account.lastSyncAt!)),
+      if (account.lastSkipped > 0) l.skippedEntries(account.lastSkipped),
+      if (account.lastSyncError != null) failureKindMessage(l, account.lastSyncError),
+    ];
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: active ? BorderSide(color: theme.colorScheme.primary, width: 2) : BorderSide.none,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Expanded(child: Text(account.name, style: theme.textTheme.titleLarge)),
+              if (active) Chip(label: Text(l.activeAccount)),
+            ]),
+            const SizedBox(height: 6),
+            for (final line in lines) Text(line, style: theme.textTheme.bodyMedium),
+            if (syncing) ...[
+              const SizedBox(height: 8),
+              LinearProgressIndicator(value: sync.progress <= 0 ? null : sync.progress),
+            ],
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (!active)
+                TvButton(
+                  label: l.switchAccount,
+                  icon: Icons.swap_horiz,
+                  primary: true,
+                  onPressed: () => setActiveAccount(ref, account.id),
+                ),
+              TvButton(
+                label: l.refresh,
+                icon: Icons.refresh,
+                onPressed: syncing ? null : () => unawaited(ref.read(syncServiceProvider).sync(account.id)),
+              ),
+              TvButton(label: l.editAccount, icon: Icons.edit_outlined, onPressed: () => _rename(context, ref)),
+              TvButton(
+                label: l.deleteAccount,
+                icon: Icons.delete_outline,
+                onPressed: () async {
+                  if (await confirmDialog(context,
+                      message: l.deleteAccountConfirm(account.name), confirmLabel: l.delete)) {
+                    await ref.read(accountServiceProvider).delete(account);
+                  }
+                },
+              ),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,167 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../../data/catalog/content_service.dart';
+import '../../data/db/database.dart';
+import '../../data/kinds.dart';
+import '../../ui/focus.dart';
+import '../../ui/widgets.dart';
+import '../player/play_request.dart';
+import '../player/player_screen.dart';
+
+final movieDetailsProvider = FutureProvider.autoDispose.family<MovieDetails, ({AccountRow account, MovieRow movie})>(
+  (ref, arg) => ref.watch(contentServiceProvider).movieDetails(arg.account, arg.movie),
+);
+
+final itemProgressProvider =
+    StreamProvider.autoDispose.family<ProgressRow?, ({int accountId, ContentKind kind, String key})>((ref, arg) {
+  final profile = ref.watch(activeProfileIdProvider);
+  return ref
+      .watch(databaseProvider)
+      .watchProgressOf(profile, arg.accountId, arg.kind)
+      .map((rows) => rows.where((r) => r.stableKey == arg.key).firstOrNull);
+});
+
+class MovieDetailScreen extends ConsumerWidget {
+  const MovieDetailScreen({super.key, required this.account, required this.movie});
+
+  final AccountRow account;
+  final MovieRow movie;
+
+  Future<void> _setWatched(WidgetRef ref, ProgressRow? progress, bool watched) =>
+      ref.read(databaseProvider).saveProgress(WatchProgressCompanion.insert(
+            profileId: ref.read(activeProfileIdProvider),
+            accountId: account.id,
+            kind: ContentKind.movie.index,
+            stableKey: movie.externalId,
+            title: movie.title,
+            image: Value(movie.poster),
+            positionMs: const Value(0),
+            durationMs: Value(progress?.durationMs ?? 0),
+            watched: Value(watched),
+            updatedAt: DateTime.now(),
+          ));
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final details = ref.watch(movieDetailsProvider((account: account, movie: movie)));
+    final progress =
+        ref.watch(itemProgressProvider((accountId: account.id, kind: ContentKind.movie, key: movie.externalId))).value;
+    final isFav = ref.watch(favoriteKeysProvider(account.id)).contains(favoriteKey(ContentKind.movie, movie.externalId));
+    final d = details.value;
+    final resume = progress != null && !progress.watched && progress.positionMs > 0
+        ? Duration(milliseconds: progress.positionMs)
+        : null;
+    final minutes = (d?.durationSeconds ?? movie.durationSeconds ?? 0) ~/ 60;
+
+    final meta = [
+      if (movie.year != null) '${movie.year}',
+      if (minutes > 0) l.durationMinutes(minutes),
+      if (d?.genre != null) d!.genre!,
+      if ((d?.rating ?? movie.rating) != null) '★ ${(d?.rating ?? movie.rating)!.toStringAsFixed(1)}',
+    ].join('  ·  ');
+
+    return Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (d?.backdrop != null)
+            Opacity(opacity: 0.25, child: NetImage(d!.backdrop, fit: BoxFit.cover)),
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(32),
+              child: FocusTraversalGroup(
+                child: Flex(
+                  direction: MediaQuery.sizeOf(context).width >= 720 ? Axis.horizontal : Axis.vertical,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: NetImage(movie.poster, width: 220, height: 330, placeholderIcon: Icons.movie_outlined),
+                    ),
+                    const SizedBox(width: 32, height: 24),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(movie.title, style: theme.textTheme.headlineMedium),
+                          const SizedBox(height: 8),
+                          if (meta.isNotEmpty) Text(meta, style: theme.textTheme.titleSmall),
+                          const SizedBox(height: 24),
+                          Wrap(spacing: 12, runSpacing: 12, children: [
+                            if (resume != null) ...[
+                              TvButton(
+                                label: l.resumeAt(formatClock(resume)),
+                                icon: Icons.play_arrow,
+                                primary: true,
+                                autofocus: true,
+                                onPressed: () => openPlayer(context, MoviePlayRequest(account, movie: movie, start: resume)),
+                              ),
+                              TvButton(
+                                label: l.restart,
+                                icon: Icons.replay,
+                                onPressed: () => openPlayer(context, MoviePlayRequest(account, movie: movie)),
+                              ),
+                            ] else
+                              TvButton(
+                                label: l.play,
+                                icon: Icons.play_arrow,
+                                primary: true,
+                                autofocus: true,
+                                onPressed: () => openPlayer(context, MoviePlayRequest(account, movie: movie)),
+                              ),
+                            TvButton(
+                              label: isFav ? l.removeFavorite : l.addFavorite,
+                              icon: isFav ? Icons.star : Icons.star_border,
+                              onPressed: () => toggleFavorite(ref, account.id, ContentKind.movie, movie.externalId),
+                            ),
+                            TvButton(
+                              label: progress?.watched ?? false ? l.markUnwatched : l.markWatched,
+                              icon: progress?.watched ?? false ? Icons.visibility_off : Icons.visibility,
+                              onPressed: () => _setWatched(ref, progress, !(progress?.watched ?? false)),
+                            ),
+                          ]),
+                          if (progress != null && resume != null && progress.durationMs > 0) ...[
+                            const SizedBox(height: 16),
+                            SizedBox(
+                              width: 320,
+                              child: LinearProgressIndicator(value: progress.positionMs / progress.durationMs),
+                            ),
+                          ],
+                          const SizedBox(height: 24),
+                          if (details.isLoading) const LinearProgressIndicator(),
+                          if (d?.plot != null) Text(d!.plot!, style: theme.textTheme.bodyLarge),
+                          if (d?.cast != null) ...[
+                            const SizedBox(height: 16),
+                            Text(l.cast, style: theme.textTheme.titleSmall),
+                            Text(d!.cast!),
+                          ],
+                          if (d?.director != null) ...[
+                            const SizedBox(height: 12),
+                            Text(l.director, style: theme.textTheme.titleSmall),
+                            Text(d!.director!),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 8,
+            left: 8,
+            child: SafeArea(
+              child: ExcludeFocus(child: BackButton(onPressed: () => Navigator.of(context).maybePop())),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

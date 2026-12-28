@@ -1,0 +1,472 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+
+import '../../data/catalog/content_service.dart';
+import '../../data/db/database.dart';
+import '../../data/kinds.dart';
+import 'play_request.dart';
+
+enum PlaybackError { streamDead, accessDenied, tooManyConnections, noNetwork }
+
+enum AspectMode { fit, fill, stretch, ratio169, ratio43 }
+
+/// Classifies libmpv error messages into the causes shown to the user (LEC-06).
+PlaybackError classifyPlaybackError(String message) {
+  final m = message.toLowerCase();
+  if (RegExp(r'\b(429|458|509)\b').hasMatch(m) || m.contains('too many') || m.contains('max connection')) {
+    return PlaybackError.tooManyConnections;
+  }
+  if (RegExp(r'\b(401|403)\b').hasMatch(m) || m.contains('forbidden') || m.contains('unauthorized')) {
+    return PlaybackError.accessDenied;
+  }
+  if (m.contains('resolve') ||
+      m.contains('network is unreachable') ||
+      m.contains('no route') ||
+      m.contains('connection refused') ||
+      m.contains('timed out') ||
+      m.contains('host')) {
+    return PlaybackError.noNetwork;
+  }
+  return PlaybackError.streamDead;
+}
+
+/// Playback logic shared by every screen size: opening, reconnecting,
+/// zapping, resume points and next episode. The widget only draws it.
+class PlayerSession extends ChangeNotifier {
+  PlayerSession({
+    required this._request,
+    required this.db,
+    required this.content,
+    required this.profileId,
+    required bool hardwareDecoding,
+  }) : player = Player(
+          configuration: const PlayerConfiguration(
+            title: 'OPLI Player',
+            bufferSize: 64 * 1024 * 1024,
+            logLevel: MPVLogLevel.warn,
+          ),
+        ) {
+    controller = VideoController(
+      player,
+      configuration: VideoControllerConfiguration(enableHardwareAcceleration: hardwareDecoding),
+    );
+    _subs = [
+      player.stream.error.listen(_onError),
+      player.stream.completed.listen(_onCompleted),
+      player.stream.buffering.listen(_onBuffering),
+      player.stream.playing.listen((_) => notifyListeners()),
+      player.stream.position.listen(_onPosition),
+      player.stream.tracks.listen(_onTracks),
+    ];
+  }
+
+  final AppDatabase db;
+  final ContentService content;
+  final int profileId;
+  final Player player;
+  late final VideoController controller;
+  late final List<StreamSubscription<Object?>> _subs;
+
+  PlayRequest _request;
+  PlayRequest get request => _request;
+  bool get isLive => _request is LivePlayRequest;
+
+  PlaybackError? error;
+  int reconnectAttempt = 0;
+  static const maxReconnects = 5; // LEC-05
+  static const _retryDelays = [2, 4, 6, 8, 10];
+  bool opening = false;
+  AspectMode aspect = AspectMode.fit;
+  List<Programme> programmes = const [];
+  List<ChannelRow> variants = const [];
+  int? nextEpisodeCountdown;
+
+  Timer? _retryTimer;
+  Timer? _stallTimer;
+  Timer? _saveTimer;
+  Timer? _countdownTimer;
+  int? _previousIndex;
+  Duration _lastPosition = Duration.zero;
+  bool _disposed = false;
+  bool _tracksApplied = false;
+
+  // ---- current item -------------------------------------------------------------
+
+  ChannelRow? get channel => switch (_request) {
+        LivePlayRequest(:final channels, :final index) => channels[index],
+        _ => null,
+      };
+
+  String get title => switch (_request) {
+        LivePlayRequest(:final channels, :final index) => channels[index].name,
+        MoviePlayRequest(:final movie) => movie.title,
+        EpisodePlayRequest r => '${r.series.title} · S${r.episode.season}E${r.episode.number} ${r.episode.title}',
+      };
+
+  Programme? get currentProgramme {
+    final now = DateTime.now();
+    return programmes.where((p) => p.isOnAt(now)).firstOrNull;
+  }
+
+  Programme? get nextProgramme {
+    final now = DateTime.now();
+    return programmes.where((p) => p.start.isAfter(now)).firstOrNull;
+  }
+
+  // ---- opening ------------------------------------------------------------------------
+
+  Future<void> start() => _open(resumeAt: _startPosition());
+
+  Duration? _startPosition() => switch (_request) {
+        MoviePlayRequest(:final start) => start,
+        EpisodePlayRequest(:final start) => start,
+        _ => null,
+      };
+
+  Future<void> _open({Duration? resumeAt}) async {
+    _retryTimer?.cancel();
+    _countdownTimer?.cancel();
+    nextEpisodeCountdown = null;
+    error = null;
+    opening = true;
+    _tracksApplied = false;
+    notifyListeners();
+    try {
+      final stream = await _resolve();
+      // Close the previous stream first: accounts limit connections (LEC-21).
+      await player.stop();
+      if (_disposed) return;
+      await player.open(Media(stream.url, httpHeaders: stream.headers, start: resumeAt));
+      if (_disposed) return;
+      _afterOpen();
+    } catch (e) {
+      if (!_disposed) _fail(PlaybackError.streamDead);
+    } finally {
+      opening = false;
+      notifyListeners();
+    }
+  }
+
+  Future<PlayableStream> _resolve() {
+    final r = _request;
+    return switch (r) {
+      LivePlayRequest() => content.channelStream(r.account, r.channels[r.index]),
+      MoviePlayRequest() => content.movieStream(r.account, r.movie),
+      EpisodePlayRequest() => content.episodeStream(r.account, r.episode),
+    };
+  }
+
+  void _afterOpen() {
+    _saveTimer?.cancel();
+    final r = _request;
+    if (r is LivePlayRequest) {
+      final ch = r.channels[r.index];
+      unawaited(_recordChannel(ch));
+      unawaited(_loadProgrammes(ch));
+    } else {
+      // FIA-05: resume point saved every 10 s and on exit.
+      _saveTimer = Timer.periodic(const Duration(seconds: 10), (_) => saveProgress());
+    }
+  }
+
+  Future<void> _recordChannel(ChannelRow ch) => db.saveProgress(WatchProgressCompanion.insert(
+        profileId: profileId,
+        accountId: ch.accountId,
+        kind: ContentKind.live.index,
+        stableKey: ch.externalId,
+        title: ch.name,
+        image: Value(ch.logo),
+        updatedAt: DateTime.now(),
+      ));
+
+  Future<void> _loadProgrammes(ChannelRow ch) async {
+    programmes = const [];
+    final list = await content.programmes(_request.account, ch);
+    if (_disposed || channel?.id != ch.id) return;
+    programmes = list;
+    notifyListeners();
+  }
+
+  // ---- errors and reconnection (LEC-05, LEC-06, FIA-02) --------------------------
+
+  void _onError(String message) {
+    if (_disposed || opening) return;
+    _scheduleReconnect(classifyPlaybackError(message));
+  }
+
+  void _onBuffering(bool buffering) {
+    _stallTimer?.cancel();
+    if (buffering && !_disposed) {
+      // A stream stuck buffering for 20 s is treated as a cut.
+      _stallTimer = Timer(const Duration(seconds: 20), () => _scheduleReconnect(PlaybackError.noNetwork));
+    }
+    notifyListeners();
+  }
+
+  void _onCompleted(bool completed) {
+    if (!completed || _disposed || opening) return;
+    final r = _request;
+    if (r is LivePlayRequest) {
+      // A live stream never ends on its own: the connection dropped.
+      _scheduleReconnect(PlaybackError.noNetwork);
+      return;
+    }
+    final duration = player.state.duration;
+    if (duration > Duration.zero && _lastPosition < duration - const Duration(seconds: 15)) {
+      _scheduleReconnect(PlaybackError.noNetwork);
+      return;
+    }
+    unawaited(saveProgress(finished: true));
+    if (r is EpisodePlayRequest && r.next != null) _startNextCountdown();
+  }
+
+  void _scheduleReconnect(PlaybackError kind) {
+    if (_disposed || _retryTimer?.isActive == true) return;
+    _stallTimer?.cancel();
+    if (kind == PlaybackError.accessDenied || kind == PlaybackError.tooManyConnections) {
+      // Retrying would not help and would hold one more connection.
+      _fail(kind);
+      return;
+    }
+    if (reconnectAttempt >= maxReconnects) {
+      _fail(kind);
+      return;
+    }
+    final delay = _retryDelays[reconnectAttempt];
+    reconnectAttempt++;
+    notifyListeners();
+    _retryTimer = Timer(Duration(seconds: delay), () {
+      if (_disposed) return;
+      _open(resumeAt: isLive ? null : _lastPosition);
+    });
+  }
+
+  void _fail(PlaybackError kind) {
+    error = kind;
+    reconnectAttempt = 0;
+    unawaited(player.stop());
+    if (_request case LivePlayRequest(:final channels, :final index)) {
+      unawaited(_loadVariants(channels[index]));
+    }
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Other qualities of a dead channel, offered but never imposed (DIR-10).
+  Future<void> _loadVariants(ChannelRow ch) async {
+    final list = await db.channelVariants(ch.accountId, ch.variantKey);
+    variants = list.where((c) => c.id != ch.id).take(3).toList();
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> retry() {
+    reconnectAttempt = 0;
+    return _open(resumeAt: isLive ? null : _lastPosition);
+  }
+
+  Future<void> playVariant(ChannelRow variant) {
+    final r = _request as LivePlayRequest;
+    final list = [...r.channels];
+    list[r.index] = variant;
+    _request = LivePlayRequest(r.account, channels: list, index: r.index);
+    variants = const [];
+    reconnectAttempt = 0;
+    return _open();
+  }
+
+  // ---- live zapping (DIR-03, DIR-05) ------------------------------------------------
+
+  Future<void> zap(int delta) async {
+    final r = _request;
+    if (r is! LivePlayRequest || r.channels.length < 2) return;
+    final i = (r.index + delta) % r.channels.length;
+    await jumpTo(i < 0 ? i + r.channels.length : i);
+  }
+
+  Future<void> jumpTo(int index) async {
+    final r = _request;
+    if (r is! LivePlayRequest || index == r.index) return;
+    _previousIndex = r.index;
+    _request = LivePlayRequest(r.account, channels: r.channels, index: index);
+    reconnectAttempt = 0;
+    variants = const [];
+    await _open();
+  }
+
+  bool get hasPreviousChannel => _previousIndex != null;
+
+  Future<void> previousChannel() async {
+    final p = _previousIndex;
+    if (p != null) await jumpTo(p);
+  }
+
+  // ---- VOD controls ---------------------------------------------------------------------
+
+  void _onPosition(Duration p) {
+    if (p > Duration.zero) _lastPosition = p;
+    if (reconnectAttempt > 0 && p > Duration.zero && player.state.playing) {
+      reconnectAttempt = 0;
+      notifyListeners();
+    }
+  }
+
+  Future<void> seekBy(Duration delta) async {
+    if (isLive) return;
+    final duration = player.state.duration;
+    var target = player.state.position + delta;
+    if (target < Duration.zero) target = Duration.zero;
+    if (duration > Duration.zero && target > duration) target = duration - const Duration(seconds: 1);
+    await player.seek(target);
+  }
+
+  Future<void> togglePlay() => player.playOrPause();
+
+  void setAspect(AspectMode mode) {
+    aspect = mode;
+    notifyListeners();
+  }
+
+  // ---- tracks (LEC-03) --------------------------------------------------------------------
+
+  void _onTracks(Tracks tracks) {
+    if (_tracksApplied || _disposed) return;
+    _tracksApplied = true;
+    unawaited(_applyPreferredLanguages(tracks));
+    notifyListeners();
+  }
+
+  Future<void> _applyPreferredLanguages(Tracks tracks) async {
+    final audio = await db.setting('audioLang', profileId: profileId);
+    final subs = await db.setting('subtitleLang', profileId: profileId);
+    if (audio != null) {
+      final match = tracks.audio.where((t) => t.language == audio).firstOrNull;
+      if (match != null) await player.setAudioTrack(match);
+    }
+    if (subs == 'off') {
+      await player.setSubtitleTrack(SubtitleTrack.no());
+    } else if (subs != null) {
+      final match = tracks.subtitle.where((t) => t.language == subs).firstOrNull;
+      if (match != null) await player.setSubtitleTrack(match);
+    }
+  }
+
+  Future<void> selectAudio(AudioTrack t) async {
+    await player.setAudioTrack(t);
+    if (t.language != null) await db.setSetting('audioLang', t.language, profileId: profileId);
+  }
+
+  Future<void> selectSubtitle(SubtitleTrack t) async {
+    await player.setSubtitleTrack(t);
+    await db.setSetting('subtitleLang', t.id == 'no' ? 'off' : t.language, profileId: profileId);
+  }
+
+  // ---- progress and next episode (FIL-03, FIL-05, SER-04, FIA-05) ------------------------
+
+  Future<void> saveProgress({bool finished = false}) async {
+    final r = _request;
+    if (r is LivePlayRequest) return;
+    final duration = player.state.duration;
+    final position = finished ? duration : _lastPosition;
+    if (position <= Duration.zero) return;
+    final watched = finished || (duration > Duration.zero && position.inMilliseconds >= duration.inMilliseconds * 0.9);
+    final companion = switch (r) {
+      MoviePlayRequest(:final movie) => WatchProgressCompanion.insert(
+          profileId: profileId,
+          accountId: r.account.id,
+          kind: ContentKind.movie.index,
+          stableKey: movie.externalId,
+          title: movie.title,
+          image: Value(movie.poster),
+          extension: Value(movie.extension),
+          positionMs: Value(watched ? 0 : position.inMilliseconds),
+          durationMs: Value(duration.inMilliseconds),
+          watched: Value(watched),
+          updatedAt: DateTime.now(),
+        ),
+      EpisodePlayRequest() => WatchProgressCompanion.insert(
+          profileId: profileId,
+          accountId: r.account.id,
+          kind: ContentKind.episode.index,
+          stableKey: r.episode.key,
+          title: '${r.series.title} · S${r.episode.season}E${r.episode.number}',
+          image: Value(r.episode.image ?? r.series.poster),
+          seriesKey: Value(r.series.externalId),
+          season: Value(r.episode.season),
+          episode: Value(r.episode.number),
+          extension: Value(r.episode.extension),
+          positionMs: Value(watched ? 0 : position.inMilliseconds),
+          durationMs: Value(duration.inMilliseconds),
+          watched: Value(watched),
+          updatedAt: DateTime.now(),
+        ),
+      LivePlayRequest() => null,
+    };
+    if (companion != null) await db.saveProgress(companion);
+  }
+
+  void _startNextCountdown() {
+    nextEpisodeCountdown = 10;
+    notifyListeners();
+    _countdownTimer?.cancel();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      final left = (nextEpisodeCountdown ?? 0) - 1;
+      if (left <= 0) {
+        t.cancel();
+        unawaited(playNextEpisode());
+      } else {
+        nextEpisodeCountdown = left;
+        notifyListeners();
+      }
+    });
+  }
+
+  void cancelNextEpisode() {
+    _countdownTimer?.cancel();
+    nextEpisodeCountdown = null;
+    notifyListeners();
+  }
+
+  Future<void> playNextEpisode() async {
+    final r = _request;
+    if (r is! EpisodePlayRequest || r.next == null) return;
+    await saveProgress();
+    _request = r.copyWithIndex(r.index + 1);
+    _lastPosition = Duration.zero;
+    reconnectAttempt = 0;
+    await _open();
+  }
+
+  Future<PlayableStream> currentStream() => _resolve();
+
+  // ---- teardown ------------------------------------------------------------------------
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  /// Saves the resume point and closes the stream at once (LEC-21).
+  Future<void> close() async {
+    if (_disposed) return;
+    // Reads position and duration synchronously before the player goes away.
+    final save = saveProgress();
+    _disposed = true;
+    for (final t in [_retryTimer, _stallTimer, _saveTimer, _countdownTimer]) {
+      t?.cancel();
+    }
+    for (final s in _subs) {
+      await s.cancel();
+    }
+    await save;
+    await player.dispose();
+  }
+
+  @override
+  void dispose() {
+    unawaited(close());
+    super.dispose();
+  }
+}

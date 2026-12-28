@@ -1,0 +1,518 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'OPLI Player';
+
+  @override
+  String get welcomeTitle => 'Welcome';
+
+  @override
+  String get welcomeSubtitle => 'Add the IPTV account you already own.';
+
+  @override
+  String get addAccountTitle => 'Add an account';
+
+  @override
+  String get tabXtream => 'Xtream Codes';
+
+  @override
+  String get tabM3u => 'M3U link';
+
+  @override
+  String get fieldAccountName => 'Account name (optional)';
+
+  @override
+  String get fieldServer => 'Server address';
+
+  @override
+  String get fieldServerHint => 'http://example.com:8080';
+
+  @override
+  String get fieldUsername => 'Username';
+
+  @override
+  String get fieldPassword => 'Password';
+
+  @override
+  String get fieldM3uUrl => 'M3U or M3U8 link';
+
+  @override
+  String get fieldUserAgent => 'User-Agent (optional)';
+
+  @override
+  String get fieldRequired => 'Required';
+
+  @override
+  String get connect => 'Connect';
+
+  @override
+  String get checking => 'Checking…';
+
+  @override
+  String importing(int percent) {
+    return 'Importing catalog… $percent%';
+  }
+
+  @override
+  String get httpWarning =>
+      'Unencrypted connection (HTTP): your credentials travel in clear text.';
+
+  @override
+  String get xtreamDetected =>
+      'This link comes from an Xtream server. Xtream mode is richer (details, guide, account status).';
+
+  @override
+  String get useXtream => 'Use Xtream';
+
+  @override
+  String get keepM3u => 'Keep M3U';
+
+  @override
+  String get legalNotice =>
+      'OPLI Player is a player: it does not provide, sell or host any content.';
+
+  @override
+  String get errorInvalidCredentials => 'Wrong username or password.';
+
+  @override
+  String get errorUnreachable =>
+      'Server unreachable. Check the address and your connection.';
+
+  @override
+  String get errorExpired => 'This account has expired or is disabled.';
+
+  @override
+  String get errorInvalidList =>
+      'This address does not return a valid M3U list.';
+
+  @override
+  String get errorTimeout => 'The server takes too long to answer.';
+
+  @override
+  String get errorUnknown => 'An unexpected error occurred.';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navLive => 'Live';
+
+  @override
+  String get navMovies => 'Movies';
+
+  @override
+  String get navSeries => 'Series';
+
+  @override
+  String get navSearch => 'Search';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get continueWatching => 'Continue watching';
+
+  @override
+  String get recentChannels => 'Recent channels';
+
+  @override
+  String get favorites => 'Favorites';
+
+  @override
+  String get recentMovies => 'Recently added movies';
+
+  @override
+  String get recentSeries => 'Recently added series';
+
+  @override
+  String get catalogLoading => 'Your catalog is loading…';
+
+  @override
+  String syncing(int percent) {
+    return 'Refreshing… $percent%';
+  }
+
+  @override
+  String get syncFailed => 'Refresh failed. The previous catalog is kept.';
+
+  @override
+  String expiresInDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Your subscription expires in $days days',
+      one: 'Your subscription expires tomorrow',
+      zero: 'Your subscription expires today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountExpired => 'Your subscription has expired.';
+
+  @override
+  String get seeAll => 'See all';
+
+  @override
+  String get favoritesAndHistory => 'Favorites and history';
+
+  @override
+  String get categories => 'Categories';
+
+  @override
+  String get noChannels => 'No channel in this category';
+
+  @override
+  String get noContent => 'Nothing in this category';
+
+  @override
+  String get noEpg => 'No programme information';
+
+  @override
+  String get upNext => 'Up next';
+
+  @override
+  String get liveBadge => 'LIVE';
+
+  @override
+  String replayDays(int days) {
+    return 'Replay $days d';
+  }
+
+  @override
+  String get play => 'Play';
+
+  @override
+  String resumeAt(String time) {
+    return 'Resume at $time';
+  }
+
+  @override
+  String get restart => 'Start over';
+
+  @override
+  String get addFavorite => 'Add to favorites';
+
+  @override
+  String get removeFavorite => 'Remove from favorites';
+
+  @override
+  String get favoriteAdded => 'Added to favorites';
+
+  @override
+  String get favoriteRemoved => 'Removed from favorites';
+
+  @override
+  String get markWatched => 'Mark as watched';
+
+  @override
+  String get markUnwatched => 'Mark as unwatched';
+
+  @override
+  String season(int number) {
+    return 'Season $number';
+  }
+
+  @override
+  String episodeCode(int season, int episode) {
+    return 'S$season E$episode';
+  }
+
+  @override
+  String playEpisode(int season, int episode) {
+    return 'Play S$season E$episode';
+  }
+
+  @override
+  String resumeEpisode(int season, int episode) {
+    return 'Resume S$season E$episode';
+  }
+
+  @override
+  String get cast => 'Cast';
+
+  @override
+  String get director => 'Director';
+
+  @override
+  String get genre => 'Genre';
+
+  @override
+  String durationMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get loadFailed => 'Could not load the details.';
+
+  @override
+  String get noEpisodes => 'No episode available';
+
+  @override
+  String get errorStreamDead => 'This stream does not respond.';
+
+  @override
+  String get errorAccessDenied => 'Access denied by the server.';
+
+  @override
+  String get errorTooManyConnections =>
+      'Too many simultaneous connections on this account.';
+
+  @override
+  String get errorNoNetwork => 'No network connection.';
+
+  @override
+  String reconnecting(int attempt, int max) {
+    return 'Reconnecting… ($attempt/$max)';
+  }
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String tryVariant(String name) {
+    return 'Try $name';
+  }
+
+  @override
+  String nextEpisodeIn(int seconds) {
+    return 'Next episode in $seconds s';
+  }
+
+  @override
+  String get playNow => 'Play now';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get audioTrack => 'Audio';
+
+  @override
+  String get subtitles => 'Subtitles';
+
+  @override
+  String get tracksOff => 'Off';
+
+  @override
+  String trackNumber(int number) {
+    return 'Track $number';
+  }
+
+  @override
+  String get aspectRatio => 'Aspect ratio';
+
+  @override
+  String get aspectFit => 'Fit';
+
+  @override
+  String get aspectFill => 'Fill';
+
+  @override
+  String get aspectStretch => 'Stretch';
+
+  @override
+  String get aspect169 => '16:9';
+
+  @override
+  String get aspect43 => '4:3';
+
+  @override
+  String get openExternal => 'External player';
+
+  @override
+  String get externalUnavailable =>
+      'No external player could open this stream.';
+
+  @override
+  String get channelList => 'Channels';
+
+  @override
+  String get pause => 'Pause';
+
+  @override
+  String get back10 => 'Back 10 s';
+
+  @override
+  String get forward10 => 'Forward 10 s';
+
+  @override
+  String get previousChannel => 'Previous channel';
+
+  @override
+  String get mobileDataWarning =>
+      'You are on mobile data. Playback may use a lot of data.';
+
+  @override
+  String get continueAnyway => 'Continue';
+
+  @override
+  String get searchHint => 'Channels, movies, series…';
+
+  @override
+  String get searchMinChars => 'Type at least 2 characters';
+
+  @override
+  String get searchNoResult => 'No results';
+
+  @override
+  String get channels => 'Channels';
+
+  @override
+  String get movies => 'Movies';
+
+  @override
+  String get series => 'Series';
+
+  @override
+  String get accounts => 'Accounts';
+
+  @override
+  String get addAccount => 'Add an account';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String lastSync(String date) {
+    return 'Last refresh: $date';
+  }
+
+  @override
+  String get never => 'never';
+
+  @override
+  String get editAccount => 'Edit';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String deleteAccountConfirm(String name) {
+    return 'Delete “$name” and its whole catalog?';
+  }
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String expiresOn(String date) {
+    return 'Expires on $date';
+  }
+
+  @override
+  String get noExpiry => 'No expiry date';
+
+  @override
+  String connections(String active, String max) {
+    return 'Connections: $active of $max';
+  }
+
+  @override
+  String accountStatus(String status) {
+    return 'Status: $status';
+  }
+
+  @override
+  String skippedEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count invalid entries skipped',
+      one: '1 invalid entry skipped',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get activeAccount => 'Active account';
+
+  @override
+  String get switchAccount => 'Use this account';
+
+  @override
+  String get autoRefresh => 'Automatic refresh';
+
+  @override
+  String everyHours(int hours) {
+    return 'Every $hours h';
+  }
+
+  @override
+  String get disabled => 'Off';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get languageSystem => 'System language';
+
+  @override
+  String get theme => 'Theme';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get playback => 'Playback';
+
+  @override
+  String get hardwareDecoding => 'Hardware decoding';
+
+  @override
+  String get warnMobileData => 'Warn before playing on mobile data';
+
+  @override
+  String get history => 'History';
+
+  @override
+  String get emptyHistory => 'Nothing watched yet';
+
+  @override
+  String get emptyFavorites => 'No favorites. Long press an item to add it.';
+
+  @override
+  String get clearHistory => 'Clear history';
+
+  @override
+  String get clearHistoryConfirm => 'Clear the whole history of this profile?';
+
+  @override
+  String get removeEntry => 'Remove';
+
+  @override
+  String get about => 'About';
+
+  @override
+  String get legal => 'Legal notice';
+
+  @override
+  String get legalText =>
+      'OPLI Player is a media player. It does not provide, sell or host any content, subscription or channel list. You are responsible for the sources you add and their legality.';
+
+  @override
+  String get licenses => 'Licenses';
+
+  @override
+  String version(String version) {
+    return 'Version $version';
+  }
+}

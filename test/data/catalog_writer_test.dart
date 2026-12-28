@@ -2,7 +2,6 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opliplayer/data/db/database.dart';
-import 'package:opliplayer/data/kinds.dart';
 import 'package:opliplayer/data/sources/models.dart';
 import 'package:opliplayer/data/sync/catalog_writer.dart';
 

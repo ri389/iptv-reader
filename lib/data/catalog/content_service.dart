@@ -1,7 +1,6 @@
 import '../accounts/account_service.dart';
 import '../db/database.dart';
 import '../errors.dart';
-import '../kinds.dart';
 import '../sources/models.dart';
 
 /// Interface-facing models, so screens never import the source layer (MAI-01).
