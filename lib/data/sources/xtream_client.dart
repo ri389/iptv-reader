@@ -4,7 +4,7 @@ import 'dart:isolate';
 import 'package:dio/dio.dart';
 
 import 'models.dart';
-import 'source_failure.dart';
+import '../errors.dart';
 import 'xtream_parser.dart';
 
 class XtreamCredentials {

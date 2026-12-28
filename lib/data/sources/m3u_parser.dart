@@ -117,7 +117,7 @@ class M3uParser {
             extension: _extension(line),
             streamUrl: line,
           ));
-        case ContentKind.series:
+        case ContentKind.series || ContentKind.episode:
           final parsed = parseEpisodeName(entry.name);
           final catId = categoryFor(ContentKind.series, group);
           final show = parsed?.show ?? entry.name;

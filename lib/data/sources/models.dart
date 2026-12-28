@@ -4,9 +4,9 @@
 /// produced inside a background isolate and tested in isolation.
 library;
 
-enum ContentKind { live, movie, series }
+import '../kinds.dart';
 
-enum AccountKind { xtream, m3u }
+export '../kinds.dart';
 
 class SourceCategory {
   const SourceCategory({

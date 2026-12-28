@@ -5,7 +5,7 @@ import 'package:dio/dio.dart';
 
 import 'm3u_parser.dart';
 import 'models.dart';
-import 'source_failure.dart';
+import '../errors.dart';
 
 /// Downloads an M3U or M3U8 playlist over HTTP(S) and parses it (CPT-02).
 class M3uSource {
