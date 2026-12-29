@@ -296,7 +296,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
-                                          episodeTitle(e.title, s.title, l.episodeCode(e.season, e.number)),
+                                          episodeTitle(e.title, s.title, l.episodeNumber(e.number)),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                           style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),

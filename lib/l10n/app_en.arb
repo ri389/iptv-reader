@@ -199,5 +199,13 @@
         "type": "int"
       }
     }
+  },
+  "episodeNumber": "Episode {number}",
+  "@episodeNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -664,4 +664,9 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String episodeNumber(int number) {
+    return 'Épisode $number';
+  }
 }

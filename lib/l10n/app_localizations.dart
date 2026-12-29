@@ -1210,6 +1210,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, =1{1 saison} other{{count} saisons}}'**
   String seasonCount(int count);
+
+  /// No description provided for @episodeNumber.
+  ///
+  /// In fr, this message translates to:
+  /// **'Épisode {number}'**
+  String episodeNumber(int number);
 }
 
 class _AppLocalizationsDelegate
