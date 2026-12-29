@@ -65,16 +65,22 @@ class XtreamUrls {
 /// Talks to an Xtream Codes `player_api.php` endpoint.
 class XtreamClient {
   XtreamClient(this.credentials, {Dio? dio, String? userAgent})
-      : _dio = dio ??
+      : _userAgent = userAgent ?? defaultUserAgent,
+        _dio = dio ??
             Dio(BaseOptions(
               connectTimeout: const Duration(seconds: 15),
               receiveTimeout: const Duration(seconds: 120),
               responseType: ResponseType.plain,
-              headers: {'User-Agent': ?userAgent},
             ));
+
+  /// Some panels only answer requests shaped like the mainstream Android
+  /// Xtream apps (OkHttp user agent plus a form content type), and reply
+  /// HTTP 513 to anything else. Used when the account sets no user agent.
+  static const defaultUserAgent = 'okhttp/4.9.3';
 
   final XtreamCredentials credentials;
   final Dio _dio;
+  final String _userAgent;
   static const _parser = XtreamParser();
 
   XtreamUrls get urls => XtreamUrls(credentials);
@@ -83,7 +89,15 @@ class XtreamClient {
     final base = XtreamCredentials.normalizeServer(credentials.server);
     final query = {'username': credentials.username, 'password': credentials.password, ...params};
     try {
-      final res = await _dio.get<String>('$base/player_api.php', queryParameters: query, cancelToken: cancel);
+      final res = await _dio.get<String>(
+        '$base/player_api.php',
+        queryParameters: query,
+        cancelToken: cancel,
+        options: Options(
+          responseType: ResponseType.plain,
+          headers: {'User-Agent': _userAgent, 'Content-Type': Headers.formUrlEncodedContentType},
+        ),
+      );
       return res.data ?? '';
     } on DioException catch (e) {
       throw _failureFrom(e);

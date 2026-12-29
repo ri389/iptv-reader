@@ -2,6 +2,7 @@ import '../accounts/account_service.dart';
 import '../db/database.dart';
 import '../errors.dart';
 import '../sources/models.dart';
+import '../sources/xtream_client.dart';
 
 /// Interface-facing models, so screens never import the source layer (MAI-01).
 class Programme {
@@ -87,7 +88,12 @@ class ContentService {
   final _epgCache = <String, ({DateTime fetchedAt, List<Programme> items})>{};
   final _seriesCache = <String, SeriesDetails>{};
 
-  Map<String, String> _headers(AccountRow a) => {if (a.userAgent != null) 'User-Agent': a.userAgent!};
+  Map<String, String> _headers(AccountRow a) => {
+        if (a.userAgent != null)
+          'User-Agent': a.userAgent!
+        else if (a.kind == AccountKind.xtream.index)
+          'User-Agent': XtreamClient.defaultUserAgent,
+      };
 
   Future<PlayableStream> channelStream(AccountRow account, ChannelRow channel) async {
     if (channel.streamUrl != null) return PlayableStream(channel.streamUrl!, headers: _headers(account));
