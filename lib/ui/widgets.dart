@@ -17,10 +17,15 @@ String failureMessage(AppLocalizations l, Object error) {
       SourceFailureKind.expired => l.errorExpired,
       SourceFailureKind.invalidList => l.errorInvalidList,
       SourceFailureKind.timeout => l.errorTimeout,
-      SourceFailureKind.unknown => l.errorUnknown,
+      SourceFailureKind.unknown => _unknown(l, error),
     };
   }
-  return l.errorUnknown;
+  return _unknown(l, error);
+}
+
+String _unknown(AppLocalizations l, Object error) {
+  final code = errorCode(error);
+  return code == null ? l.errorUnknown : l.errorUnknownCode(code);
 }
 
 String failureKindMessage(AppLocalizations l, String? kindName) {

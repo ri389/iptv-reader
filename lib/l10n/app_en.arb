@@ -27,6 +27,8 @@
   "errorExpired": "This account has expired or is disabled.",
   "errorInvalidList": "This address does not return a valid M3U list.",
   "errorTimeout": "The server takes too long to answer.",
+  "errorUnknownCode": "An unexpected error occurred ({code}).",
+  "@errorUnknownCode": {"placeholders": {"code": {"type": "String"}}},
   "errorUnknown": "An unexpected error occurred.",
   "navHome": "Home",
   "navLive": "Live",

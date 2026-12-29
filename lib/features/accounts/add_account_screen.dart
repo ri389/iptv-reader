@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../data/accounts/xtream_link.dart';
+import '../../data/errors.dart';
 import '../../ui/focus.dart';
 import '../../ui/widgets.dart';
 
@@ -102,7 +103,8 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
       await setActiveAccount(ref, id);
       if (!mounted) return;
       if (!widget.firstRun) Navigator.of(context).pop();
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('Add account failed: ${describeError(e)}\n$st');
       if (mounted) setState(() => _error = failureMessage(context.l10n, e));
     } finally {
       if (mounted) setState(() => _busy = false);

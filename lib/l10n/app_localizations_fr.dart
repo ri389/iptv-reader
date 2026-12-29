@@ -100,6 +100,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get errorTimeout => 'Le serveur met trop de temps à répondre.';
 
   @override
+  String errorUnknownCode(String code) {
+    return 'Une erreur inattendue est survenue ($code).';
+  }
+
+  @override
   String get errorUnknown => 'Une erreur inattendue est survenue.';
 
   @override

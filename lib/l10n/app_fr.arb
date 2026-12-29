@@ -34,6 +34,8 @@
   "errorExpired": "Ce compte a expiré ou est désactivé.",
   "errorInvalidList": "Cette adresse ne renvoie pas une liste M3U valide.",
   "errorTimeout": "Le serveur met trop de temps à répondre.",
+  "errorUnknownCode": "Une erreur inattendue est survenue ({code}).",
+  "@errorUnknownCode": {"placeholders": {"code": {"type": "String"}}},
   "errorUnknown": "Une erreur inattendue est survenue.",
   "navHome": "Accueil",
   "navLive": "Direct",

@@ -257,6 +257,12 @@ abstract class AppLocalizations {
   /// **'Le serveur met trop de temps à répondre.'**
   String get errorTimeout;
 
+  /// No description provided for @errorUnknownCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une erreur inattendue est survenue ({code}).'**
+  String errorUnknownCode(String code);
+
   /// No description provided for @errorUnknown.
   ///
   /// In fr, this message translates to:

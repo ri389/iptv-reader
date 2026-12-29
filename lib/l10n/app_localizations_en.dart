@@ -98,6 +98,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorTimeout => 'The server takes too long to answer.';
 
   @override
+  String errorUnknownCode(String code) {
+    return 'An unexpected error occurred ($code).';
+  }
+
+  @override
   String get errorUnknown => 'An unexpected error occurred.';
 
   @override
