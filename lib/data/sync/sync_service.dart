@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../accounts/account_service.dart';
 import '../db/database.dart';
@@ -81,7 +82,8 @@ class SyncService {
       // SYN-09: the previous catalog is left untouched.
       await db.updateAccount(accountId, AccountsCompanion(lastSyncError: Value(f.kind.name)));
       _emit(SyncProgress(accountId: accountId, progress: 1, done: true, failure: f));
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('Sync failed: ${describeError(e)}\n$st');
       final f = SourceFailure(SourceFailureKind.unknown, e.runtimeType.toString());
       await db.updateAccount(accountId, AccountsCompanion(lastSyncError: Value(f.kind.name)));
       _emit(SyncProgress(accountId: accountId, progress: 1, done: true, failure: f));

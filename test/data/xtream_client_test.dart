@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -15,6 +16,15 @@ class _Recorder implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     last = options;
+    final action = options.uri.queryParameters['action'];
+    if (action != null) {
+      final body = switch (action) {
+        'get_live_categories' => [{'category_id': '1', 'category_name': 'News'}],
+        'get_live_streams' => [{'stream_id': 10, 'name': 'Channel', 'category_id': '1'}],
+        _ => <Object>[],
+      };
+      return ResponseBody.fromString(jsonEncode(body), status);
+    }
     return ResponseBody.fromString(
       jsonEncode({
         'user_info': {'auth': 1, 'status': 'Active', 'exp_date': null, 'max_connections': '1', 'active_cons': '0'},
@@ -56,4 +66,20 @@ void main() {
       throwsA(isA<SourceFailure>().having((f) => f.kind, 'kind', SourceFailureKind.invalidCredentials)),
     );
   });
+
+  test('fetchCatalog works when progress is reported to an object holding a timer', () async {
+    final owner = _ProgressOwner();
+    final catalog = await XtreamClient(creds, dio: dioWith(_Recorder())).fetchCatalog(onProgress: owner.report);
+    owner.dispose();
+    expect(catalog.channels.single.name, 'Channel');
+    expect(owner.last, 1);
+  });
+}
+
+/// Mimics SyncService: an object that cannot cross isolates (it holds a Timer).
+class _ProgressOwner {
+  final _timer = Timer.periodic(const Duration(hours: 1), (_) {});
+  double last = 0;
+  void report(double p) => last = p;
+  void dispose() => _timer.cancel();
 }

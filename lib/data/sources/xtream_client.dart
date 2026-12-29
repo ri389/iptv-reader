@@ -151,19 +151,28 @@ class XtreamClient {
 
     // Decoding and converting tens of thousands of entries runs in a
     // background isolate so the interface never freezes (SYN-01).
-    return Isolate.run(() {
-      const p = XtreamParser();
-      final live = p.parseLiveStreams(decodeJson(liveRaw));
-      final vod = p.parseVodStreams(decodeJson(vodRaw));
-      final series = p.parseSeries(decodeJson(seriesRaw));
-      return SourceCatalog(
-        categories: [...liveCats, ...vodCats, ...seriesCats],
-        channels: live.items,
-        movies: vod.items,
-        series: series.items,
-        skippedEntries: live.skipped + vod.skipped + series.skipped,
-      );
-    });
+    return _parseInIsolate([...liveCats, ...vodCats, ...seriesCats], liveRaw, vodRaw, seriesRaw);
+  }
+
+  /// The isolate closure is built here, not in [fetchCatalog]: there it would
+  /// share that method's context, which holds [onProgress] and its owner,
+  /// and such objects cannot be sent to another isolate.
+  static Future<SourceCatalog> _parseInIsolate(
+          List<SourceCategory> categories, String liveRaw, String vodRaw, String seriesRaw) =>
+      Isolate.run(() => _parseCatalog(categories, liveRaw, vodRaw, seriesRaw));
+
+  static SourceCatalog _parseCatalog(List<SourceCategory> categories, String liveRaw, String vodRaw, String seriesRaw) {
+    const p = XtreamParser();
+    final live = p.parseLiveStreams(decodeJson(liveRaw));
+    final vod = p.parseVodStreams(decodeJson(vodRaw));
+    final series = p.parseSeries(decodeJson(seriesRaw));
+    return SourceCatalog(
+      categories: categories,
+      channels: live.items,
+      movies: vod.items,
+      series: series.items,
+      skippedEntries: live.skipped + vod.skipped + series.skipped,
+    );
   }
 
   Future<SourceSeriesDetails> seriesInfo(String seriesId) async =>
