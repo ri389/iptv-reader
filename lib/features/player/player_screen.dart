@@ -215,7 +215,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final ch = _session.channel;
     if (ch == null) return;
     _hideTimer?.cancel();
-    await showProgrammeSheet(context, channelName: ch.name, programmes: _session.programmes);
+    await showProgrammeSheet(context, channelName: splitDisplayName(ch.name).title, programmes: _session.programmes);
     _rootFocus.requestFocus();
     _showControls();
   }
@@ -467,7 +467,7 @@ class _LiveBar extends ConsumerWidget {
     final white = Theme.of(context).textTheme.apply(bodyColor: Colors.white, displayColor: Colors.white);
     return Stack(
       children: [
-        _TopBar(title: ch.name, actions: [
+        _TopBar(title: splitDisplayName(ch.name).title, actions: [
           _PointerButton(icon: Icons.list, tooltip: l.channelList, onPressed: onChannels),
           _PointerButton(icon: Icons.info_outline, tooltip: l.programmeInfo, onPressed: onProgramme),
           if (session.hasPreviousChannel)
@@ -508,7 +508,10 @@ class _LiveBar extends ConsumerWidget {
                           ),
                           const SizedBox(width: 8),
                           if (ch.number != null) Text('${ch.number}  ', style: white.titleMedium),
-                          Expanded(child: Text(ch.name, style: white.titleMedium, overflow: TextOverflow.ellipsis)),
+                          Expanded(
+                            child: Text(splitDisplayName(ch.name).title,
+                                style: white.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ),
                         ]),
                         const SizedBox(height: 6),
                         if (now == null)
@@ -557,7 +560,7 @@ class _VodBar extends StatelessWidget {
     final request = session.request;
     return Stack(
       children: [
-        _TopBar(title: session.title, actions: [
+        _TopBar(title: splitDisplayName(session.title).title, actions: [
           _PointerButton(icon: Icons.open_in_new, tooltip: l.openExternal, onPressed: onExternal),
           _PointerButton(icon: Icons.tune, tooltip: l.audioTrack, onPressed: onOptions),
         ]),
@@ -651,7 +654,7 @@ class _ErrorPanel extends StatelessWidget {
           children: [
             const Icon(Icons.error_outline, color: Colors.white70, size: 56),
             const SizedBox(height: 16),
-            Text(session.title, style: const TextStyle(color: Colors.white70)),
+            Text(splitDisplayName(session.title).title, style: const TextStyle(color: Colors.white70)),
             const SizedBox(height: 8),
             Semantics(
               liveRegion: true,
@@ -755,7 +758,7 @@ class _ChannelListPanel extends ConsumerWidget {
                           autofocus: i == request.index,
                           scale: 1.02,
                           onPressed: () => Navigator.pop(c, i),
-                          semanticLabel: ch.name,
+                          semanticLabel: splitDisplayName(ch.name).title,
                           child: Container(
                             color: i == request.index ? Theme.of(c).colorScheme.primaryContainer : null,
                             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -766,7 +769,7 @@ class _ChannelListPanel extends ConsumerWidget {
                               ),
                               NetImage(ch.logo, width: 48, height: 36, fit: BoxFit.contain, placeholderIcon: Icons.live_tv),
                               const SizedBox(width: 12),
-                              Expanded(child: Text(ch.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                              Expanded(child: Text(splitDisplayName(ch.name).title, maxLines: 1, overflow: TextOverflow.ellipsis)),
                             ]),
                           ),
                         ),

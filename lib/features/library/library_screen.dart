@@ -75,7 +75,8 @@ class _FavoritesTab extends ConsumerWidget {
       CardRow(
         title: l.channels,
         itemCount: channels.length,
-        itemWidth: 300,
+        // On a phone the next tile peeks in, so the row reads as scrollable.
+        itemWidth: MediaQuery.sizeOf(context).width < 600 ? MediaQuery.sizeOf(context).width * 0.8 : 300,
         height: 100,
         itemBuilder: (c, i) => ChannelTile(
           account: account,
@@ -120,7 +121,7 @@ class _HistoryTab extends ConsumerWidget {
       Align(
         alignment: Alignment.centerRight,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.fromLTRB(pageGutter(context), 12, pageGutter(context), 4),
           child: TvButton(
             label: l.clearHistory,
             icon: Icons.delete_sweep_outlined,
@@ -145,7 +146,7 @@ class _HistoryTab extends ConsumerWidget {
               _ => Icons.video_library,
             };
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: EdgeInsets.symmetric(horizontal: pageGutter(context), vertical: 4),
               child: FocusCard(
                 scale: 1.02,
                 autofocus: i == 0,
@@ -158,10 +159,11 @@ class _HistoryTab extends ConsumerWidget {
                   }
                 },
                 onLongPress: () => db.deleteProgress(profile, r.accountId, r.kind, r.stableKey),
-                semanticLabel: r.title,
+                semanticLabel: splitDisplayName(r.title).title,
                 child: ListTile(
+                  tileColor: Theme.of(c).colorScheme.surfaceContainer,
                   leading: Icon(icon),
-                  title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  title: Text(splitDisplayName(r.title).title, maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

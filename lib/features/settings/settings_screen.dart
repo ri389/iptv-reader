@@ -34,10 +34,17 @@ class SettingsScreen extends ConsumerWidget {
     final hw = ref.watch(hardwareDecodingProvider).value ?? true;
     final interval = ref.watch(_syncIntervalProvider).value ?? SyncService.defaultIntervalHours;
 
+    String labelOf<T>(List<(T, String)> options, T value) =>
+        options.where((o) => o.$1 == value).firstOrNull?.$2 ?? options.first.$2;
+    final intervals = [(0, l.disabled), for (final h in [6, 12, 24, 48]) (h, l.everyHours(h))];
+    final languages = [('', l.languageSystem), ('fr', 'Français'), ('en', 'English')];
+    final themes = [(ThemeMode.dark, l.themeDark), (ThemeMode.light, l.themeLight)];
+
     return FocusTraversalGroup(
       child: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
+          ScreenHeader(l.navSettings),
           SectionTitle(
             l.accounts,
             trailing: TvButton(
@@ -50,68 +57,146 @@ class SettingsScreen extends ConsumerWidget {
           for (final a in accounts) _AccountCard(account: a, active: a.id == active?.id),
           SectionTitle(l.profiles),
           const _ProfilesSection(),
-          SectionTitle(l.autoRefresh),
-          _Choice<int>(
-            value: interval,
-            options: [(0, l.disabled), for (final h in [6, 12, 24, 48]) (h, l.everyHours(h))],
-            onChanged: (v) => db.setSetting(SyncService.intervalKey, '$v'),
-          ),
-          SectionTitle(l.language),
-          _Choice<String>(
-            value: locale?.languageCode ?? '',
-            options: [('', l.languageSystem), ('fr', 'Français'), ('en', 'English')],
-            onChanged: (v) => db.setSetting('locale', v.isEmpty ? null : v),
-          ),
-          SectionTitle(l.theme),
-          _Choice<ThemeMode>(
-            value: theme,
-            options: [(ThemeMode.dark, l.themeDark), (ThemeMode.light, l.themeLight)],
-            onChanged: (v) => db.setSetting('theme', v == ThemeMode.light ? 'light' : 'dark'),
-          ),
+          SectionTitle(l.general),
+          _Group(children: [
+            _PickerTile<String>(
+              icon: Icons.language,
+              title: l.language,
+              value: locale?.languageCode ?? '',
+              options: languages,
+              valueLabel: labelOf(languages, locale?.languageCode ?? ''),
+              onChanged: (v) => db.setSetting('locale', v.isEmpty ? null : v),
+            ),
+            _PickerTile<ThemeMode>(
+              icon: Icons.dark_mode_outlined,
+              title: l.theme,
+              value: theme,
+              options: themes,
+              valueLabel: labelOf(themes, theme),
+              onChanged: (v) => db.setSetting('theme', v == ThemeMode.light ? 'light' : 'dark'),
+            ),
+            _PickerTile<int>(
+              icon: Icons.sync,
+              title: l.autoRefresh,
+              value: interval,
+              options: intervals,
+              valueLabel: labelOf(intervals, interval),
+              onChanged: (v) => db.setSetting(SyncService.intervalKey, '$v'),
+            ),
+          ]),
           SectionTitle(l.playback),
-          SwitchListTile(
-            title: Text(l.hardwareDecoding),
-            value: hw,
-            onChanged: (v) => db.setSetting('hwdec', '$v'),
-          ),
+          _Group(children: [
+            SwitchListTile(
+              secondary: const Icon(Icons.memory),
+              title: Text(l.hardwareDecoding),
+              value: hw,
+              onChanged: (v) => db.setSetting('hwdec', '$v'),
+            ),
+          ]),
           SectionTitle(l.parentalControl),
           _ParentalSection(account: active),
           SectionTitle(l.about),
-          ListTile(
-            leading: const Icon(Icons.gavel_outlined),
-            title: Text(l.legal),
-            subtitle: Text(l.legalText),
-          ),
-          ListTile(
-            leading: const Icon(Icons.description_outlined),
-            title: Text(l.licenses),
-            onTap: () => showLicensePage(context: context, applicationName: l.appTitle),
-          ),
+          _Group(children: [
+            ListTile(
+              leading: const Icon(Icons.gavel_outlined),
+              title: Text(l.legal),
+              subtitle: Text(l.readLegal),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: Text(l.legal),
+                  content: Text(l.legalText),
+                  actions: [
+                    TextButton(autofocus: true, onPressed: () => Navigator.pop(c), child: Text(l.close)),
+                  ],
+                ),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(l.licenses),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showLicensePage(context: context, applicationName: l.appTitle),
+            ),
+          ]),
         ],
       ),
     );
   }
 }
 
-/// A row of choices that works with the remote.
-class _Choice<T> extends StatelessWidget {
-  const _Choice({required this.value, required this.options, required this.onChanged});
+/// Settings rows grouped on one surface, the way system settings look.
+class _Group extends StatelessWidget {
+  const _Group({required this.children});
 
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: pageGutter(context)),
+      child: Material(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          for (final (i, c) in children.indexed) ...[
+            if (i > 0) Divider(height: 1, indent: 56, color: scheme.outlineVariant.withValues(alpha: 0.4)),
+            c,
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+/// One setting: shows the current value, opens the list of choices.
+class _PickerTile<T> extends StatelessWidget {
+  const _PickerTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.valueLabel,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
   final T value;
+  final String valueLabel;
   final List<(T, String)> options;
   final ValueChanged<T> onChanged;
 
+  Future<void> _pick(BuildContext context) async {
+    final picked = await showDialog<T>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: Text(title),
+        children: [
+          for (final (v, label) in options)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, v),
+              child: Row(children: [
+                Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(label))),
+                if (v == value) Icon(Icons.check, color: Theme.of(c).colorScheme.primary),
+              ]),
+            ),
+        ],
+      ),
+    );
+    if (picked != null && picked != value) onChanged(picked);
+  }
+
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final (v, label) in options)
-              ChoiceChip(label: Text(label), selected: v == value, onSelected: (_) => onChanged(v)),
-          ],
-        ),
+  Widget build(BuildContext context) => ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(valueLabel),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _pick(context),
       );
 }
 
@@ -166,7 +251,7 @@ class _AccountCard extends ConsumerWidget {
     ];
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+      margin: EdgeInsets.symmetric(horizontal: pageGutter(context), vertical: 6),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: active ? BorderSide(color: theme.colorScheme.primary, width: 2) : BorderSide.none,
@@ -233,55 +318,34 @@ class _ParentalSection extends ConsumerWidget {
     final hasPin = ref.watch(hasPinProvider).value ?? false;
     final unlocked = ref.watch(parentalUnlockedProvider);
     final pins = ref.read(pinServiceProvider);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Wrap(spacing: 8, runSpacing: 8, children: [
-        if (!hasPin)
-          TvButton(label: l.setPin, icon: Icons.pin_outlined, onPressed: () => setNewPin(context, ref))
-        else ...[
-          TvButton(
-            label: l.changePin,
-            icon: Icons.pin_outlined,
-            onPressed: () async {
-              if (await requirePin(context, ref) && context.mounted) await setNewPin(context, ref);
-            },
-          ),
-          TvButton(
-            label: l.removePin,
-            icon: Icons.no_encryption_outlined,
-            onPressed: () async {
-              if (!await requirePin(context, ref)) return;
-              await pins.removePin();
-              if (context.mounted) showMessage(context, l.pinRemoved);
-            },
-          ),
-          if (unlocked)
-            TvButton(
-              label: l.lockAgain,
-              icon: Icons.lock_outline,
-              onPressed: () => ref.read(parentalUnlockedProvider.notifier).lock(),
-            )
-          else
-            TvButton(
-              label: l.unlockContent,
-              icon: Icons.lock_open,
-              onPressed: () async {
-                if (await requirePin(context, ref) && context.mounted) showMessage(context, l.contentUnlocked);
-              },
-            ),
-        ],
-        if (account != null)
-          TvButton(
-            label: l.manageCategories,
-            icon: Icons.category_outlined,
-            onPressed: () async {
-              if (!await requirePin(context, ref) || !context.mounted) return;
-              await Navigator.of(context)
-                  .push(MaterialPageRoute<void>(builder: (_) => CategoryPrefsScreen(account: account!)));
-            },
-          ),
-      ]),
-    );
+    ListTile tile(IconData icon, String label, VoidCallback onTap) =>
+        ListTile(leading: Icon(icon), title: Text(label), trailing: const Icon(Icons.chevron_right), onTap: onTap);
+    return _Group(children: [
+      if (!hasPin)
+        tile(Icons.pin_outlined, l.setPin, () => setNewPin(context, ref))
+      else ...[
+        tile(Icons.pin_outlined, l.changePin, () async {
+          if (await requirePin(context, ref) && context.mounted) await setNewPin(context, ref);
+        }),
+        tile(Icons.no_encryption_outlined, l.removePin, () async {
+          if (!await requirePin(context, ref)) return;
+          await pins.removePin();
+          if (context.mounted) showMessage(context, l.pinRemoved);
+        }),
+        if (unlocked)
+          tile(Icons.lock_outline, l.lockAgain, () => ref.read(parentalUnlockedProvider.notifier).lock())
+        else
+          tile(Icons.lock_open, l.unlockContent, () async {
+            if (await requirePin(context, ref) && context.mounted) showMessage(context, l.contentUnlocked);
+          }),
+      ],
+      if (account != null)
+        tile(Icons.category_outlined, l.manageCategories, () async {
+          if (!await requirePin(context, ref) || !context.mounted) return;
+          await Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => CategoryPrefsScreen(account: account!)));
+        }),
+    ]);
   }
 }
 
@@ -295,7 +359,7 @@ class _ProfilesSection extends ConsumerWidget {
     final profiles = ref.watch(profilesProvider).value ?? const [];
     final activeId = ref.watch(activeProfileIdProvider);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: EdgeInsets.symmetric(horizontal: pageGutter(context)),
       child: Wrap(spacing: 12, runSpacing: 12, children: [
         for (final p in profiles)
           InputChip(

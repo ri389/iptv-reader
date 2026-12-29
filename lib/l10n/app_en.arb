@@ -207,5 +207,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "general": "General",
+  "readLegal": "Read the legal notice"
 }

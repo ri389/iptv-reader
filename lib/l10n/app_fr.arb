@@ -404,5 +404,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "general": "Général",
+  "readLegal": "Lire les mentions légales"
 }

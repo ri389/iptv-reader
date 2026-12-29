@@ -1216,6 +1216,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Épisode {number}'**
   String episodeNumber(int number);
+
+  /// No description provided for @general.
+  ///
+  /// In fr, this message translates to:
+  /// **'Général'**
+  String get general;
+
+  /// No description provided for @readLegal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lire les mentions légales'**
+  String get readLegal;
 }
 
 class _AppLocalizationsDelegate

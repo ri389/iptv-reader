@@ -669,4 +669,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String episodeNumber(int number) {
     return 'Épisode $number';
   }
+
+  @override
+  String get general => 'Général';
+
+  @override
+  String get readLegal => 'Lire les mentions légales';
 }
