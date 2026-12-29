@@ -647,4 +647,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get programmeInfo => 'Programme';
+
+  @override
+  String seasonCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seasons',
+      one: '1 season',
+    );
+    return '$_temp0';
+  }
 }

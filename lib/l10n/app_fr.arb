@@ -35,7 +35,13 @@
   "errorInvalidList": "Cette adresse ne renvoie pas une liste M3U valide.",
   "errorTimeout": "Le serveur met trop de temps à répondre.",
   "errorUnknownCode": "Une erreur inattendue est survenue ({code}).",
-  "@errorUnknownCode": {"placeholders": {"code": {"type": "String"}}},
+  "@errorUnknownCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "errorUnknown": "Une erreur inattendue est survenue.",
   "navHome": "Accueil",
   "navLive": "Direct",
@@ -380,6 +386,14 @@
     "placeholders": {
       "name": {
         "type": "String"
+      }
+    }
+  },
+  "seasonCount": "{count, plural, =1{1 saison} other{{count} saisons}}",
+  "@seasonCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }

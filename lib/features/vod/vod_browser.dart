@@ -103,6 +103,7 @@ class _VodBrowserState extends ConsumerState<VodBrowser> {
           );
         }
         return CategoryBrowser(
+          title: widget.kind == ContentKind.movie ? l.navMovies : l.navSeries,
           entries: entries,
           selected: selected,
           onSelect: (k) => setState(() => _category = k),
@@ -115,11 +116,13 @@ class _VodBrowserState extends ConsumerState<VodBrowser> {
 }
 
 const _gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
-  maxCrossAxisExtent: 180,
+  maxCrossAxisExtent: 170,
   childAspectRatio: 2 / 3,
-  crossAxisSpacing: 16,
-  mainAxisSpacing: 16,
+  crossAxisSpacing: 12,
+  mainAxisSpacing: 12,
 );
+
+EdgeInsets _gridPadding(BuildContext context) => EdgeInsets.fromLTRB(pageGutter(context), 8, pageGutter(context), 24);
 
 class _StaticGrid extends ConsumerWidget {
   const _StaticGrid({required this.account, required this.items});
@@ -129,7 +132,7 @@ class _StaticGrid extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => GridView.builder(
-        padding: const EdgeInsets.all(20),
+        padding: _gridPadding(context),
         gridDelegate: _gridDelegate,
         itemCount: items.length,
         itemBuilder: (_, i) => PosterTile(
@@ -193,7 +196,7 @@ class _PagedGridState extends ConsumerState<_PagedGrid> {
     final progress = ref.watch(_progressProvider((accountId: widget.account.id))).value ?? const {};
     return GridView.builder(
       key: PageStorageKey('grid-${widget.kind}-${widget.categoryId}'),
-      padding: const EdgeInsets.all(20),
+      padding: _gridPadding(context),
       gridDelegate: _gridDelegate,
       itemCount: _items.length,
       itemBuilder: (_, i) {

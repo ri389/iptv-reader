@@ -64,33 +64,54 @@ class MovieDetailScreen extends ConsumerWidget {
       if (d?.genre != null) d!.genre!,
       if ((d?.rating ?? movie.rating) != null) '★ ${(d?.rating ?? movie.rating)!.toStringAsFixed(1)}',
     ].join('  ·  ');
+    final name = splitDisplayName(movie.title);
+    final wide = MediaQuery.sizeOf(context).width >= 720;
+    final gutter = wide ? 32.0 : 16.0;
 
     return Scaffold(
+      // A fixed bar: the back arrow never lies over the scrolled content.
+      appBar: AppBar(
+        leading: ExcludeFocus(child: BackButton(onPressed: () => Navigator.of(context).maybePop())),
+      ),
       body: Stack(
         fit: StackFit.expand,
         children: [
           if (d?.backdrop != null)
-            Opacity(opacity: 0.25, child: NetImage(d!.backdrop, fit: BoxFit.cover)),
+            Opacity(opacity: 0.2, child: NetImage(d!.backdrop, fit: BoxFit.cover)),
           SafeArea(
+            top: false,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(32),
+              padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 32),
               child: FocusTraversalGroup(
                 child: Flex(
-                  direction: MediaQuery.sizeOf(context).width >= 720 ? Axis.horizontal : Axis.vertical,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  direction: wide ? Axis.horizontal : Axis.vertical,
+                  crossAxisAlignment: wide ? CrossAxisAlignment.start : CrossAxisAlignment.stretch,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: NetImage(movie.poster, width: 220, height: 330, placeholderIcon: Icons.movie_outlined),
+                    Center(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: NetImage(
+                          movie.poster,
+                          width: wide ? 220 : 180,
+                          height: wide ? 330 : 270,
+                          placeholderIcon: Icons.movie_outlined,
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: 32, height: 24),
+                    const SizedBox(width: 32, height: 20),
                     Flexible(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(movie.title, style: theme.textTheme.headlineMedium),
+                          if (name.tag != null) ...[TagBadge(name.tag!, onImage: false), const SizedBox(height: 8)],
+                          Text(
+                            name.title,
+                            style: (wide ? theme.textTheme.headlineMedium : theme.textTheme.headlineSmall)
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
                           const SizedBox(height: 8),
-                          if (meta.isNotEmpty) Text(meta, style: theme.textTheme.titleSmall),
+                          if (meta.isNotEmpty)
+                            Text(meta, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                           const SizedBox(height: 24),
                           Wrap(spacing: 12, runSpacing: 12, children: [
                             if (resume != null) ...[
@@ -134,7 +155,11 @@ class MovieDetailScreen extends ConsumerWidget {
                           ],
                           const SizedBox(height: 24),
                           if (details.isLoading) const LinearProgressIndicator(),
-                          if (d?.plot != null) Text(d!.plot!, style: theme.textTheme.bodyLarge),
+                          if (d?.plot != null)
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 720),
+                              child: Text(d!.plot!, style: theme.textTheme.bodyLarge?.copyWith(height: 1.5)),
+                            ),
                           if (d?.cast != null) ...[
                             const SizedBox(height: 16),
                             Text(l.cast, style: theme.textTheme.titleSmall),
@@ -151,13 +176,6 @@ class MovieDetailScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-            ),
-          ),
-          Positioned(
-            top: 8,
-            left: 8,
-            child: SafeArea(
-              child: ExcludeFocus(child: BackButton(onPressed: () => Navigator.of(context).maybePop())),
             ),
           ),
         ],

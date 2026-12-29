@@ -98,10 +98,15 @@ class HomeScreen extends ConsumerWidget {
         children: [
           _ExpiryBanner(account: account),
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+            padding: EdgeInsets.fromLTRB(pageGutter(context), 16, pageGutter(context), 0),
             child: Row(children: [
               Expanded(
-                child: Text(account.name, style: Theme.of(context).textTheme.headlineSmall),
+                child: Text(
+                  account.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
               TvButton(
                 label: l.favoritesAndHistory,
@@ -207,22 +212,37 @@ class _ChannelCard extends StatelessWidget {
   final bool autofocus;
 
   @override
-  Widget build(BuildContext context) => FocusCard(
-        autofocus: autofocus,
-        onPressed: onPressed,
-        semanticLabel: channel.name,
-        child: Container(
-          color: Theme.of(context).colorScheme.surfaceContainerHigh,
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            children: [
-              Expanded(child: NetImage(channel.logo, width: 150, fit: BoxFit.contain, placeholderIcon: Icons.live_tv)),
-              const SizedBox(height: 6),
-              Text(channel.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final name = splitDisplayName(channel.name);
+    final theme = Theme.of(context);
+    return FocusCard(
+      autofocus: autofocus,
+      onPressed: onPressed,
+      semanticLabel: name.title,
+      child: Container(
+        color: theme.colorScheme.surfaceContainerHigh,
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: NetImage(channel.logo, width: 150, fit: BoxFit.contain, placeholderIcon: Icons.live_tv)),
+            const SizedBox(height: 8),
+            Row(children: [
+              if (name.tag != null) ...[TagBadge(name.tag!, onImage: false), const SizedBox(width: 6)],
+              Expanded(
+                child: Text(
+                  name.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ]),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// CPT-08: warns 7 days, then 1 day, before the subscription ends.

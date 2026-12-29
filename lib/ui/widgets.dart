@@ -1,8 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/catalog/display_name.dart';
 import '../data/errors.dart';
 import '../l10n/app_localizations.dart';
 import 'focus.dart';
+
+export '../data/catalog/display_name.dart' show splitDisplayName, DisplayName;
+
+/// Side margin of screen content: tighter on phones.
+double pageGutter(BuildContext context) => MediaQuery.sizeOf(context).width < 600 ? 16 : 24;
 
 extension L10nContext on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this);
@@ -89,7 +95,7 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 10),
+        padding: EdgeInsets.fromLTRB(pageGutter(context), 20, pageGutter(context), 10),
         child: Row(
           children: [
             Expanded(
@@ -157,9 +163,9 @@ class CardRow extends StatelessWidget {
             height: height,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+              padding: EdgeInsets.symmetric(horizontal: pageGutter(context), vertical: 8),
               itemCount: itemCount,
-              separatorBuilder: (_, _) => const SizedBox(width: 16),
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (c, i) => SizedBox(width: itemWidth, child: itemBuilder(c, i)),
             ),
           ),
@@ -192,42 +198,54 @@ class PosterTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final name = splitDisplayName(title);
     return FocusCard(
       autofocus: autofocus,
       onPressed: onPressed,
       onLongPress: onLongPress,
-      semanticLabel: title,
+      semanticLabel: name.title,
       child: LayoutBuilder(
         builder: (context, c) => Stack(
           fit: StackFit.expand,
           children: [
             NetImage(image, width: c.maxWidth, placeholderIcon: Icons.movie_outlined),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(8, 24, 8, 8),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Colors.black87],
-                  ),
-                ),
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+            // A scrim tall and dark enough to keep the caption readable over
+            // posters that carry their own lettering.
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [0.45, 0.75, 1],
+                  colors: [Colors.transparent, Color(0xB3000000), Color(0xF2000000)],
                 ),
               ),
             ),
+            Positioned(
+              left: 10,
+              right: 10,
+              bottom: progress != null && progress! > 0 ? 12 : 10,
+              child: Text(
+                name.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                ),
+              ),
+            ),
+            if (name.tag != null) Positioned(top: 8, left: 8, child: TagBadge(name.tag!)),
             if (badge != null)
               Positioned(
                 top: 6,
                 right: 6,
-                child: CircleAvatar(radius: 14, backgroundColor: Colors.black54, child: Icon(badge, size: 16)),
+                child: CircleAvatar(
+                  radius: 14,
+                  backgroundColor: Colors.black54,
+                  child: Icon(badge, size: 16, color: Colors.white),
+                ),
               ),
             if (progress != null && progress! > 0)
               Positioned(
@@ -241,6 +259,62 @@ class PosterTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The provider's language or bouquet marker ("FR", "C+ RÉU"), kept small.
+class TagBadge extends StatelessWidget {
+  const TagBadge(this.tag, {super.key, this.onImage = true});
+
+  final String tag;
+  final bool onImage;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: onImage ? const Color(0xCC000000) : scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        tag,
+        maxLines: 1,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: onImage ? Colors.white : scheme.onSurfaceVariant,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.4,
+        ),
+      ),
+    );
+  }
+}
+
+/// Title of a main screen, above its content.
+class ScreenHeader extends StatelessWidget {
+  const ScreenHeader(this.title, {super.key, this.trailing});
+
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(pageGutter(context), 16, pageGutter(context), 4),
+        child: Row(children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+          ?trailing,
+        ]),
+      );
 }
 
 Future<bool> confirmDialog(BuildContext context, {required String message, required String confirmLabel}) async {

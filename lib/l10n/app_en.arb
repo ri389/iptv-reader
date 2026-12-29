@@ -28,7 +28,13 @@
   "errorInvalidList": "This address does not return a valid M3U list.",
   "errorTimeout": "The server takes too long to answer.",
   "errorUnknownCode": "An unexpected error occurred ({code}).",
-  "@errorUnknownCode": {"placeholders": {"code": {"type": "String"}}},
+  "@errorUnknownCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "errorUnknown": "An unexpected error occurred.",
   "navHome": "Home",
   "navLive": "Live",
@@ -185,5 +191,13 @@
   "avatar": "Avatar",
   "profiles": "Profiles",
   "switchProfile": "Switch profile",
-  "programmeInfo": "Programme"
+  "programmeInfo": "Programme",
+  "seasonCount": "{count, plural, =1{1 season} other{{count} seasons}}",
+  "@seasonCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

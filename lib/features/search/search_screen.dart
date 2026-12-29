@@ -79,7 +79,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+          padding: EdgeInsets.fromLTRB(pageGutter(context), 16, pageGutter(context), 8),
           child: TextField(
             controller: _controller,
             onChanged: _onChanged,
@@ -106,21 +106,35 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               : (r.channels.isEmpty && r.movies.isEmpty && r.series.isEmpty)
                   ? EmptyState(message: l.searchNoResult, icon: Icons.search_off)
                   : ListView(
+                      padding: const EdgeInsets.only(bottom: 24),
                       children: [
-                        CardRow(
-                          title: l.channels,
-                          itemCount: r.channels.length,
-                          itemWidth: 320,
-                          height: 100,
-                          itemBuilder: (c, i) => ChannelTile(
-                            account: account,
-                            channel: r.channels[i],
-                            favorite: favKeys.contains(favoriteKey(ContentKind.live, r.channels[i].externalId)),
-                            onPressed: () => openPlayer(c, LivePlayRequest(account, channels: r.channels, index: i)),
-                            onLongPress: () =>
-                                toggleFavorite(ref, account.id, ContentKind.live, r.channels[i].externalId),
+                        // Channels as a list: a horizontal row would show
+                        // a single wide tile on a phone and hide the others.
+                        if (r.channels.isNotEmpty) ...[
+                          SectionTitle(l.channels),
+                          FocusTraversalGroup(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(horizontal: pageGutter(context) - 4),
+                              child: Column(children: [
+                                for (final (i, ch) in r.channels.indexed)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 4),
+                                    child: SizedBox(
+                                      height: 76,
+                                      child: ChannelTile(
+                                        account: account,
+                                        channel: ch,
+                                        favorite: favKeys.contains(favoriteKey(ContentKind.live, ch.externalId)),
+                                        onPressed: () =>
+                                            openPlayer(context, LivePlayRequest(account, channels: r.channels, index: i)),
+                                        onLongPress: () => toggleFavorite(ref, account.id, ContentKind.live, ch.externalId),
+                                      ),
+                                    ),
+                                  ),
+                              ]),
+                            ),
                           ),
-                        ),
+                        ],
                         CardRow(
                           title: l.movies,
                           itemCount: r.movies.length,

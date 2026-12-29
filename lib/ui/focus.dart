@@ -5,6 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
 
+/// Focus rings are for the remote, the keyboard and the mouse; on touch
+/// screens they would only look like a stray selection (ERG-01).
+bool get showFocusRing => FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+
 bool isSelectKey(LogicalKeyboardKey k) =>
     k == LogicalKeyboardKey.select ||
     k == LogicalKeyboardKey.enter ||
@@ -91,6 +95,16 @@ class _FocusCardState extends State<FocusCard> {
   bool _hovered = false;
 
   @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addHighlightModeListener(_onHighlightMode);
+  }
+
+  void _onHighlightMode(FocusHighlightMode _) {
+    if (mounted && _focused) setState(() {});
+  }
+
+  @override
   void didUpdateWidget(FocusCard old) {
     super.didUpdateWidget(old);
     _keys
@@ -100,6 +114,7 @@ class _FocusCardState extends State<FocusCard> {
 
   @override
   void dispose() {
+    FocusManager.instance.removeHighlightModeListener(_onHighlightMode);
     _keys.dispose();
     super.dispose();
   }
@@ -107,7 +122,8 @@ class _FocusCardState extends State<FocusCard> {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false; // ERG-07
-    final active = _focused || _hovered;
+    final focused = _focused && showFocusRing;
+    final active = focused || _hovered;
     final radius = BorderRadius.circular(widget.borderRadius);
     return Semantics(
       button: true,
@@ -136,7 +152,7 @@ class _FocusCardState extends State<FocusCard> {
             onLongPress: widget.onLongPress,
             onSecondaryTap: widget.onLongPress,
             child: AnimatedScale(
-              scale: _focused ? widget.scale : 1,
+              scale: focused ? widget.scale : 1,
               duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 140),
               curve: Curves.easeOut,
               child: AnimatedContainer(
@@ -144,10 +160,10 @@ class _FocusCardState extends State<FocusCard> {
                 decoration: BoxDecoration(
                   borderRadius: radius,
                   border: Border.all(
-                    color: _focused ? accent : (active ? accent.withValues(alpha: 0.4) : Colors.transparent),
+                    color: focused ? accent : (active ? accent.withValues(alpha: 0.4) : Colors.transparent),
                     width: 3,
                   ),
-                  boxShadow: _focused
+                  boxShadow: focused
                       ? [BoxShadow(color: accent.withValues(alpha: 0.55), blurRadius: 18, spreadRadius: 1)]
                       : const [],
                 ),
@@ -186,7 +202,7 @@ class TvButton extends StatelessWidget {
       minimumSize: const WidgetStatePropertyAll(Size(48, 48)), // ERG-02
       padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 14)),
       side: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.focused) ? const BorderSide(color: accent, width: 3) : null,
+        (s) => s.contains(WidgetState.focused) && showFocusRing ? const BorderSide(color: accent, width: 3) : null,
       ),
     );
     final child = icon == null

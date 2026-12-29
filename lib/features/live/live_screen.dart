@@ -87,6 +87,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
         if (entries.isEmpty) return EmptyState(message: l.catalogLoading, icon: Icons.live_tv);
         final selected = defaultCategory(entries, _category);
         return CategoryBrowser(
+          title: l.navLive,
           entries: entries,
           selected: selected,
           onSelect: (k) => setState(() => _category = k),
@@ -121,7 +122,7 @@ class _ChannelPane extends ConsumerWidget {
         return FocusTraversalGroup(
           child: ListView.builder(
             key: PageStorageKey('live-$categoryKey'),
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.symmetric(horizontal: pageGutter(context) - 4, vertical: 8),
             itemCount: list.length,
             itemExtent: 84, // PER-06: fixed extent, virtualised
             itemBuilder: (context, i) {
@@ -174,12 +175,13 @@ class ChannelTile extends ConsumerWidget {
     final programmes = ref.watch(channelProgrammesProvider((account: account, channel: channel))).value;
     final now = DateTime.now();
     final current = programmes?.where((p) => p.isOnAt(now)).firstOrNull;
+    final name = splitDisplayName(channel.name);
     return FocusCard(
       scale: 1.02,
       autofocus: autofocus,
       onPressed: onPressed,
       onLongPress: onLongPress,
-      semanticLabel: channel.name,
+      semanticLabel: name.title,
       child: Container(
         color: theme.colorScheme.surfaceContainer,
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -188,7 +190,10 @@ class ChannelTile extends ConsumerWidget {
             if (channel.number != null)
               SizedBox(
                 width: 40,
-                child: Text(channel.number.toString(), style: theme.textTheme.bodySmall),
+                child: Text(
+                  channel.number.toString(),
+                  style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
               ),
             NetImage(channel.logo, width: 72, height: 52, fit: BoxFit.contain, placeholderIcon: Icons.live_tv),
             const SizedBox(width: 14),
@@ -199,8 +204,10 @@ class ChannelTile extends ConsumerWidget {
                 children: [
                   Row(children: [
                     Expanded(
-                      child: Text(channel.name,
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+                      child: Text(name.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                     ),
                     if (channel.archiveDays > 0) ...[
                       Icon(Icons.history, size: 16, color: theme.colorScheme.secondary),
@@ -210,14 +217,22 @@ class ChannelTile extends ConsumerWidget {
                     ],
                     if (favorite) Icon(Icons.star, size: 18, color: theme.colorScheme.primary),
                   ]),
-                  if (current != null) ...[
+                  if (current != null || name.tag != null) ...[
                     const SizedBox(height: 4),
-                    Text(
-                      '${formatTimeOfDay(context, current.start)}  ${current.title}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall,
-                    ),
+                    Row(children: [
+                      if (name.tag != null) ...[TagBadge(name.tag!, onImage: false), const SizedBox(width: 8)],
+                      if (current != null)
+                        Expanded(
+                          child: Text(
+                            '${formatTimeOfDay(context, current.start)}  ${current.title}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                          ),
+                        ),
+                    ]),
+                  ],
+                  if (current != null) ...[
                     const SizedBox(height: 4),
                     LinearProgressIndicator(value: current.progressAt(now), minHeight: 2),
                   ],

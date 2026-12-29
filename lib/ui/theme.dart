@@ -21,6 +21,23 @@ ThemeData buildTheme(Brightness brightness, {required bool tv}) {
     // ERG-06: modals darken the background.
     dialogTheme: DialogThemeData(barrierColor: Colors.black.withValues(alpha: 0.7)),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    appBarTheme: AppBarTheme(
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+    ),
+    // Six entries must keep their label on one line on a 360 dp phone.
+    navigationBarTheme: NavigationBarThemeData(
+      labelTextStyle: WidgetStatePropertyAll(
+        base.textTheme.labelSmall?.copyWith(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      labelStyle: base.textTheme.labelLarge,
+      showCheckmark: false,
+    ),
     inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
