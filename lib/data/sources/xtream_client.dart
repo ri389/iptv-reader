@@ -186,7 +186,8 @@ class XtreamClient {
         return const SourceFailure(SourceFailureKind.unreachable);
       case DioExceptionType.badResponse:
         final code = e.response?.statusCode ?? 0;
-        if (code == 401 || code == 403) return SourceFailure(SourceFailureKind.invalidCredentials, 'HTTP $code');
+        // Some panels answer 513 to a wrong username or password.
+        if (code == 401 || code == 403 || code == 513) return SourceFailure(SourceFailureKind.invalidCredentials, 'HTTP $code');
         if (code == 404) return SourceFailure(SourceFailureKind.unreachable, 'HTTP $code');
         return SourceFailure(SourceFailureKind.unknown, 'HTTP $code');
       default:

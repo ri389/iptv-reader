@@ -3,9 +3,13 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opliplayer/data/errors.dart';
 import 'package:opliplayer/data/sources/xtream_client.dart';
 
 class _Recorder implements HttpClientAdapter {
+  _Recorder([this.status = 200]);
+
+  final int status;
   RequestOptions? last;
 
   @override
@@ -16,7 +20,7 @@ class _Recorder implements HttpClientAdapter {
         'user_info': {'auth': 1, 'status': 'Active', 'exp_date': null, 'max_connections': '1', 'active_cons': '0'},
         'server_info': {},
       }),
-      200,
+      status,
       headers: {Headers.contentTypeHeader: ['application/json']},
     );
   }
@@ -43,5 +47,13 @@ void main() {
     final rec = _Recorder();
     await XtreamClient(creds, dio: dioWith(rec), userAgent: 'Custom/1.0').authenticate();
     expect(rec.last!.headers['User-Agent'], 'Custom/1.0');
+  });
+
+  test('HTTP 513 is reported as invalid credentials', () async {
+    final call = XtreamClient(creds, dio: dioWith(_Recorder(513))).authenticate();
+    await expectLater(
+      call,
+      throwsA(isA<SourceFailure>().having((f) => f.kind, 'kind', SourceFailureKind.invalidCredentials)),
+    );
   });
 }
