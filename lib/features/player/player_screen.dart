@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../app/providers.dart';
+import '../../data/db/database.dart';
 import '../../data/kinds.dart';
 import '../../l10n/app_localizations.dart';
 import '../../platform/platform_bridge.dart';
@@ -43,6 +44,8 @@ PlayerSession createSession(WidgetRef ref, PlayRequest request) => PlayerSession
   content: ref.read(contentServiceProvider),
   profileId: ref.read(activeProfileIdProvider),
   hardwareDecoding: ref.read(hardwareDecodingProvider).value ?? true,
+  dataSaver: ref.read(dataSaverProvider).value ?? false,
+  onActive: ref.read(syncServiceProvider).setPlaying,
 );
 
 /// The player on the whole window. It owns its session, or borrows the one of
@@ -502,6 +505,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
                     IgnorePointer(child: _Pill(text: aspectLabel(l, s.aspect), alignment: Alignment.center)),
                   if (s.error != null) _ErrorPanel(session: s, onClose: widget.onClose),
                   if (s.nextEpisodeCountdown != null) _NextEpisodePanel(session: s),
+                  if (s.lighter != null && s.error == null) _LighterPanel(session: s, channel: s.lighter!),
                 ],
               ),
             );
@@ -860,7 +864,7 @@ class _SeekBarState extends State<_SeekBar> {
                     max: max <= 0 ? 1 : max,
                     onChanged: max <= 0 ? null : (v) => setState(() => _dragged = v),
                     onChangeEnd: (v) async {
-                      await p.seek(Duration(milliseconds: v.round()));
+                      await widget.session.seekTo(Duration(milliseconds: v.round()));
                       if (mounted) setState(() => _dragged = null);
                     },
                   ),
@@ -1107,6 +1111,47 @@ class _ErrorPanel extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The connection cannot keep up: a lighter quality of the channel, one press
+/// away and never imposed.
+class _LighterPanel extends StatelessWidget {
+  const _LighterPanel({required this.session, required this.channel});
+
+  final PlayerSession session;
+  final ChannelRow channel;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: Container(
+        margin: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+        decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(16)),
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 10,
+          runSpacing: 6,
+          children: [
+            Text(l.slowConnection, style: const TextStyle(color: Colors.white)),
+            TvButton(
+              label: splitDisplayName(channel.name).title,
+              primary: true,
+              onPressed: () => session.playVariant(channel),
+            ),
+            IconButton(
+              tooltip: l.close,
+              color: Colors.white,
+              icon: const Icon(Icons.close, size: 20),
+              onPressed: session.dismissLighter,
+            ),
+          ],
         ),
       ),
     );

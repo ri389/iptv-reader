@@ -484,6 +484,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playback => 'Playback';
 
   @override
+  String get dataSaver => 'Data saver';
+
+  @override
+  String get dataSaverHint =>
+      'Lighter posters and channel qualities, for a slow connection';
+
+  @override
+  String get slowConnection => 'Slow connection. Switch to:';
+
+  @override
   String get hardwareDecoding => 'Hardware decoding';
 
   @override

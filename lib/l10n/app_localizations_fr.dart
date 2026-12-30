@@ -487,6 +487,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get playback => 'Lecture';
 
   @override
+  String get dataSaver => 'Économie de données';
+
+  @override
+  String get dataSaverHint =>
+      'Affiches et chaînes plus légères, pour une connexion lente';
+
+  @override
+  String get slowConnection => 'Connexion lente. Passer en :';
+
+  @override
   String get hardwareDecoding => 'Décodage matériel';
 
   @override

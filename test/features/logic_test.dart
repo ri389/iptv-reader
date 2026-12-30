@@ -51,6 +51,27 @@ void main() {
     expect(grouped.map((c) => c.name), ['TF1 FHD', 'M6']);
   });
 
+  test('on a slow connection the lightest quality is kept', () {
+    final grouped = groupVariants([
+      _ch(3, 'TF1 FHD', 'tf1', 3),
+      _ch(1, 'TF1 SD', 'tf1', 1),
+      _ch(4, 'TF1 HD', 'tf1', 2),
+      _ch(5, 'M6 HD', 'm6', 2),
+      _ch(6, 'M6', 'm6', 0),
+    ], light: true);
+    expect(grouped.map((c) => c.name), ['TF1 SD', 'M6']);
+  });
+
+  test('a lighter quality is only offered when there is one', () {
+    final fhd = _ch(3, 'TF1 FHD', 'tf1', 3);
+    final sd = _ch(1, 'TF1 SD', 'tf1', 1);
+    final hd = _ch(4, 'TF1 HD', 'tf1', 2);
+    expect(lighterVariant(fhd, [fhd, hd, sd])?.name, 'TF1 SD');
+    expect(lighterVariant(sd, [fhd, hd, sd]), isNull);
+    // Without a label only SD is sure to be lighter.
+    expect(lighterVariant(_ch(9, 'TF1', 'tf1', 0), [fhd, hd]), isNull);
+  });
+
   group('series resume target (SER-03)', () {
     const eps = [
       EpisodeItem(key: 'a', season: 1, number: 1, title: 'A'),

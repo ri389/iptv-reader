@@ -21,10 +21,13 @@ final liveChannelsProvider = StreamProvider.autoDispose.family<List<ChannelRow>,
   (ref, arg) => ref
       .watch(databaseProvider)
       .watchChannelsIn(arg.accountId, arg.categoryId)
-      .map(groupVariants),
+      .map((list) => groupVariants(list, light: ref.watch(dataSaverProvider).value ?? false)),
 );
 
-List<ChannelRow> groupVariants(List<ChannelRow> channels) {
+/// [light] keeps the smallest quality of each channel instead of the best.
+List<ChannelRow> groupVariants(List<ChannelRow> channels, {bool light = false}) {
+  // Unlabelled channels (0) come after SD and before HD.
+  int weight(ChannelRow c) => c.qualityRank == 0 ? 15 : c.qualityRank * 10;
   final best = <String, ChannelRow>{};
   final order = <String>[];
   for (final c in channels) {
@@ -32,7 +35,7 @@ List<ChannelRow> groupVariants(List<ChannelRow> channels) {
     if (current == null) {
       best[c.variantKey] = c;
       order.add(c.variantKey);
-    } else if (c.qualityRank > current.qualityRank) {
+    } else if (light ? weight(c) < weight(current) : c.qualityRank > current.qualityRank) {
       best[c.variantKey] = c;
     }
   }
@@ -56,7 +59,17 @@ final favoriteChannelsProvider = FutureProvider.autoDispose.family<List<ChannelR
 
 final channelProgrammesProvider =
     FutureProvider.autoDispose.family<List<Programme>, ({AccountRow account, ChannelRow channel})>(
-  (ref, arg) => ref.watch(contentServiceProvider).programmes(arg.account, arg.channel),
+  (ref, arg) async {
+    final content = ref.watch(contentServiceProvider);
+    final kept = content.keptProgrammes(arg.account, arg.channel);
+    if (kept != null) return kept;
+    // One request per channel: those only scrolled past are not worth it.
+    var gone = false;
+    ref.onDispose(() => gone = true);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (gone) return const [];
+    return content.programmes(arg.account, arg.channel);
+  },
 );
 
 class LiveScreen extends ConsumerStatefulWidget {

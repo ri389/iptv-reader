@@ -64,7 +64,12 @@ class XtreamUrls {
 
 /// Talks to an Xtream Codes `player_api.php` endpoint.
 class XtreamClient {
-  XtreamClient(this.credentials, {Dio? dio, String? userAgent})
+  XtreamClient(
+    this.credentials, {
+    Dio? dio,
+    String? userAgent,
+    this.retryDelays = const [Duration(seconds: 2), Duration(seconds: 6)],
+  })
       : _userAgent = userAgent ?? defaultUserAgent,
         _dio = dio ??
             Dio(BaseOptions(
@@ -77,6 +82,10 @@ class XtreamClient {
   /// Xtream apps (OkHttp user agent plus a form content type), and reply
   /// HTTP 513 to anything else. Used when the account sets no user agent.
   static const defaultUserAgent = 'okhttp/4.9.3';
+
+  /// A list cut on the way is asked again: starting the whole catalog over
+  /// would cost several megabytes.
+  final List<Duration> retryDelays;
 
   final XtreamCredentials credentials;
   final Dio _dio;
@@ -102,6 +111,19 @@ class XtreamClient {
     } on DioException catch (e) {
       throw _failureFrom(e);
     }
+  }
+
+  Future<String> _getAgain(Map<String, String> params, CancelToken? cancel) async {
+    for (final delay in retryDelays) {
+      try {
+        return await _getRaw(params, cancel: cancel);
+      } on SourceFailure catch (f) {
+        final passing = f.kind == SourceFailureKind.timeout || f.kind == SourceFailureKind.unreachable;
+        if (!passing || (cancel?.isCancelled ?? false)) rethrow;
+        await Future<void>.delayed(delay);
+      }
+    }
+    return _getRaw(params, cancel: cancel);
   }
 
   Future<Object?> _get(Map<String, String> params, {CancelToken? cancel}) async =>
@@ -137,7 +159,7 @@ class XtreamClient {
     var step = 0;
     const steps = 6;
     Future<String> next(String action) async {
-      final r = await _getRaw({'action': action}, cancel: cancel);
+      final r = await _getAgain({'action': action}, cancel);
       onProgress?.call(++step / steps);
       return r;
     }

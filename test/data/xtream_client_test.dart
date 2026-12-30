@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show HttpException;
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -39,6 +40,22 @@ class _Recorder implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+class _Flaky extends _Recorder {
+  _Flaky({required this.drops});
+
+  int drops;
+  int calls = 0;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) {
+    calls++;
+    if (options.uri.queryParameters['action'] == 'get_live_streams' && drops-- > 0) {
+      throw const HttpException('Connection closed while receiving data');
+    }
+    return super.fetch(options, requestStream, cancelFuture);
+  }
+}
+
 void main() {
   const creds = XtreamCredentials(server: 'http://example.test', username: 'u', password: 'p');
 
@@ -65,6 +82,18 @@ void main() {
       call,
       throwsA(isA<SourceFailure>().having((f) => f.kind, 'kind', SourceFailureKind.invalidCredentials)),
     );
+  });
+
+  test('a list cut on the way is asked again instead of losing the catalog', () async {
+    final rec = _Flaky(drops: 2);
+    final catalog = await XtreamClient(
+      creds,
+      dio: dioWith(rec),
+      retryDelays: const [Duration.zero, Duration.zero],
+    ).fetchCatalog();
+    expect(catalog.channels, hasLength(1));
+    // Six lists, one of which needed three attempts.
+    expect(rec.calls, 8);
   });
 
   test('fetchCatalog works when progress is reported to an object holding a timer', () async {

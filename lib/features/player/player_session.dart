@@ -16,6 +16,15 @@ import 'play_request.dart';
 
 export 'aspect.dart' show AspectMode;
 
+/// The smallest labelled quality below that of [current], if there is one.
+ChannelRow? lighterVariant(ChannelRow current, List<ChannelRow> variants) {
+  final below = [
+    for (final v in variants)
+      if (v.id != current.id && v.qualityRank > 0 && (current.qualityRank == 0 ? v.qualityRank == 1 : v.qualityRank < current.qualityRank)) v,
+  ]..sort((a, b) => a.qualityRank.compareTo(b.qualityRank));
+  return below.firstOrNull;
+}
+
 enum PlaybackError { streamDead, accessDenied, tooManyConnections, noNetwork }
 
 /// Classifies libmpv error messages into the causes shown to the user (LEC-06).
@@ -47,6 +56,8 @@ class PlayerSession extends ChangeNotifier {
     required this.content,
     required this.profileId,
     required bool hardwareDecoding,
+    this.dataSaver = false,
+    this.onActive,
   }) : player = Player(
          configuration: const PlayerConfiguration(
            title: 'OPLI Player',
@@ -54,6 +65,7 @@ class PlayerSession extends ChangeNotifier {
            logLevel: MPVLogLevel.warn,
          ),
        ) {
+    onActive?.call(true);
     controller = VideoController(
       player,
       configuration: VideoControllerConfiguration(enableHardwareAcceleration: hardwareDecoding),
@@ -82,6 +94,16 @@ class PlayerSession extends ChangeNotifier {
     final native = player.platform;
     if (native is! NativePlayer) return;
     await native.setProperty('cache-on-disk', 'no');
+    // media_kit gives up after 5 s without an answer: too short for a slow or
+    // busy mobile network.
+    await native.setProperty('network-timeout', '20');
+    // More ahead, less behind, for the same memory: that is up to two minutes
+    // of video in store at 6 Mb/s.
+    await native.setProperty('demuxer-max-bytes', '${96 * 1024 * 1024}');
+    await native.setProperty('demuxer-max-back-bytes', '${32 * 1024 * 1024}');
+    // Streams that offer several qualities: mpv takes the heaviest.
+    if (dataSaver) await native.setProperty('hls-bitrate', '1500000');
+    await _applyPatience();
     // Surround mixed down to two speakers would otherwise clip.
     await native.setProperty('audio-normalize-downmix', 'yes');
     if (defaultTargetPlatform == TargetPlatform.android) {
@@ -91,6 +113,24 @@ class PlayerSession extends ChangeNotifier {
     }
   }();
 
+  /// Seconds of video to gather before playing again after a pause of the
+  /// network. The more often it runs dry, the more is gathered: one longer
+  /// wait is better than a cut every other second.
+  static const _patience = [2, 5, 10, 15];
+  late int _patienceLevel = dataSaver ? 1 : 0;
+
+  Future<void> _applyPatience() async {
+    final native = player.platform;
+    if (native is! NativePlayer || _disposed) return;
+    await native.setProperty('cache-pause-wait', '${_patience[_patienceLevel]}');
+    await native.setProperty('cache-pause-initial', _patienceLevel > 0 ? 'yes' : 'no');
+  }
+
+  /// Slow connection: prefers light streams and gathers more before starting.
+  final bool dataSaver;
+
+  /// Told when a player opens and closes.
+  final void Function(bool active)? onActive;
   final AppDatabase db;
   final ContentService content;
   final int profileId;
@@ -172,6 +212,7 @@ class PlayerSession extends ChangeNotifier {
     error = null;
     opening = true;
     _tracksApplied = false;
+    _started = false;
     notifyListeners();
     try {
       final stream = await _resolve();
@@ -246,9 +287,64 @@ class PlayerSession extends ChangeNotifier {
     if (kDebugMode) debugPrint('player buffering: $buffering');
     _stallTimer?.cancel();
     if (buffering && !_disposed) {
-      // A stream stuck buffering for 20 s is treated as a cut.
-      _stallTimer = Timer(const Duration(seconds: 20), () => _scheduleReconnect(PlaybackError.noNetwork));
+      _onDry();
+      // Nothing received for 20 s is treated as a cut. As long as something
+      // arrives, however slowly, reconnecting would only lose it.
+      var received = player.state.buffer;
+      _stallTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+        final now = player.state.buffer;
+        if (now > received) {
+          received = now;
+        } else {
+          _scheduleReconnect(PlaybackError.noNetwork);
+        }
+      });
     }
+    notifyListeners();
+  }
+
+  // ---- slow connection ----------------------------------------------------------------
+
+  /// The picture moved since the stream was opened.
+  bool _started = false;
+  DateTime _lastSeek = DateTime(0);
+  int _dryCount = 0;
+  bool _lighterAsked = false;
+
+  /// Lighter quality of the current channel, offered when the connection
+  /// cannot keep up with it.
+  ChannelRow? lighter;
+
+  void _onDry() {
+    // Opening and seeking always buffer: that says nothing of the network.
+    if (!_started || opening || DateTime.now().difference(_lastSeek) < const Duration(seconds: 5)) return;
+    _dryCount++;
+    if (_patienceLevel < _patience.length - 1) {
+      _patienceLevel++;
+      unawaited(_applyPatience().catchError((_) {}));
+    }
+    final ch = channel;
+    if (ch != null && _dryCount >= 3 && !_lighterAsked) {
+      _lighterAsked = true;
+      unawaited(_findLighter(ch));
+    }
+  }
+
+  Future<void> _findLighter(ChannelRow ch) async {
+    final found = lighterVariant(ch, await db.channelVariants(ch.accountId, ch.variantKey));
+    if (_disposed || channel?.id != ch.id || found == null) return;
+    lighter = found;
+    notifyListeners();
+  }
+
+  void _resetDry() {
+    _dryCount = 0;
+    _lighterAsked = false;
+    lighter = null;
+  }
+
+  void dismissLighter() {
+    lighter = null;
     notifyListeners();
   }
 
@@ -318,6 +414,7 @@ class PlayerSession extends ChangeNotifier {
     final r = _request as LivePlayRequest;
     final list = [...r.channels];
     list[r.index] = variant;
+    _resetDry();
     _request = LivePlayRequest(r.account, channels: list, index: r.index);
     variants = const [];
     reconnectAttempt = 0;
@@ -337,6 +434,7 @@ class PlayerSession extends ChangeNotifier {
     final r = _request;
     if (r is! LivePlayRequest || index == r.index) return;
     _previousIndex = r.index;
+    _resetDry();
     _request = LivePlayRequest(r.account, channels: r.channels, index: index);
     reconnectAttempt = 0;
     variants = const [];
@@ -353,7 +451,10 @@ class PlayerSession extends ChangeNotifier {
   // ---- VOD controls ---------------------------------------------------------------------
 
   void _onPosition(Duration p) {
-    if (p > Duration.zero) _lastPosition = p;
+    if (p > Duration.zero) {
+      _lastPosition = p;
+      if (player.state.playing && !player.state.buffering) _started = true;
+    }
     if (reconnectAttempt > 0 && p > Duration.zero && player.state.playing) {
       reconnectAttempt = 0;
       notifyListeners();
@@ -366,7 +467,12 @@ class PlayerSession extends ChangeNotifier {
     var target = player.state.position + delta;
     if (target < Duration.zero) target = Duration.zero;
     if (duration > Duration.zero && target > duration) target = duration - const Duration(seconds: 1);
-    await player.seek(target);
+    await seekTo(target);
+  }
+
+  Future<void> seekTo(Duration target) {
+    _lastSeek = DateTime.now();
+    return player.seek(target);
   }
 
   Future<void> togglePlay() => player.playOrPause();
@@ -518,6 +624,7 @@ class PlayerSession extends ChangeNotifier {
     reconnectAttempt = 0;
     programmes = const [];
     variants = const [];
+    _resetDry();
     notifyListeners();
     await save;
     await _open(resumeAt: _startPosition());
@@ -551,6 +658,7 @@ class PlayerSession extends ChangeNotifier {
 
   @override
   void dispose() {
+    onActive?.call(false);
     unawaited(close());
     super.dispose();
   }

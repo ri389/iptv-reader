@@ -32,6 +32,7 @@ class SyncService {
   final _running = <int, Future<void>>{};
   final _last = <int, SyncProgress>{};
   Timer? _timer;
+  int _playing = 0;
 
   static const intervalKey = 'sync.intervalHours';
   static const defaultIntervalHours = 24;
@@ -105,8 +106,13 @@ class SyncService {
     return M3uSource(url, userAgent: account.userAgent).fetchCatalog(onProgress: onProgress);
   }
 
+  /// While a video plays, the whole connection is left to it: automatic
+  /// refreshes wait for the next check.
+  void setPlaying(bool playing) => _playing += playing ? 1 : -1;
+
   /// Refreshes every account whose catalog is older than the chosen interval.
   Future<void> syncStale() async {
+    if (_playing > 0) return;
     final hours = int.tryParse(await db.setting(intervalKey) ?? '') ?? defaultIntervalHours;
     if (hours <= 0) return;
     final now = DateTime.now();

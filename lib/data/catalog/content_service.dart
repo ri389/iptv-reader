@@ -191,15 +191,28 @@ class ContentService {
     }
   }
 
-  /// Current and upcoming programmes of a channel (EPG-01, EPG-02), cached 15 min.
-  Future<List<Programme>> programmes(AccountRow account, ChannelRow channel) async {
+  /// Programmes that need no request: already known, or that cannot exist.
+  /// They are kept as long as they tell what is on and what comes next.
+  List<Programme>? keptProgrammes(AccountRow account, ChannelRow channel) {
     if (account.kind != AccountKind.xtream.index) return const [];
+    final cached = _epgCache['${account.id}|${channel.externalId}'];
+    if (cached == null) return null;
+    final now = DateTime.now();
+    final age = now.difference(cached.fetchedAt);
+    final upcoming = cached.items.where((p) => p.end.isAfter(now)).toList();
+    final fresh = cached.items.isEmpty
+        ? age < const Duration(hours: 1)
+        : age < const Duration(minutes: 15) || upcoming.length >= 2 && age < const Duration(hours: 6);
+    return fresh ? upcoming : null;
+  }
+
+  /// Current and upcoming programmes of a channel (EPG-01, EPG-02).
+  Future<List<Programme>> programmes(AccountRow account, ChannelRow channel) async {
+    final kept = keptProgrammes(account, channel);
+    if (kept != null) return kept;
     final key = '${account.id}|${channel.externalId}';
     final cached = _epgCache[key];
     final now = DateTime.now();
-    if (cached != null && now.difference(cached.fetchedAt) < const Duration(minutes: 15)) {
-      return cached.items;
-    }
     final client = await accounts.xtreamClient(account);
     if (client == null) return const [];
     try {

@@ -911,6 +911,24 @@ abstract class AppLocalizations {
   /// **'Lecture'**
   String get playback;
 
+  /// No description provided for @dataSaver.
+  ///
+  /// In fr, this message translates to:
+  /// **'Économie de données'**
+  String get dataSaver;
+
+  /// No description provided for @dataSaverHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Affiches et chaînes plus légères, pour une connexion lente'**
+  String get dataSaverHint;
+
+  /// No description provided for @slowConnection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion lente. Passer en :'**
+  String get slowConnection;
+
   /// No description provided for @hardwareDecoding.
   ///
   /// In fr, this message translates to:

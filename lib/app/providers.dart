@@ -134,6 +134,10 @@ final themeModeProvider = StreamProvider<ThemeMode>((ref) => ref
     .watchSetting('theme')
     .map((v) => v == 'light' ? ThemeMode.light : ThemeMode.dark));
 
+/// For slow or metered connections: lighter posters and channel qualities.
+final dataSaverProvider = StreamProvider<bool>(
+    (ref) => ref.watch(databaseProvider).watchSetting('dataSaver').map((v) => v == 'true'));
+
 final hardwareDecodingProvider = StreamProvider<bool>(
     (ref) => ref.watch(databaseProvider).watchSetting('hwdec').map((v) => v != 'false'));
 

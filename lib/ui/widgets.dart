@@ -1,8 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/providers.dart';
 import '../data/catalog/display_name.dart';
 import '../data/errors.dart';
+import '../data/images/image_store.dart';
 import '../l10n/app_localizations.dart';
+import 'cached_image.dart';
 import 'focus.dart';
 
 export '../data/catalog/display_name.dart' show splitDisplayName, episodeTitle, DisplayName;
@@ -50,7 +54,7 @@ String formatTimeOfDay(BuildContext context, DateTime t) =>
     MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(t), alwaysUse24HourFormat: true);
 
 /// Network image decoded at its display size to save memory (PER-08).
-class NetImage extends StatelessWidget {
+class NetImage extends ConsumerWidget {
   const NetImage(this.url, {super.key, this.width, this.height, this.fit = BoxFit.cover, this.placeholderIcon});
 
   final String? url;
@@ -60,7 +64,7 @@ class NetImage extends StatelessWidget {
   final IconData? placeholderIcon;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final placeholder = Container(
       width: width,
@@ -72,13 +76,14 @@ class NetImage extends StatelessWidget {
     final u = url;
     if (u == null || u.isEmpty) return placeholder;
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final cacheW = width == null ? null : (width! * dpr).round();
-    return Image.network(
-      u,
+    final cacheW = width == null || !width!.isFinite ? null : (width! * dpr).round();
+    // Backgrounds have no width of their own: 1000 pixels are plenty.
+    final sized = sizedImageUrl(u, pixels: cacheW ?? 1000, light: ref.watch(dataSaverProvider).value ?? false);
+    return Image(
+      image: ResizeImage.resizeIfNeeded(cacheW, null, CachedImage(sized, fallback: u)),
       width: width,
       height: height,
       fit: fit,
-      cacheWidth: cacheW,
       gaplessPlayback: true,
       filterQuality: FilterQuality.medium,
       errorBuilder: (_, _, _) => placeholder,

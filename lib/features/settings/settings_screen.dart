@@ -109,6 +109,13 @@ class SettingsScreen extends ConsumerWidget {
           SectionTitle(l.playback),
           _Group(children: [
             SwitchListTile(
+              secondary: const Icon(Icons.network_check_rounded),
+              title: Text(l.dataSaver),
+              subtitle: Text(l.dataSaverHint),
+              value: ref.watch(dataSaverProvider).value ?? false,
+              onChanged: (v) => db.setSetting('dataSaver', '$v'),
+            ),
+            SwitchListTile(
               secondary: const Icon(Icons.memory),
               title: Text(l.hardwareDecoding),
               value: hw,
