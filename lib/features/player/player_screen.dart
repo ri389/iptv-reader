@@ -14,6 +14,7 @@ import '../../ui/focus.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../live/programme_sheet.dart';
+import 'phone_orientation.dart';
 import 'play_request.dart';
 import 'player_session.dart';
 
@@ -76,13 +77,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     }
     if (Platform.isAndroid) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-      // PLT-04: phones play in landscape, either way up. Tablets and TVs
-      // have room enough as they are held.
-      final view = WidgetsBinding.instance.platformDispatcher.views.first;
-      if (!ref.read(isTvProvider) && (view.physicalSize / view.devicePixelRatio).shortestSide < 600) {
-        SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
-      }
     }
+  }
+
+  bool? _phone;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_phone != null) return;
+    _phone = PhoneOrientation.isPhone(context, tv: ref.read(isTvProvider));
+    if (_phone!) PhoneOrientation.landscape();
   }
 
   void _setNative(bool on) {
@@ -96,7 +101,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (!_shared) _session.dispose();
     if (Platform.isAndroid) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      SystemChrome.setPreferredOrientations(const []);
+    }
+    if (_phone ?? false) {
+      PhoneOrientation.portrait();
+      // A page with the player stays upright until that player closes.
+      if (!_shared) PhoneOrientation.release();
     }
     super.dispose();
   }

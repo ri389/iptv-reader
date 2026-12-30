@@ -4,9 +4,11 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
+import 'phone_orientation.dart';
 import 'play_request.dart';
 import 'player_screen.dart';
 import 'player_session.dart';
@@ -50,6 +52,23 @@ class InlinePlayerState extends ConsumerState<InlinePlayer> {
     unawaited(_session.start());
   }
 
+  bool _phone = false;
+  bool _upright = true;
+
+  /// Turning the phone on its side enlarges the video.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _phone = PhoneOrientation.isPhone(context, tv: ref.read(isTvProvider));
+    final upright = MediaQuery.orientationOf(context) == Orientation.portrait;
+    if (_phone && !upright && _upright) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(goFullscreen());
+      });
+    }
+    _upright = upright;
+  }
+
   @override
   void didUpdateWidget(InlinePlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -64,6 +83,7 @@ class InlinePlayerState extends ConsumerState<InlinePlayer> {
   @override
   void dispose() {
     if (_slot.close == _close) _slot.close = null;
+    if (_phone) PhoneOrientation.release();
     _session
       ..removeListener(_onSession)
       ..dispose();
