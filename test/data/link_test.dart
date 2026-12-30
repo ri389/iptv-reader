@@ -233,6 +233,17 @@ void main() {
     expect(await pc.db.allAccounts(), hasLength(1));
   });
 
+  test('unreachable addresses of the PC do not slow the pairing down', () async {
+    await phone.addAccount();
+    final code = await show();
+    final watch = Stopwatch()..start();
+    // Reserved, silent addresses first: one by one they would cost 3 s each.
+    await phone.link.pair(PairingCode(
+        addresses: ['10.255.255.1', '10.255.255.2', '127.0.0.1'], port: code.port, key: code.key, name: ''));
+    expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
+    expect(phone.links.devices.single.addresses.first, '127.0.0.1');
+  });
+
   test('finds the PC again when its address changed', () async {
     // A fixed port is needed for the discovery message.
     final free = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);

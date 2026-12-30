@@ -99,7 +99,9 @@ class LinkHost {
       }
     }
     found.sort((a, b) => a.$1.compareTo(b.$1));
-    return [for (final f in found.take(4)) f.$2];
+    // Self-assigned addresses only help when there is nothing else.
+    final real = found.where((f) => !f.$2.startsWith('169.254.'));
+    return [for (final f in (real.isEmpty ? found : real).take(4)) f.$2];
   }
 
   void _answerBeacon() {

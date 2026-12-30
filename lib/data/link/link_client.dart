@@ -22,7 +22,7 @@ class LinkClient {
     final cipher = LinkCipher(code.key);
     final body = await cipher.seal({'id': deviceId, 'name': deviceName, 'key': key}, 'pair');
     LinkFailure failure = const LinkFailure(LinkFailureKind.unreachable);
-    for (final address in code.addresses) {
+    for (final address in await _answering(code.addresses, code.port)) {
       final List<int> bytes;
       try {
         bytes = await _post(address, code.port, '/pair', body);
@@ -61,7 +61,7 @@ class LinkClient {
       }
     }
 
-    for (final address in device.addresses) {
+    for (final address in await _answering(device.addresses, device.port)) {
       final found = await attempt(address, device.port);
       if (found != null) return found;
     }
@@ -72,6 +72,27 @@ class LinkClient {
       if (found != null) return found;
     }
     throw failure;
+  }
+
+  /// A PC often has virtual network cards the phone cannot reach. All its
+  /// addresses are tried at once; the first to answer comes first, the ones
+  /// that failed before it are dropped.
+  static Future<List<String>> _answering(List<String> addresses, int port) async {
+    final failed = <String>{};
+    final first = Completer<String?>();
+    for (final a in addresses) {
+      unawaited(Socket.connect(a, port, timeout: _connectTimeout).then((s) {
+        s.destroy();
+        if (!first.isCompleted) first.complete(a);
+      }, onError: (_) {
+        failed.add(a);
+        if (failed.length == addresses.length && !first.isCompleted) first.complete(null);
+      }));
+    }
+    if (addresses.isEmpty) return const [];
+    final best = await first.future;
+    if (best == null) return const [];
+    return [best, ...addresses.where((a) => a != best && !failed.contains(a))];
   }
 
   Future<Json> _ask(LinkedDevice device, String address, int port, Json message) async {
