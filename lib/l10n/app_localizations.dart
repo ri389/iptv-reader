@@ -1228,6 +1228,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Lire les mentions légales'**
   String get readLegal;
+
+  /// No description provided for @searchMovies.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher un film'**
+  String get searchMovies;
+
+  /// No description provided for @searchSeries.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher une série'**
+  String get searchSeries;
+
+  /// No description provided for @searchAllCategories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recherche dans toutes les catégories'**
+  String get searchAllCategories;
+
+  /// No description provided for @searchResultCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 résultat} other{{count} résultats}}'**
+  String searchResultCount(int count);
+
+  /// No description provided for @chooseCategory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une catégorie'**
+  String get chooseCategory;
+
+  /// No description provided for @filterCategories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Filtrer les catégories'**
+  String get filterCategories;
+
+  /// No description provided for @allTags.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes'**
+  String get allTags;
 }
 
 class _AppLocalizationsDelegate

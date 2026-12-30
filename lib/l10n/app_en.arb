@@ -209,5 +209,19 @@
     }
   },
   "general": "General",
-  "readLegal": "Read the legal notice"
+  "readLegal": "Read the legal notice",
+  "searchMovies": "Search films",
+  "searchSeries": "Search series",
+  "searchAllCategories": "Searching every category",
+  "searchResultCount": "{count, plural, =1{1 result} other{{count} results}}",
+  "@searchResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chooseCategory": "Choose a category",
+  "filterCategories": "Filter categories",
+  "allTags": "All"
 }

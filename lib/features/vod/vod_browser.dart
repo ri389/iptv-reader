@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../data/catalog/search.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
 import '../../ui/widgets.dart';
@@ -59,6 +62,18 @@ final _favoriteVodProvider = FutureProvider.autoDispose.family<List<VodItem>, ({
   },
 );
 
+/// Films or series matching a query, across every visible category.
+final vodSearchProvider = FutureProvider.autoDispose
+    .family<List<VodItem>, ({int accountId, ContentKind kind, String query})>((ref, arg) async {
+  // PAR-03: hidden and locked categories stay out of the results.
+  final excluded = ref.watch(excludedCategoriesProvider((accountId: arg.accountId, kind: arg.kind)));
+  if (excluded == null || arg.query.length < 2) return const [];
+  final db = ref.watch(databaseProvider);
+  return arg.kind == ContentKind.movie
+      ? (await db.searchMovies(arg.accountId, arg.query, excluded, limit: 300)).map(VodItem.movie).toList()
+      : (await db.searchSeries(arg.accountId, arg.query, excluded, limit: 300)).map(VodItem.series).toList();
+});
+
 class VodBrowser extends ConsumerStatefulWidget {
   const VodBrowser({super.key, required this.account, required this.kind});
 
@@ -71,9 +86,94 @@ class VodBrowser extends ConsumerStatefulWidget {
 
 class _VodBrowserState extends ConsumerState<VodBrowser> {
   String? _category;
+  bool _searching = false;
+  String _query = '';
+  final _search = TextEditingController();
+  Timer? _debounce;
 
   @override
-  Widget build(BuildContext context) {
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _onQuery(String text) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) setState(() => _query = normalizeQuery(text));
+    });
+  }
+
+  void _closeSearch() {
+    _debounce?.cancel();
+    _search.clear();
+    setState(() {
+      _searching = false;
+      _query = '';
+    });
+  }
+
+  Widget _header(BuildContext context) {
+    final l = context.l10n;
+    final movies = widget.kind == ContentKind.movie;
+    if (!_searching) {
+      return ScreenHeader(
+        movies ? l.navMovies : l.navSeries,
+        trailing: IconButton(
+          tooltip: movies ? l.searchMovies : l.searchSeries,
+          icon: const Icon(Icons.search),
+          onPressed: () => setState(() => _searching = true),
+        ),
+      );
+    }
+    final gutter = pageGutter(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 4),
+      child: TextField(
+        controller: _search,
+        autofocus: true,
+        onChanged: _onQuery,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search),
+          hintText: movies ? l.searchMovies : l.searchSeries,
+          helperText: l.searchAllCategories,
+          suffixIcon: IconButton(tooltip: l.close, icon: const Icon(Icons.close), onPressed: _closeSearch),
+        ),
+      ),
+    );
+  }
+
+  Widget _results(BuildContext context) {
+    final l = context.l10n;
+    if (_query.length < 2) return EmptyState(message: l.searchMinChars, icon: Icons.search);
+    final found = ref.watch(vodSearchProvider((accountId: widget.account.id, kind: widget.kind, query: _query)));
+    return found.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => EmptyState(message: failureMessage(l, e)),
+      data: (items) => items.isEmpty
+          ? EmptyState(message: l.searchNoResult, icon: Icons.search_off)
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(pageGutter(context), 4, pageGutter(context), 0),
+                child: Text(l.searchResultCount(items.length), style: Theme.of(context).textTheme.labelLarge),
+              ),
+              Expanded(child: _StaticGrid(account: widget.account, items: items, favoriteBadge: false)),
+            ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _header(context),
+          Expanded(child: _searching ? _results(context) : _browser(context)),
+        ],
+      );
+
+  Widget _browser(BuildContext context) {
     final l = context.l10n;
     final scope = (accountId: widget.account.id, kind: widget.kind);
     final cats = ref.watch(visibleCategoriesProvider(scope));
@@ -103,7 +203,6 @@ class _VodBrowserState extends ConsumerState<VodBrowser> {
           );
         }
         return CategoryBrowser(
-          title: widget.kind == ContentKind.movie ? l.navMovies : l.navSeries,
           entries: entries,
           selected: selected,
           onSelect: (k) => setState(() => _category = k),
@@ -125,10 +224,11 @@ const _gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
 EdgeInsets _gridPadding(BuildContext context) => EdgeInsets.fromLTRB(pageGutter(context), 8, pageGutter(context), 24);
 
 class _StaticGrid extends ConsumerWidget {
-  const _StaticGrid({required this.account, required this.items});
+  const _StaticGrid({required this.account, required this.items, this.favoriteBadge = true});
 
   final AccountRow account;
   final List<VodItem> items;
+  final bool favoriteBadge;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => GridView.builder(
@@ -138,7 +238,7 @@ class _StaticGrid extends ConsumerWidget {
         itemBuilder: (_, i) => PosterTile(
           title: items[i].title,
           image: items[i].image,
-          badge: Icons.star,
+          badge: favoriteBadge ? Icons.star : null,
           onPressed: () => openVodItem(context, account, items[i]),
           onLongPress: () => toggleVodFavorite(context, ref, account, items[i]),
         ),

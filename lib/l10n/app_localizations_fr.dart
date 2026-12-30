@@ -675,4 +675,33 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get readLegal => 'Lire les mentions légales';
+
+  @override
+  String get searchMovies => 'Rechercher un film';
+
+  @override
+  String get searchSeries => 'Rechercher une série';
+
+  @override
+  String get searchAllCategories => 'Recherche dans toutes les catégories';
+
+  @override
+  String searchResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count résultats',
+      one: '1 résultat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chooseCategory => 'Choisir une catégorie';
+
+  @override
+  String get filterCategories => 'Filtrer les catégories';
+
+  @override
+  String get allTags => 'Toutes';
 }

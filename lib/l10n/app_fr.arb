@@ -406,5 +406,19 @@
     }
   },
   "general": "Général",
-  "readLegal": "Lire les mentions légales"
+  "readLegal": "Lire les mentions légales",
+  "searchMovies": "Rechercher un film",
+  "searchSeries": "Rechercher une série",
+  "searchAllCategories": "Recherche dans toutes les catégories",
+  "searchResultCount": "{count, plural, =1{1 résultat} other{{count} résultats}}",
+  "@searchResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chooseCategory": "Choisir une catégorie",
+  "filterCategories": "Filtrer les catégories",
+  "allTags": "Toutes"
 }
