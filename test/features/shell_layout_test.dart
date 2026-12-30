@@ -124,6 +124,7 @@ void main() {
         Icons.live_tv_outlined,
         Icons.movie_outlined,
         Icons.video_library_outlined,
+        Icons.favorite_outline_rounded,
         Icons.settings_outlined,
       ]) {
         await tester.tap(find.byIcon(icon).first);
@@ -215,9 +216,19 @@ void main() {
     expect(find.byType(CategoryBrowser), findsOneWidget);
     expect(find.widgetWithText(PosterTile, 'Film 0'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.settings_outlined).first);
+    // Favorites are in the bar at the bottom, settings next to the search.
+    final bar = find.byType(NavigationBar);
+    expect(find.descendant(of: bar, matching: find.byIcon(Icons.settings_outlined)), findsNothing);
+    await tester.tap(find.descendant(of: bar, matching: find.byIcon(Icons.favorite_outline_rounded)));
     await settle(tester);
-    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Historique'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await settle(tester);
+    expect(find.widgetWithText(AppBar, 'Réglages'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('Historique'), findsOneWidget);
     await close(tester);
   });
 

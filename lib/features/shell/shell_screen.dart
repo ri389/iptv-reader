@@ -38,7 +38,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
   bool _scoped = true;
 
   static const _phoneTabs = [
-    AppTab.home, AppTab.live, AppTab.movies, AppTab.series, AppTab.settings, //
+    AppTab.home, AppTab.live, AppTab.movies, AppTab.series, AppTab.library, //
   ];
 
   @override
@@ -85,6 +85,11 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
     _onQuery('');
   }
 
+  void _openSettings() {
+    ref.read(playerSlotProvider).close?.call();
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsPage()));
+  }
+
   NavigatorState? _panel(AppTab tab) {
     final account = ref.read(activeAccountProvider).value;
     if (account == null) return null;
@@ -105,6 +110,8 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       panel.pop();
     } else if (searching) {
       _clearSearch();
+      _searchFocus.unfocus();
+      setState(() => _scoped = true);
     } else if (_tab != AppTab.home) {
       _select(AppTab.home);
     } else if (Theme.of(context).platform == TargetPlatform.android) {
@@ -117,8 +124,8 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
     final l = context.l10n;
     final account = ref.watch(activeAccountProvider).value;
     final wide = isWide(context);
-    // The library has no tab of its own on phones.
-    if (!wide && _tab == AppTab.library) _tab = AppTab.home;
+    // Settings are a page of their own on phones, not a section.
+    if (!wide && _tab == AppTab.settings) _tab = AppTab.home;
     final searching = _query.isNotEmpty;
 
     Widget page(AppTab t) {
@@ -164,7 +171,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       fit: StackFit.expand,
       children: [
         for (final t in {..._visited, _tab})
-          if (wide || t != AppTab.library)
+          if (wide || t != AppTab.settings)
             layer(page(t), visible: t == _tab && !searching, key: ValueKey(t)),
         if (searching && account != null) results(account),
       ],
@@ -182,7 +189,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       AppTab.live: (Icons.live_tv_outlined, Icons.live_tv_rounded, l.navLive),
       AppTab.movies: (Icons.movie_outlined, Icons.movie_rounded, l.navMovies),
       AppTab.series: (Icons.video_library_outlined, Icons.video_library_rounded, l.navSeries),
-      AppTab.library: (Icons.favorite_outline_rounded, Icons.favorite_rounded, l.favoritesAndHistory),
+      AppTab.library: (Icons.favorite_outline_rounded, Icons.favorite_rounded, wide ? l.favoritesAndHistory : l.favorites),
       AppTab.settings: (Icons.settings_outlined, Icons.settings_rounded, l.navSettings),
     };
 
@@ -231,9 +238,18 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                     ],
                   )
                 : Column(children: [
-                    // Settings have nothing to search.
-                    if (account != null && _tab != AppTab.settings)
-                      Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 6), child: search),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
+                      child: Row(children: [
+                        Expanded(child: search),
+                        const SizedBox(width: 4),
+                        IconButton(
+                          tooltip: l.navSettings,
+                          icon: const Icon(Icons.settings_outlined),
+                          onPressed: _openSettings,
+                        ),
+                      ]),
+                    ),
                     Expanded(child: content),
                   ]),
           ),

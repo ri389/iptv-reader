@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
 import '../../ui/focus.dart';
+import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
 import '../home/home_screen.dart';
 import '../live/live_screen.dart';
@@ -42,13 +43,12 @@ class LibraryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    final tabs = TabBar(tabs: [Tab(text: l.favorites), Tab(text: l.history)]);
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(l.favoritesAndHistory),
-          bottom: TabBar(tabs: [Tab(text: l.favorites), Tab(text: l.history)]),
-        ),
+        // The menu already names the section on phones.
+        appBar: isWide(context) ? AppBar(title: Text(l.favoritesAndHistory), bottom: tabs) : tabs,
         body: TabBarView(children: [
           _FavoritesTab(account: account),
           _HistoryTab(account: account),

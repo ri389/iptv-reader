@@ -10,6 +10,7 @@ import '../../data/kinds.dart';
 import '../../data/link/link_store.dart';
 import '../../data/sync/sync_service.dart';
 import '../../ui/focus.dart';
+import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
 import '../accounts/add_account_screen.dart';
 import '../link/link_screens.dart';
@@ -21,6 +22,23 @@ final _syncIntervalProvider = StreamProvider<int>((ref) => ref
     .watch(databaseProvider)
     .watchSetting(SyncService.intervalKey)
     .map((v) => int.tryParse(v ?? '') ?? SyncService.defaultIntervalHours));
+
+/// Settings as a page of their own, on phones.
+class SettingsPage extends ConsumerWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Without any account left, the sign-in screen below takes over.
+    ref.listen(accountsProvider, (_, next) {
+      if (next.value?.isEmpty ?? false) Navigator.of(context).popUntil((r) => r.isFirst);
+    });
+    return Scaffold(
+      appBar: AppBar(title: Text(context.l10n.navSettings)),
+      body: const SafeArea(top: false, child: SettingsScreen()),
+    );
+  }
+}
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -46,7 +64,7 @@ class SettingsScreen extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          ScreenHeader(l.navSettings),
+          if (isWide(context)) ScreenHeader(l.navSettings),
           SectionTitle(
             l.accounts,
             trailing: TvButton(

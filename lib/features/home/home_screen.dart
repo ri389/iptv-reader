@@ -7,7 +7,6 @@ import '../../data/kinds.dart';
 import '../../ui/focus.dart';
 import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
-import '../library/library_screen.dart';
 import '../live/live_screen.dart';
 import '../player/play_request.dart';
 import '../player/player_screen.dart';
@@ -108,26 +107,11 @@ class HomeScreen extends ConsumerWidget {
           _ExpiryBanner(account: account),
           Padding(
             padding: EdgeInsets.fromLTRB(pageGutter(context), 16, pageGutter(context), 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    wide ? l.navHome : account.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                // The side menu already leads there on wide screens.
-                if (!wide)
-                  TvButton(
-                    label: l.favoritesAndHistory,
-                    icon: Icons.bookmarks_outlined,
-                    onPressed: () =>
-                        Navigator.of(context)
-                            .push(MaterialPageRoute<void>(builder: (_) => LibraryScreen(account: account))),
-                  ),
-              ],
+            child: Text(
+              wide ? l.navHome : account.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
           if (empty)

@@ -157,6 +157,9 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
   final _rootFocus = FocusNode(debugLabel: 'player');
   late final _select = SelectKeyHandler(onPress: _onOk, onLongPress: _openOptions);
   Timer? _hideTimer;
+  Timer? _noticeTimer;
+  bool _aspectNotice = false;
+  Size _box = Size.zero;
   bool _controls = true;
   final _videoKey = GlobalKey<VideoState>();
   bool? _subtitlesRaised;
@@ -175,6 +178,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
 
   @override
   void dispose() {
+    _noticeTimer?.cancel();
     _hideTimer?.cancel();
     _select.dispose();
     _session.removeListener(_onSession);
@@ -231,6 +235,10 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
       }
       if (k == LogicalKeyboardKey.keyM) {
         unawaited(_session.player.setVolume(_session.player.state.volume > 0 ? 0 : 100));
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.keyA) {
+        _cycleAspect();
         return KeyEventResult.handled;
       }
       if (k == LogicalKeyboardKey.keyF && widget.onToggleFullscreen != null) {
@@ -352,6 +360,17 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
     _showControls();
   }
 
+  /// One press per format, with its name on the picture.
+  void _cycleAspect() {
+    _session.cycleAspect(_box);
+    _showControls();
+    setState(() => _aspectNotice = true);
+    _noticeTimer?.cancel();
+    _noticeTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) setState(() => _aspectNotice = false);
+    });
+  }
+
   Future<void> _openExternal() async {
     final stream = await _session.currentStream();
     await _session.player.pause();
@@ -413,6 +432,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
       onChannels: _openChannelList,
       onProgramme: _openProgramme,
       onOptions: _openOptions,
+      onAspect: _cycleAspect,
       onExternal: _openExternal,
     );
     return Focus(
@@ -428,6 +448,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
         child: LayoutBuilder(
           builder: (context, c) {
             _width = c.maxWidth;
+            _box = c.biggest;
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
@@ -477,6 +498,8 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
                     duration: const Duration(milliseconds: 200),
                     child: IgnorePointer(ignoring: !_controls || s.error != null, child: bar),
                   ),
+                  if (_aspectNotice && s.error == null)
+                    IgnorePointer(child: _Pill(text: aspectLabel(l, s.aspect), alignment: Alignment.center)),
                   if (s.error != null) _ErrorPanel(session: s, onClose: widget.onClose),
                   if (s.nextEpisodeCountdown != null) _NextEpisodePanel(session: s),
                 ],
@@ -488,6 +511,14 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
     );
   }
 }
+
+String aspectLabel(AppLocalizations l, AspectMode mode) => switch (mode) {
+  AspectMode.fit => l.aspectFit,
+  AspectMode.fill => l.aspectFill,
+  AspectMode.stretch => l.aspectStretch,
+  AspectMode.ratio169 => l.aspect169,
+  AspectMode.ratio43 => l.aspect43,
+};
 
 String playbackErrorMessage(AppLocalizations l, PlaybackError e) => switch (e) {
   PlaybackError.streamDead => l.errorStreamDead,
@@ -562,6 +593,7 @@ class _Controls extends StatelessWidget {
     required this.onChannels,
     required this.onProgramme,
     required this.onOptions,
+    required this.onAspect,
     required this.onExternal,
   });
 
@@ -573,6 +605,7 @@ class _Controls extends StatelessWidget {
   final VoidCallback onChannels;
   final VoidCallback onProgramme;
   final VoidCallback onOptions;
+  final VoidCallback onAspect;
   final VoidCallback onExternal;
 
   @override
@@ -581,7 +614,8 @@ class _Controls extends StatelessWidget {
     final live = session.isLive;
     return LayoutBuilder(
       builder: (context, c) {
-        final compact = c.maxWidth < 620;
+        // Room for every button on one line; PCs have a volume slider too.
+        final compact = c.maxWidth < (Platform.isWindows ? 760 : 700);
         return Stack(
           children: [
             Align(
@@ -638,7 +672,7 @@ class _Controls extends StatelessWidget {
                 safe: !embedded,
                 child: Padding(
                   padding: compact
-                      ? const EdgeInsets.fromLTRB(12, 24, 12, 6)
+                      ? const EdgeInsets.fromLTRB(6, 24, 6, 6)
                       : const EdgeInsets.fromLTRB(28, 48, 28, 18),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -648,11 +682,16 @@ class _Controls extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Platform.isWindows
-                                  ? _VolumeControl(session: session, slider: !compact)
-                                  : const SizedBox(),
+                            child: Row(
+                              children: [
+                                if (Platform.isWindows) _VolumeControl(session: session, slider: !compact),
+                                _PointerButton(
+                                  icon: Icons.aspect_ratio_rounded,
+                                  tooltip: '${l.aspectRatio} : ${aspectLabel(l, session.aspect)}',
+                                  size: 24,
+                                  onPressed: onAspect,
+                                ),
+                              ],
                             ),
                           ),
                           ..._transport(context, compact),
@@ -1264,17 +1303,11 @@ class _OptionsSheet extends ConsumerWidget {
                 ),
             ],
             SectionTitle(l.aspectRatio),
-            for (final (mode, text) in [
-              (AspectMode.fit, l.aspectFit),
-              (AspectMode.fill, l.aspectFill),
-              (AspectMode.stretch, l.aspectStretch),
-              (AspectMode.ratio169, l.aspect169),
-              (AspectMode.ratio43, l.aspect43),
-            ])
+            for (final mode in AspectMode.values)
               ListTile(
                 autofocus: ch == null && audio.length <= 1 && mode == AspectMode.fit,
                 leading: Icon(session.aspect == mode ? Icons.radio_button_checked : Icons.radio_button_off),
-                title: Text(text),
+                title: Text(aspectLabel(l, mode)),
                 onTap: () {
                   session.setAspect(mode);
                   Navigator.pop(context);

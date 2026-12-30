@@ -11,11 +11,12 @@ import '../../data/catalog/content_service.dart';
 import '../../data/catalog/display_name.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
+import 'aspect.dart';
 import 'play_request.dart';
 
-enum PlaybackError { streamDead, accessDenied, tooManyConnections, noNetwork }
+export 'aspect.dart' show AspectMode;
 
-enum AspectMode { fit, fill, stretch, ratio169, ratio43 }
+enum PlaybackError { streamDead, accessDenied, tooManyConnections, noNetwork }
 
 /// Classifies libmpv error messages into the causes shown to the user (LEC-06).
 PlaybackError classifyPlaybackError(String message) {
@@ -149,7 +150,10 @@ class PlayerSession extends ChangeNotifier {
 
   // ---- opening ------------------------------------------------------------------------
 
-  Future<void> start() => _open(resumeAt: _startPosition());
+  Future<void> start() {
+    unawaited(_loadAspect());
+    return _open(resumeAt: _startPosition());
+  }
 
   Duration? _startPosition() => switch (_request) {
     MoviePlayRequest(:final start) => start,
@@ -367,8 +371,26 @@ class PlayerSession extends ChangeNotifier {
 
   Future<void> togglePlay() => player.playOrPause();
 
+  /// Kept for the next videos of this profile.
   void setAspect(AspectMode mode) {
     aspect = mode;
+    notifyListeners();
+    unawaited(db.setSetting('aspect', mode.name, profileId: profileId));
+  }
+
+  /// Next picture format for a player of size [box].
+  void cycleAspect(Size box) {
+    final v = player.state.videoParams;
+    final (w, h) = (player.state.width, player.state.height);
+    final video = v.aspect ?? (w != null && h != null && h > 0 ? w / h : null);
+    setAspect(nextAspect(aspect, box: box, video: video));
+  }
+
+  Future<void> _loadAspect() async {
+    final name = await db.setting('aspect', profileId: profileId);
+    final saved = AspectMode.values.asNameMap()[name];
+    if (saved == null || _disposed) return;
+    aspect = saved;
     notifyListeners();
   }
 
