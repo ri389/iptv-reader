@@ -146,7 +146,21 @@ class LinkClient {
         final port = text.startsWith('OPLI!$id:') ? int.tryParse(text.substring(id.length + 6)) : null;
         if (port != null && !found.isCompleted) found.complete((d.address.address, port));
       }, onError: (_) {});
-      s.send(utf8.encode('OPLI?$id'), InternetAddress('255.255.255.255'), discoveryPort);
+      // The general broadcast only leaves through the main connection. When the
+      // phone shares its own, the PC sits on another network: ask there too.
+      final targets = {'255.255.255.255'};
+      for (final card in await NetworkInterface.list(type: InternetAddressType.IPv4)) {
+        for (final a in card.addresses.where(isLanAddress)) {
+          targets.add('${a.address.substring(0, a.address.lastIndexOf('.'))}.255');
+        }
+      }
+      for (final t in targets) {
+        try {
+          s.send(utf8.encode('OPLI?$id'), InternetAddress(t), discoveryPort);
+        } on SocketException {
+          // This network does not take broadcasts; the others may.
+        }
+      }
       return await found.future.timeout(const Duration(milliseconds: 1500), onTimeout: () => null);
     } on SocketException {
       return null;
