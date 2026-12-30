@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:opliplayer/features/vod/series_detail_screen.dart';
+import 'package:opliplayer/data/catalog/display_name.dart';
 
 void main() {
   test('drops the repeated series name and episode code', () {

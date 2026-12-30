@@ -8,6 +8,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../data/catalog/content_service.dart';
+import '../../data/catalog/display_name.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
 import 'play_request.dart';
@@ -129,7 +130,11 @@ class PlayerSession extends ChangeNotifier {
   String get title => switch (_request) {
     LivePlayRequest(:final channels, :final index) => channels[index].name,
     MoviePlayRequest(:final movie) => movie.title,
-    EpisodePlayRequest r => '${r.series.title} · S${r.episode.season}E${r.episode.number} ${r.episode.title}',
+    EpisodePlayRequest r => [
+        splitDisplayName(r.series.title).title,
+        'S${r.episode.season}E${r.episode.number}',
+        episodeTitle(r.episode.title, r.series.title, ''),
+      ].where((p) => p.isNotEmpty).join(' · '),
   };
 
   Programme? get currentProgramme {

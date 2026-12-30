@@ -29,3 +29,18 @@ DisplayName splitDisplayName(String raw) {
   final title = raw.replaceAll(_ornaments, '').trim();
   return (tag: null, title: title.isEmpty ? raw.trim() : title);
 }
+
+/// Episode names often repeat the series name ("Broke to Billionaire -
+/// S01E03"); what is left after removing it is shown, else the code.
+String episodeTitle(String title, String seriesTitle, String code) {
+  final series = splitDisplayName(seriesTitle).title.toLowerCase();
+  var t = splitDisplayName(title).title;
+  if (series.isNotEmpty && t.toLowerCase().startsWith(series)) {
+    t = t.substring(series.length);
+  }
+  t = t
+      .replaceAll(RegExp(r'^[\s\-–:|.]+'), '')
+      .replaceAll(RegExp(r'^S\d+\s*E\d+[\s\-–:|.]*', caseSensitive: false), '')
+      .trim();
+  return t.isEmpty ? code : t;
+}

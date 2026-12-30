@@ -105,9 +105,10 @@ class InlinePlayerState extends ConsumerState<InlinePlayer> {
     final video = LayoutBuilder(
       builder: (context, c) {
         final screen = MediaQuery.sizeOf(context).height;
+        // Low enough for the first episodes to stay in sight below.
         return SizedBox(
           width: c.maxWidth,
-          height: min(c.maxWidth * 9 / 16, screen * (widget.card ? 0.7 : 0.45)),
+          height: min(c.maxWidth * 9 / 16, screen * (widget.card ? 0.55 : 0.45)),
           child: ColoredBox(
             color: Colors.black,
             child: _full

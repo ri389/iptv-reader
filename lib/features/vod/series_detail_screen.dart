@@ -267,21 +267,6 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                           ),
                         ),
                       ),
-                      if (player != null && d.plot != null)
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 12),
-                            child: Text(
-                              d.plot!,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                height: 1.5,
-                              ),
-                            ),
-                          ),
-                        ),
                       if (episodes.isEmpty)
                         SliverToBoxAdapter(child: EmptyState(message: l.noEpisodes))
                       else
@@ -375,21 +360,6 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
   }
 }
 
-/// Episode names often repeat the series name ("Broke to Billionaire -
-/// S01E03"); what is left after removing it is shown, else the code.
-String episodeTitle(String title, String seriesTitle, String code) {
-  final series = splitDisplayName(seriesTitle).title.toLowerCase();
-  var t = splitDisplayName(title).title;
-  if (series.isNotEmpty && t.toLowerCase().startsWith(series)) {
-    t = t.substring(series.length);
-  }
-  t = t
-      .replaceAll(RegExp(r'^[\s\-–:|.]+'), '')
-      .replaceAll(RegExp(r'^S\d+\s*E\d+[\s\-–:|.]*', caseSensitive: false), '')
-      .trim();
-  return t.isEmpty ? code : t;
-}
-
 /// "Episodes", the seasons, how many there are, and list or grid.
 class _EpisodesHeader extends StatelessWidget {
   const _EpisodesHeader({required this.count, required this.grid, required this.onGrid, required this.seasons});
@@ -438,11 +408,15 @@ class _EpisodesHeader extends StatelessWidget {
     }
     return Row(
       children: [
-        title,
+        Expanded(
+          child: Row(children: [
+            title,
+            const SizedBox(width: 16),
+            if (tabs != null) ...[Flexible(child: tabs), const SizedBox(width: 16)],
+            total,
+          ]),
+        ),
         const SizedBox(width: 16),
-        if (tabs != null) ...[Flexible(child: tabs), const SizedBox(width: 16)],
-        total,
-        const Spacer(),
         SegmentedButton<bool>(
           showSelectedIcon: false,
           segments: [

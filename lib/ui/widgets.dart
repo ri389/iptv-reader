@@ -5,7 +5,7 @@ import '../data/errors.dart';
 import '../l10n/app_localizations.dart';
 import 'focus.dart';
 
-export '../data/catalog/display_name.dart' show splitDisplayName, DisplayName;
+export '../data/catalog/display_name.dart' show splitDisplayName, episodeTitle, DisplayName;
 
 /// Side margin of screen content: tighter on phones.
 double pageGutter(BuildContext context) => MediaQuery.sizeOf(context).width < 600 ? 16 : 24;

@@ -149,6 +149,8 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
   late final _select = SelectKeyHandler(onPress: _onOk, onLongPress: _openOptions);
   Timer? _hideTimer;
   bool _controls = true;
+  final _videoKey = GlobalKey<VideoState>();
+  bool? _subtitlesRaised;
   int _seekRepeats = 0;
   double? _volumeDragStart;
   double _width = 0;
@@ -350,14 +352,26 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
 
   // ---- build ---------------------------------------------------------------------------------
 
+  /// Subtitles move up while the buttons are shown over the bottom of the video.
+  void _placeSubtitles() {
+    if (!mounted) return;
+    final bottom = _controls ? (widget.embedded ? 120.0 : 140.0) : 24.0;
+    _videoKey.currentState?.setSubtitleViewPadding(EdgeInsets.fromLTRB(16, 0, 16, bottom));
+  }
+
   Widget _video() {
     final s = _session;
+    if (_controls != _subtitlesRaised) {
+      _subtitlesRaised = _controls;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _placeSubtitles());
+    }
     final fit = switch (s.aspect) {
       AspectMode.fit => BoxFit.contain,
       AspectMode.fill => BoxFit.cover,
       _ => BoxFit.fill,
     };
     final video = Video(
+      key: _videoKey,
       controller: s.controller,
       controls: NoVideoControls,
       fit: fit,
@@ -1078,7 +1092,8 @@ class _NextEpisodePanel extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '${l.episodeCode(next.season, next.number)} · ${next.title}',
+                '${l.episodeCode(next.season, next.number)} · '
+                '${episodeTitle(next.title, r.series.title, l.episodeNumber(next.number))}',
                 style: const TextStyle(color: Colors.white70),
               ),
               const SizedBox(height: 16),
