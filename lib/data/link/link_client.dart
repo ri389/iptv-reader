@@ -1,0 +1,159 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'link_merge.dart';
+import 'link_protocol.dart';
+import 'link_store.dart';
+
+/// Side that scans the QR code: the phone. It always starts the exchange.
+class LinkClient {
+  LinkClient({required this.deviceId, required this.deviceName, this.discoveryPort = linkPort});
+
+  final String deviceId;
+  final String deviceName;
+  final int discoveryPort;
+
+  static const _connectTimeout = Duration(seconds: 3);
+
+  Future<LinkedDevice> pair(PairingCode code) async {
+    final key = randomToken(32);
+    final cipher = LinkCipher(code.key);
+    final body = await cipher.seal({'id': deviceId, 'name': deviceName, 'key': key}, 'pair');
+    LinkFailure failure = const LinkFailure(LinkFailureKind.unreachable);
+    for (final address in code.addresses) {
+      final List<int> bytes;
+      try {
+        bytes = await _post(address, code.port, '/pair', body);
+      } on LinkFailure catch (f) {
+        // Another machine may answer on that address: try the next ones.
+        if (f.kind != LinkFailureKind.unreachable || failure.kind == LinkFailureKind.unreachable) failure = f;
+        continue;
+      }
+      final reply = await cipher.open(bytes, 'paired');
+      return LinkedDevice(
+        id: reply['id'] as String,
+        name: reply['name'] as String,
+        key: key,
+        addresses: [address, ...code.addresses.where((a) => a != address)],
+        port: code.port,
+      );
+    }
+    throw failure;
+  }
+
+  /// Finds where [device] answers now, then opens an exchange with it.
+  Future<LinkExchange> open(LinkedDevice device) async {
+    LinkFailure failure = const LinkFailure(LinkFailureKind.unreachable);
+    Future<LinkExchange?> attempt(String address, int port) async {
+      try {
+        final reply = await _ask(device, address, port, {'op': 'state'});
+        return LinkExchange._(
+          this,
+          device.at(address, port),
+          LinkSnapshot.fromJson(reply['state'] as Json),
+          reply['ticket'] as String,
+        );
+      } on LinkFailure catch (f) {
+        if (f.kind != LinkFailureKind.unreachable) failure = f;
+        return null;
+      }
+    }
+
+    for (final address in device.addresses) {
+      final found = await attempt(address, device.port);
+      if (found != null) return found;
+    }
+    // The router may have given it another address.
+    final moved = await _discover(device.id);
+    if (moved != null) {
+      final found = await attempt(moved.$1, moved.$2);
+      if (found != null) return found;
+    }
+    throw failure;
+  }
+
+  Future<Json> _ask(LinkedDevice device, String address, int port, Json message) async {
+    final cipher = LinkCipher(device.key);
+    final nonce = randomToken(16);
+    final body = await cipher.seal({...message, 'nonce': nonce}, 'request');
+    return cipher.open(await _post(address, port, '/link?d=$deviceId', body), 'reply:$nonce');
+  }
+
+  Future<List<int>> _post(String address, int port, String path, List<int> body) async {
+    final http = HttpClient()
+      ..connectionTimeout = _connectTimeout
+      // A system proxy cannot reach the home network.
+      ..findProxy = (_) => 'DIRECT';
+    try {
+      final request = await http.postUrl(Uri.parse('http://$address:$port$path'));
+      request.add(body);
+      final response = await request.close().timeout(const Duration(seconds: 30));
+      switch (response.statusCode) {
+        case HttpStatus.ok:
+          final out = BytesBuilder(copy: false);
+          await response.timeout(const Duration(seconds: 20)).forEach(out.add);
+          return out.takeBytes();
+        case HttpStatus.gone:
+          throw const LinkFailure(LinkFailureKind.expired);
+        case HttpStatus.unauthorized:
+          throw const LinkFailure(LinkFailureKind.unlinked);
+        default:
+          throw const LinkFailure(LinkFailureKind.invalid);
+      }
+    } on IOException {
+      throw const LinkFailure(LinkFailureKind.unreachable);
+    } on TimeoutException {
+      throw const LinkFailure(LinkFailureKind.unreachable);
+    } finally {
+      http.close(force: true);
+    }
+  }
+
+  Future<(String, int)?> _discover(String id) async {
+    RawDatagramSocket? socket;
+    try {
+      final s = socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
+      s.broadcastEnabled = true;
+      final found = Completer<(String, int)?>();
+      s.listen((e) {
+        if (e != RawSocketEvent.read) return;
+        final d = s.receive();
+        if (d == null || !isLanAddress(d.address)) return;
+        final text = utf8.decode(d.data, allowMalformed: true);
+        final port = text.startsWith('OPLI!$id:') ? int.tryParse(text.substring(id.length + 6)) : null;
+        if (port != null && !found.isCompleted) found.complete((d.address.address, port));
+      }, onError: (_) {});
+      s.send(utf8.encode('OPLI?$id'), InternetAddress('255.255.255.255'), discoveryPort);
+      return await found.future.timeout(const Duration(milliseconds: 1500), onTimeout: () => null);
+    } on SocketException {
+      return null;
+    } finally {
+      socket?.close();
+    }
+  }
+}
+
+/// An exchange in progress: the other side's state is known, and one answer
+/// can be sent back.
+class LinkExchange {
+  LinkExchange._(this._client, this.device, this.remote, this._ticket);
+
+  final LinkClient _client;
+
+  /// The device, with the address that worked first.
+  final LinkedDevice device;
+  final LinkSnapshot remote;
+  final String _ticket;
+
+  Future<Map<String, int>> apply(LinkChanges changes) async {
+    final reply = await _send({'op': 'apply', 'changes': changes.toJson()});
+    return (reply['ids'] as Json).cast<String, int>();
+  }
+
+  Future<void> unlink() => _send({'op': 'unlink'});
+
+  Future<Json> _send(Json message) =>
+      _client._ask(device, device.addresses.first, device.port, {...message, 'ticket': _ticket});
+}

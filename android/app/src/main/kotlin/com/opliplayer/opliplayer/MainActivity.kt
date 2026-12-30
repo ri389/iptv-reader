@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -18,6 +20,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "isTv" -> result.success(isTv())
+                    "deviceName" -> result.success(deviceName())
                     "openExternal" -> {
                         val url = call.argument<String>("url")
                         if (url == null) {
@@ -30,6 +33,11 @@ class MainActivity : FlutterActivity() {
                 }
             }
     }
+
+    /** The name the user gave to the device, else its model. */
+    private fun deviceName(): String =
+        Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() }
+            ?: Build.MODEL
 
     private fun isTv(): Boolean {
         val uiMode = getSystemService(Context.UI_MODE_SERVICE) as UiModeManager

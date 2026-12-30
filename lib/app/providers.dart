@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,8 +9,12 @@ import '../data/accounts/credentials_store.dart';
 import '../data/catalog/content_service.dart';
 import '../data/db/database.dart';
 import '../data/kinds.dart';
+import '../data/link/link_service.dart';
+import '../data/link/link_state.dart';
+import '../data/link/link_store.dart';
 import '../data/profiles/profile_service.dart';
 import '../data/sync/sync_service.dart';
+import '../platform/platform_bridge.dart';
 
 /// Overridden in `main` with the opened database.
 final databaseProvider = Provider<AppDatabase>((ref) => throw UnimplementedError('databaseProvider'));
@@ -30,6 +37,36 @@ final contentServiceProvider = Provider<ContentService>(
 
 /// Set by `main` from the platform channel; true on Android TV.
 final isTvProvider = Provider<bool>((ref) => false);
+
+/// True where the QR code is shown (PC, TV); the phone scans it.
+final isLinkHostProvider = Provider<bool>((ref) => !Platform.isAndroid || ref.watch(isTvProvider));
+
+final linkStoreProvider = Provider<LinkStore>((ref) => SecureLinkStore());
+
+final linkServiceProvider = Provider<LinkService>((ref) {
+  final db = ref.watch(databaseProvider);
+  final s = LinkService(
+    db: db,
+    store: ref.watch(linkStoreProvider),
+    state: LinkState(
+      db,
+      ref.watch(accountServiceProvider),
+      onAccountAdded: (id) => unawaited(ref.read(syncServiceProvider).sync(id)),
+    ),
+    isHost: ref.watch(isLinkHostProvider),
+    deviceName: PlatformBridge.deviceName,
+  );
+  ref.onDispose(s.dispose);
+  return s;
+});
+
+final linkedDevicesProvider = StreamProvider<List<LinkedDevice>>((ref) => ref.watch(linkServiceProvider).watchDevices());
+
+/// When a linked device last synced; null on the PC, which only answers.
+final linkLastSyncProvider = StreamProvider.family<DateTime?, String>((ref, id) => ref
+    .watch(databaseProvider)
+    .watchSetting(LinkService.lastSyncKey(id))
+    .map((v) => v == null ? null : DateTime.fromMillisecondsSinceEpoch(int.parse(v))));
 
 final profileServiceProvider = Provider<ProfileService>((ref) => ProfileService(ref.watch(databaseProvider)));
 

@@ -7,10 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
+import '../../data/link/link_store.dart';
 import '../../data/sync/sync_service.dart';
 import '../../ui/focus.dart';
 import '../../ui/widgets.dart';
 import '../accounts/add_account_screen.dart';
+import '../link/link_screens.dart';
 import '../parental/category_prefs_screen.dart';
 import '../parental/pin_dialogs.dart';
 import '../profiles/profile_screens.dart';
@@ -55,6 +57,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           for (final a in accounts) _AccountCard(account: a, active: a.id == active?.id),
+          SectionTitle(l.linkedDevices),
+          const _LinkedDevicesSection(),
           SectionTitle(l.profiles),
           const _ProfilesSection(),
           SectionTitle(l.general),
@@ -198,6 +202,50 @@ class _PickerTile<T> extends StatelessWidget {
         trailing: const Icon(Icons.chevron_right),
         onTap: () => _pick(context),
       );
+}
+
+/// Devices that share accounts, favorites and resume points (CPT-10, REG-08).
+class _LinkedDevicesSection extends ConsumerWidget {
+  const _LinkedDevicesSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final host = ref.watch(isLinkHostProvider);
+    final devices = ref.watch(linkedDevicesProvider).value ?? const [];
+    final locale = Localizations.localeOf(context).toLanguageTag();
+
+    String status(LinkedDevice d) {
+      if (host) return l.linkActive;
+      final last = ref.watch(linkLastSyncProvider(d.id)).value;
+      return l.lastSync(last == null ? l.never : DateFormat.yMMMd(locale).add_Hm().format(last));
+    }
+
+    return _Group(children: [
+      for (final d in devices)
+        ListTile(
+          leading: Icon(host ? Icons.smartphone : Icons.devices),
+          title: Text(d.name),
+          subtitle: Text(status(d)),
+          trailing: IconButton(
+            tooltip: l.linkRemove,
+            icon: const Icon(Icons.link_off),
+            onPressed: () async {
+              if (await confirmDialog(context, message: l.linkRemoveConfirm(d.name), confirmLabel: l.linkRemove)) {
+                await ref.read(linkServiceProvider).unlink(d);
+              }
+            },
+          ),
+        ),
+      ListTile(
+        leading: Icon(host ? Icons.qr_code : Icons.qr_code_scanner),
+        title: Text(host ? l.linkWithPhone : l.linkScan),
+        subtitle: Text(l.linkExplain),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => openLinkScreen(context, ref),
+      ),
+    ]);
+  }
 }
 
 /// Status, expiry, connections and actions of one account (CPT-05..07, SYN-04).

@@ -8,6 +8,7 @@ import '../../data/accounts/xtream_link.dart';
 import '../../data/errors.dart';
 import '../../ui/focus.dart';
 import '../../ui/widgets.dart';
+import '../link/link_screens.dart';
 
 enum _Mode { xtream, m3u }
 
@@ -142,6 +143,13 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                           Text(l.welcomeSubtitle, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
                           const SizedBox(height: 24),
                         ],
+                        OutlinedButton.icon(
+                          onPressed: _busy ? null : () => openLinkScreen(context, ref),
+                          icon: const Icon(Icons.qr_code_scanner),
+                          label: Text(ref.watch(isLinkHostProvider) ? l.linkWithPhone : l.linkScan),
+                          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+                        ),
+                        const SizedBox(height: 20),
                         SegmentedButton<_Mode>(
                           segments: [
                             ButtonSegment(value: _Mode.xtream, label: Text(l.tabXtream), icon: const Icon(Icons.dns_outlined)),

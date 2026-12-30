@@ -18,6 +18,20 @@ class PlatformBridge {
     }
   }
 
+  /// Name shown on the other linked devices.
+  static Future<String> deviceName() async {
+    if (Platform.isAndroid) {
+      try {
+        return await _channel.invokeMethod<String>('deviceName') ?? 'Android';
+      } on PlatformException {
+        return 'Android';
+      } on MissingPluginException {
+        return 'Android';
+      }
+    }
+    return Platform.localHostname;
+  }
+
   /// Opens a stream in an external player (LEC-19).
   static Future<bool> openExternal(String url, {String? title}) async {
     if (Platform.isAndroid) {

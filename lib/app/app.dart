@@ -50,7 +50,22 @@ class _RootGateState extends ConsumerState<_RootGate> {
   void initState() {
     super.initState();
     // SYN-05: background refresh of stale catalogs, never blocking.
-    WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(syncServiceProvider).startAutoSync());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(syncServiceProvider).startAutoSync();
+      ref.read(linkServiceProvider).start();
+    });
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.read(linkServiceProvider).foreground = true,
+      onPause: () => ref.read(linkServiceProvider).foreground = false,
+    );
+  }
+
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   @override

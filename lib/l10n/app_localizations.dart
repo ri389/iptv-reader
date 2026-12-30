@@ -1270,6 +1270,156 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Toutes'**
   String get allTags;
+
+  /// No description provided for @linkedDevices.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appareils liés'**
+  String get linkedDevices;
+
+  /// No description provided for @linkWithPhone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se connecter avec le téléphone'**
+  String get linkWithPhone;
+
+  /// No description provided for @linkScan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scanner le QR code d’un PC ou d’une télé'**
+  String get linkScan;
+
+  /// No description provided for @linkExplain.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comptes, profils, favoris et reprise partagés entre vos appareils'**
+  String get linkExplain;
+
+  /// No description provided for @linkActive.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lié, se synchronise quand le téléphone est sur le même Wi-Fi'**
+  String get linkActive;
+
+  /// No description provided for @linkRemove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Délier'**
+  String get linkRemove;
+
+  /// No description provided for @linkRemoveConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Délier « {name} » ? Les données déjà partagées restent sur les deux appareils.'**
+  String linkRemoveConfirm(String name);
+
+  /// No description provided for @linkStep1.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrez OPLI Player sur votre téléphone, connecté au même Wi-Fi.'**
+  String get linkStep1;
+
+  /// No description provided for @linkStep2.
+  ///
+  /// In fr, this message translates to:
+  /// **'Allez dans Réglages > Appareils liés > Scanner le QR code.'**
+  String get linkStep2;
+
+  /// No description provided for @linkStep3.
+  ///
+  /// In fr, this message translates to:
+  /// **'Visez ce code : vos comptes et favoris arrivent ici.'**
+  String get linkStep3;
+
+  /// No description provided for @linkFirewall.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si Windows demande une autorisation réseau, choisissez Autoriser.'**
+  String get linkFirewall;
+
+  /// No description provided for @linkValidFor.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code valable encore {time}'**
+  String linkValidFor(String time);
+
+  /// No description provided for @linkExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce code a expiré.'**
+  String get linkExpired;
+
+  /// No description provided for @linkNewCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau code'**
+  String get linkNewCode;
+
+  /// No description provided for @linkDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » est lié'**
+  String linkDone(String name);
+
+  /// No description provided for @linkDoneDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les chaînes se chargent en arrière-plan.'**
+  String get linkDoneDetail;
+
+  /// No description provided for @linkScanTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scanner le QR code'**
+  String get linkScanTitle;
+
+  /// No description provided for @linkScanHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Visez le QR code affiché par OPLI Player sur le PC ou la télé.'**
+  String get linkScanHint;
+
+  /// No description provided for @linkConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lier « {name} » ? Vos comptes IPTV, avec leurs mots de passe, seront partagés avec cet appareil.'**
+  String linkConfirm(String name);
+
+  /// No description provided for @linkConfirmAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lier'**
+  String get linkConfirmAction;
+
+  /// No description provided for @linkInProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Liaison en cours…'**
+  String get linkInProgress;
+
+  /// No description provided for @linkErrorUnreachable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appareil introuvable. Vérifiez que les deux appareils sont sur le même Wi-Fi et que le pare-feu autorise OPLI Player.'**
+  String get linkErrorUnreachable;
+
+  /// No description provided for @linkErrorInvalid.
+  ///
+  /// In fr, this message translates to:
+  /// **'La liaison a échoué. Affichez un nouveau code et réessayez.'**
+  String get linkErrorInvalid;
+
+  /// No description provided for @linkNoNetwork.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun réseau local. Connectez cet appareil au Wi-Fi ou au câble réseau.'**
+  String get linkNoNetwork;
+
+  /// No description provided for @linkCameraDenied.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’appareil photo n’est pas disponible. Autorisez-le pour OPLI Player dans les réglages du téléphone.'**
+  String get linkCameraDenied;
 }
 
 class _AppLocalizationsDelegate

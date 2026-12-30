@@ -90,6 +90,27 @@ class AccountService {
     return id;
   }
 
+  /// Saves an account received from a linked device. That device already
+  /// checked it, so nothing is contacted here; the catalog syncs afterwards.
+  Future<int> importAccount({
+    required String name,
+    required AccountKind kind,
+    required AccountCredentials credentials,
+    String? server,
+    String? userAgent,
+    String? epgUrl,
+  }) async {
+    final ref = await store.save(credentials);
+    return db.insertAccount(AccountsCompanion.insert(
+      name: name,
+      kind: kind.index,
+      server: Value(server),
+      credentialsRef: ref,
+      userAgent: Value(userAgent),
+      epgUrl: Value(epgUrl),
+    ));
+  }
+
   Future<void> rename(int id, String name) => db.updateAccount(id, AccountsCompanion(name: Value(name.trim())));
 
   Future<void> setUserAgent(int id, String? userAgent) => db.updateAccount(

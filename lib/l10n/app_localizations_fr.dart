@@ -704,4 +704,98 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get allTags => 'Toutes';
+
+  @override
+  String get linkedDevices => 'Appareils liés';
+
+  @override
+  String get linkWithPhone => 'Se connecter avec le téléphone';
+
+  @override
+  String get linkScan => 'Scanner le QR code d’un PC ou d’une télé';
+
+  @override
+  String get linkExplain =>
+      'Comptes, profils, favoris et reprise partagés entre vos appareils';
+
+  @override
+  String get linkActive =>
+      'Lié, se synchronise quand le téléphone est sur le même Wi-Fi';
+
+  @override
+  String get linkRemove => 'Délier';
+
+  @override
+  String linkRemoveConfirm(String name) {
+    return 'Délier « $name » ? Les données déjà partagées restent sur les deux appareils.';
+  }
+
+  @override
+  String get linkStep1 =>
+      'Ouvrez OPLI Player sur votre téléphone, connecté au même Wi-Fi.';
+
+  @override
+  String get linkStep2 =>
+      'Allez dans Réglages > Appareils liés > Scanner le QR code.';
+
+  @override
+  String get linkStep3 =>
+      'Visez ce code : vos comptes et favoris arrivent ici.';
+
+  @override
+  String get linkFirewall =>
+      'Si Windows demande une autorisation réseau, choisissez Autoriser.';
+
+  @override
+  String linkValidFor(String time) {
+    return 'Code valable encore $time';
+  }
+
+  @override
+  String get linkExpired => 'Ce code a expiré.';
+
+  @override
+  String get linkNewCode => 'Nouveau code';
+
+  @override
+  String linkDone(String name) {
+    return '« $name » est lié';
+  }
+
+  @override
+  String get linkDoneDetail => 'Les chaînes se chargent en arrière-plan.';
+
+  @override
+  String get linkScanTitle => 'Scanner le QR code';
+
+  @override
+  String get linkScanHint =>
+      'Visez le QR code affiché par OPLI Player sur le PC ou la télé.';
+
+  @override
+  String linkConfirm(String name) {
+    return 'Lier « $name » ? Vos comptes IPTV, avec leurs mots de passe, seront partagés avec cet appareil.';
+  }
+
+  @override
+  String get linkConfirmAction => 'Lier';
+
+  @override
+  String get linkInProgress => 'Liaison en cours…';
+
+  @override
+  String get linkErrorUnreachable =>
+      'Appareil introuvable. Vérifiez que les deux appareils sont sur le même Wi-Fi et que le pare-feu autorise OPLI Player.';
+
+  @override
+  String get linkErrorInvalid =>
+      'La liaison a échoué. Affichez un nouveau code et réessayez.';
+
+  @override
+  String get linkNoNetwork =>
+      'Aucun réseau local. Connectez cet appareil au Wi-Fi ou au câble réseau.';
+
+  @override
+  String get linkCameraDenied =>
+      'L’appareil photo n’est pas disponible. Autorisez-le pour OPLI Player dans les réglages du téléphone.';
 }
