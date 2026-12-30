@@ -275,5 +275,15 @@
   "seriesCategories": "Series categories",
   "liveCategories": "Channel categories",
   "episodeCount": "{count, plural, =1{1 episode} other{{count} episodes}}",
-  "@episodeCount": {"placeholders": {"count": {"type": "int"}}}
+  "@episodeCount": {"placeholders": {"count": {"type": "int"}}},
+  "multiView": "Multi-view",
+  "addChannel": "Add a channel",
+  "searchChannel": "Search for a channel",
+  "changeChannel": "Change channel",
+  "enlarge": "Enlarge",
+  "showAllScreens": "Back to all screens",
+  "removeScreen": "Remove this screen",
+  "lighterQuality": "Switch to a lighter quality",
+  "multiLimit": "{count, plural, =1{Your subscription allows only one stream at a time. To follow several channels, you need a subscription with several connections or a second account in the app.} other{Your subscription allows only {count} streams at a time. To follow more, add another account in the app.}}",
+  "@multiLimit": {"placeholders": {"count": {"type": "int"}}}
 }

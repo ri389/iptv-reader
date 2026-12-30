@@ -15,6 +15,7 @@ import '../../ui/focus.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../live/programme_sheet.dart';
+import 'multi_view_screen.dart';
 import 'phone_orientation.dart';
 import 'play_request.dart';
 import 'player_session.dart';
@@ -38,13 +39,14 @@ Future<void> openFullscreen(BuildContext context, PlayerSession session) =>
       ),
     );
 
-PlayerSession createSession(WidgetRef ref, PlayRequest request) => PlayerSession(
+PlayerSession createSession(WidgetRef ref, PlayRequest request, {bool secondary = false}) => PlayerSession(
   request: request,
   db: ref.read(databaseProvider),
   content: ref.read(contentServiceProvider),
   profileId: ref.read(activeProfileIdProvider),
   hardwareDecoding: ref.read(hardwareDecodingProvider).value ?? true,
   dataSaver: ref.read(dataSaverProvider).value ?? false,
+  secondary: secondary,
   onActive: ref.read(syncServiceProvider).setPlaying,
 );
 
@@ -121,16 +123,29 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     }
   }
 
+  /// The video is shown by the multi-view screen opened above.
+  bool _multi = false;
+
+  Future<void> _openMulti() async {
+    if (_multi) return;
+    setState(() => _multi = true);
+    await openMultiView(context, _session, fromPage: false);
+    if (mounted) setState(() => _multi = false);
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.black,
-    body: PlayerSurface(
-      session: _session,
-      embedded: false,
-      fullscreen: _shared || _native,
-      onToggleFullscreen: _shared || Platform.isWindows ? _toggleFullscreen : null,
-      onClose: () => Navigator.of(context).maybePop(),
-    ),
+    body: _multi
+        ? null
+        : PlayerSurface(
+            session: _session,
+            embedded: false,
+            fullscreen: _shared || _native,
+            onToggleFullscreen: _shared || Platform.isWindows ? _toggleFullscreen : null,
+            onMultiView: _openMulti,
+            onClose: () => Navigator.of(context).maybePop(),
+          ),
   );
 }
 
@@ -142,6 +157,7 @@ class PlayerSurface extends ConsumerStatefulWidget {
     required this.embedded,
     required this.fullscreen,
     required this.onToggleFullscreen,
+    required this.onMultiView,
     required this.onClose,
   });
 
@@ -149,6 +165,7 @@ class PlayerSurface extends ConsumerStatefulWidget {
   final bool embedded;
   final bool fullscreen;
   final VoidCallback? onToggleFullscreen;
+  final VoidCallback onMultiView;
   final VoidCallback onClose;
 
   @override
@@ -357,8 +374,10 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
       constraints: const BoxConstraints(maxWidth: 640),
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => _OptionsSheet(session: _session),
+      builder: (_) => _OptionsSheet(session: _session, onMultiView: widget.onMultiView),
     );
+    // The multi-view screen may have taken the place of this one.
+    if (!mounted) return;
     _rootFocus.requestFocus();
     _showControls();
   }
@@ -431,6 +450,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
       embedded: widget.embedded,
       fullscreen: widget.fullscreen,
       onToggleFullscreen: widget.onToggleFullscreen,
+      onMultiView: widget.onMultiView,
       onClose: widget.onClose,
       onChannels: _openChannelList,
       onProgramme: _openProgramme,
@@ -593,6 +613,7 @@ class _Controls extends StatelessWidget {
     required this.embedded,
     required this.fullscreen,
     required this.onToggleFullscreen,
+    required this.onMultiView,
     required this.onClose,
     required this.onChannels,
     required this.onProgramme,
@@ -605,6 +626,7 @@ class _Controls extends StatelessWidget {
   final bool embedded;
   final bool fullscreen;
   final VoidCallback? onToggleFullscreen;
+  final VoidCallback onMultiView;
   final VoidCallback onClose;
   final VoidCallback onChannels;
   final VoidCallback onProgramme;
@@ -663,6 +685,7 @@ class _Controls extends StatelessWidget {
                             onPressed: session.previousChannel,
                           ),
                       ],
+                      _PointerButton(icon: Icons.grid_view_rounded, tooltip: l.multiView, size: 26, onPressed: onMultiView),
                       _PointerButton(icon: Icons.open_in_new_rounded, tooltip: l.openExternal, onPressed: onExternal),
                     ],
                   ),
@@ -1288,9 +1311,10 @@ class _ChannelListPanel extends ConsumerWidget {
 
 /// Long press on OK: favorite, audio, subtitles, aspect ratio (LEC-03, LEC-04).
 class _OptionsSheet extends ConsumerWidget {
-  const _OptionsSheet({required this.session});
+  const _OptionsSheet({required this.session, required this.onMultiView});
 
   final PlayerSession session;
+  final VoidCallback onMultiView;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1322,6 +1346,14 @@ class _OptionsSheet extends ConsumerWidget {
                 title: Text(isFav ? l.removeFavorite : l.addFavorite),
                 onTap: () => toggleFavorite(ref, ch.accountId, ContentKind.live, ch.externalId),
               ),
+            ListTile(
+              leading: const Icon(Icons.grid_view_rounded),
+              title: Text(l.multiView),
+              onTap: () {
+                Navigator.pop(context);
+                onMultiView();
+              },
+            ),
             if (audio.length > 1) ...[
               SectionTitle(l.audioTrack),
               for (final (i, t) in audio.indexed)

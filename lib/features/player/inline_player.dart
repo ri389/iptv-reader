@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
+import 'multi_view_screen.dart';
 import 'phone_orientation.dart';
 import 'play_request.dart';
 import 'player_screen.dart';
@@ -103,10 +104,13 @@ class InlinePlayerState extends ConsumerState<InlinePlayer> {
     widget.onRequest(r);
   }
 
-  Future<void> goFullscreen() async {
+  Future<void> goFullscreen() => _above(() => openFullscreen(context, _session));
+
+  /// The video leaves the page while a screen opened above shows it.
+  Future<void> _above(Future<void> Function() open) async {
     if (_full) return;
     setState(() => _full = true);
-    await openFullscreen(context, _session);
+    await open();
     if (mounted) setState(() => _full = false);
   }
 
@@ -154,6 +158,7 @@ class InlinePlayerState extends ConsumerState<InlinePlayer> {
                     embedded: true,
                     fullscreen: false,
                     onToggleFullscreen: goFullscreen,
+                    onMultiView: () => _above(() => openMultiView(context, _session, fromPage: true)),
                     onClose: widget.onClose,
                   ),
           ),

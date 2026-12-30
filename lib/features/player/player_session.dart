@@ -57,11 +57,12 @@ class PlayerSession extends ChangeNotifier {
     required this.profileId,
     required bool hardwareDecoding,
     this.dataSaver = false,
+    this.secondary = false,
     this.onActive,
   }) : player = Player(
-         configuration: const PlayerConfiguration(
+         configuration: PlayerConfiguration(
            title: 'IPTV Reader',
-           bufferSize: 64 * 1024 * 1024,
+           bufferSize: (secondary ? 24 : 64) * 1024 * 1024,
            logLevel: MPVLogLevel.warn,
          ),
        ) {
@@ -77,7 +78,7 @@ class PlayerSession extends ChangeNotifier {
       player.stream.playing.listen((playing) {
         // Held here, not by the video widgets: two of them follow each other
         // when going full screen, and the first one leaving would release it.
-        unawaited(WakelockPlus.toggle(enable: playing).catchError((_) {}));
+        _keepAwake(playing);
         notifyListeners();
       }),
       player.stream.position.listen(_onPosition),
@@ -85,6 +86,15 @@ class PlayerSession extends ChangeNotifier {
       // Debug builds only: libmpv's own messages, to diagnose a stream.
       if (kDebugMode) player.stream.log.listen((l) => debugPrint('mpv[${l.level}] ${l.prefix}: ${l.text.trim()}')),
     ];
+  }
+
+  /// Several players can be open at once: the screen may sleep only once none
+  /// of them plays.
+  static final _awake = <PlayerSession>{};
+
+  void _keepAwake(bool on) {
+    on ? _awake.add(this) : _awake.remove(this);
+    unawaited(WakelockPlus.toggle(enable: _awake.isNotEmpty).catchError((_) {}));
   }
 
   /// media_kit turns mpv's disk cache on, but Android gives libmpv no
@@ -99,8 +109,8 @@ class PlayerSession extends ChangeNotifier {
     await native.setProperty('network-timeout', '20');
     // More ahead, less behind, for the same memory: that is up to two minutes
     // of video in store at 6 Mb/s.
-    await native.setProperty('demuxer-max-bytes', '${96 * 1024 * 1024}');
-    await native.setProperty('demuxer-max-back-bytes', '${32 * 1024 * 1024}');
+    await native.setProperty('demuxer-max-bytes', '${(secondary ? 24 : 96) * 1024 * 1024}');
+    await native.setProperty('demuxer-max-back-bytes', '${(secondary ? 4 : 32) * 1024 * 1024}');
     // Streams that offer several qualities: mpv takes the heaviest.
     if (dataSaver) await native.setProperty('hls-bitrate', '1500000');
     await _applyPatience();
@@ -128,6 +138,9 @@ class PlayerSession extends ChangeNotifier {
 
   /// Slow connection: prefers light streams and gathers more before starting.
   final bool dataSaver;
+
+  /// One of several videos on screen: keeps less in memory.
+  final bool secondary;
 
   /// Told when a player opens and closes.
   final void Function(bool active)? onActive;
@@ -159,6 +172,7 @@ class PlayerSession extends ChangeNotifier {
   int? _previousIndex;
   Duration _lastPosition = Duration.zero;
   bool _disposed = false;
+  bool _suspended = false;
   bool _tracksApplied = false;
 
   // ---- current item -------------------------------------------------------------
@@ -211,6 +225,7 @@ class PlayerSession extends ChangeNotifier {
     nextEpisodeCountdown = null;
     error = null;
     opening = true;
+    _suspended = false;
     _tracksApplied = false;
     _started = false;
     notifyListeners();
@@ -286,7 +301,7 @@ class PlayerSession extends ChangeNotifier {
   void _onBuffering(bool buffering) {
     if (kDebugMode) debugPrint('player buffering: $buffering');
     _stallTimer?.cancel();
-    if (buffering && !_disposed) {
+    if (buffering && !_disposed && !_suspended) {
       _onDry();
       // Nothing received for 20 s is treated as a cut. As long as something
       // arrives, however slowly, reconnecting would only lose it.
@@ -350,7 +365,7 @@ class PlayerSession extends ChangeNotifier {
 
   void _onCompleted(bool completed) {
     if (kDebugMode && completed) debugPrint('player completed');
-    if (!completed || _disposed || opening) return;
+    if (!completed || _disposed || _suspended || opening) return;
     final r = _request;
     if (r is LivePlayRequest) {
       // A live stream never ends on its own: the connection dropped.
@@ -367,7 +382,7 @@ class PlayerSession extends ChangeNotifier {
   }
 
   void _scheduleReconnect(PlaybackError kind) {
-    if (_disposed || _retryTimer?.isActive == true) return;
+    if (_disposed || _suspended || _retryTimer?.isActive == true) return;
     if (kDebugMode) debugPrint('player reconnect #${reconnectAttempt + 1}: $kind');
     _stallTimer?.cancel();
     if (kind == PlaybackError.accessDenied || kind == PlaybackError.tooManyConnections) {
@@ -613,8 +628,9 @@ class PlayerSession extends ChangeNotifier {
   /// Plays something else in the same player; the resume point of what was
   /// playing is saved first.
   Future<void> switchTo(PlayRequest next) async {
+    if (_disposed) return;
     final current = _request;
-    if (next is LivePlayRequest && current is LivePlayRequest && identical(next.channels, current.channels)) {
+    if (!_suspended && next is LivePlayRequest && current is LivePlayRequest && identical(next.channels, current.channels)) {
       return jumpTo(next.index);
     }
     final save = saveProgress();
@@ -631,6 +647,25 @@ class PlayerSession extends ChangeNotifier {
   }
 
   Future<PlayableStream> currentStream() => _resolve();
+
+  bool get closed => _disposed;
+
+  /// Closes the stream but keeps the player, which [switchTo] or [retry]
+  /// starts again.
+  Future<void> suspend() async {
+    if (_disposed) return;
+    _generation++;
+    _suspended = true;
+    opening = false;
+    error = null;
+    reconnectAttempt = 0;
+    for (final t in [_retryTimer, _stallTimer, _saveTimer, _countdownTimer]) {
+      t?.cancel();
+    }
+    nextEpisodeCountdown = null;
+    await saveProgress();
+    if (!_disposed && _suspended) await player.stop();
+  }
 
   // ---- teardown ------------------------------------------------------------------------
 
@@ -652,7 +687,7 @@ class PlayerSession extends ChangeNotifier {
       await s.cancel();
     }
     await save;
-    unawaited(WakelockPlus.disable().catchError((_) {}));
+    _keepAwake(false);
     await player.dispose();
   }
 

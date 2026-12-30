@@ -472,5 +472,15 @@
   "seriesCategories": "Catégories de séries",
   "liveCategories": "Catégories de chaînes",
   "episodeCount": "{count, plural, =1{1 épisode} other{{count} épisodes}}",
-  "@episodeCount": {"placeholders": {"count": {"type": "int"}}}
+  "@episodeCount": {"placeholders": {"count": {"type": "int"}}},
+  "multiView": "Multi-écran",
+  "addChannel": "Ajouter une chaîne",
+  "searchChannel": "Rechercher une chaîne",
+  "changeChannel": "Changer de chaîne",
+  "enlarge": "Agrandir",
+  "showAllScreens": "Revenir à tous les écrans",
+  "removeScreen": "Retirer cet écran",
+  "lighterQuality": "Passer en qualité légère",
+  "multiLimit": "{count, plural, =1{Votre abonnement n’autorise qu’une lecture à la fois. Pour suivre plusieurs chaînes, il faut un abonnement à plusieurs connexions ou un deuxième compte dans l’application.} other{Votre abonnement n’autorise que {count} lectures à la fois. Pour en suivre plus, ajoutez un autre compte dans l’application.}}",
+  "@multiLimit": {"placeholders": {"count": {"type": "int"}}}
 }

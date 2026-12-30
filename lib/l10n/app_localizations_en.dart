@@ -864,4 +864,40 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get multiView => 'Multi-view';
+
+  @override
+  String get addChannel => 'Add a channel';
+
+  @override
+  String get searchChannel => 'Search for a channel';
+
+  @override
+  String get changeChannel => 'Change channel';
+
+  @override
+  String get enlarge => 'Enlarge';
+
+  @override
+  String get showAllScreens => 'Back to all screens';
+
+  @override
+  String get removeScreen => 'Remove this screen';
+
+  @override
+  String get lighterQuality => 'Switch to a lighter quality';
+
+  @override
+  String multiLimit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Your subscription allows only $count streams at a time. To follow more, add another account in the app.',
+      one: 'Your subscription allows only one stream at a time. To follow several channels, you need a subscription with several connections or a second account in the app.',
+    );
+    return '$_temp0';
+  }
 }

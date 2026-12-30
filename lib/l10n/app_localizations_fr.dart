@@ -873,4 +873,40 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get multiView => 'Multi-écran';
+
+  @override
+  String get addChannel => 'Ajouter une chaîne';
+
+  @override
+  String get searchChannel => 'Rechercher une chaîne';
+
+  @override
+  String get changeChannel => 'Changer de chaîne';
+
+  @override
+  String get enlarge => 'Agrandir';
+
+  @override
+  String get showAllScreens => 'Revenir à tous les écrans';
+
+  @override
+  String get removeScreen => 'Retirer cet écran';
+
+  @override
+  String get lighterQuality => 'Passer en qualité légère';
+
+  @override
+  String multiLimit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Votre abonnement n’autorise que $count lectures à la fois. Pour en suivre plus, ajoutez un autre compte dans l’application.',
+      one: 'Votre abonnement n’autorise qu’une lecture à la fois. Pour suivre plusieurs chaînes, il faut un abonnement à plusieurs connexions ou un deuxième compte dans l’application.',
+    );
+    return '$_temp0';
+  }
 }

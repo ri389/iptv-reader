@@ -1552,6 +1552,60 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, =1{1 épisode} other{{count} épisodes}}'**
   String episodeCount(int count);
+
+  /// No description provided for @multiView.
+  ///
+  /// In fr, this message translates to:
+  /// **'Multi-écran'**
+  String get multiView;
+
+  /// No description provided for @addChannel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une chaîne'**
+  String get addChannel;
+
+  /// No description provided for @searchChannel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher une chaîne'**
+  String get searchChannel;
+
+  /// No description provided for @changeChannel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer de chaîne'**
+  String get changeChannel;
+
+  /// No description provided for @enlarge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Agrandir'**
+  String get enlarge;
+
+  /// No description provided for @showAllScreens.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir à tous les écrans'**
+  String get showAllScreens;
+
+  /// No description provided for @removeScreen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer cet écran'**
+  String get removeScreen;
+
+  /// No description provided for @lighterQuality.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passer en qualité légère'**
+  String get lighterQuality;
+
+  /// No description provided for @multiLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Votre abonnement n’autorise qu’une lecture à la fois. Pour suivre plusieurs chaînes, il faut un abonnement à plusieurs connexions ou un deuxième compte dans l’application.} other{Votre abonnement n’autorise que {count} lectures à la fois. Pour en suivre plus, ajoutez un autre compte dans l’application.}}'**
+  String multiLimit(int count);
 }
 
 class _AppLocalizationsDelegate
