@@ -11,6 +11,7 @@ import 'package:opliplayer/data/kinds.dart';
 import 'package:opliplayer/features/common/category_browser.dart';
 import 'package:opliplayer/features/shell/shell_screen.dart';
 import 'package:opliplayer/l10n/app_localizations.dart';
+import 'package:opliplayer/ui/layout.dart';
 import 'package:opliplayer/ui/theme.dart';
 import 'package:opliplayer/ui/widgets.dart';
 
@@ -191,6 +192,26 @@ void main() {
     await tester.tap(find.byTooltip('Fermer'));
     await settle(tester);
     expect(find.byType(CategoryBrowser), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('back closes the player before leaving the section', (tester) async {
+    await open(tester, const Size(360, 760));
+    await tester.tap(find.byIcon(Icons.live_tv_outlined).first);
+    await settle(tester);
+    final slot = ProviderScope.containerOf(tester.element(find.byType(ShellScreen))).read(playerSlotProvider);
+    var closed = 0;
+    slot.close = () {
+      closed++;
+      slot.close = null;
+    };
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(closed, 1);
+    expect(find.byIcon(Icons.live_tv_rounded), findsOneWidget, reason: 'still in the live section');
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byIcon(Icons.space_dashboard_rounded), findsOneWidget);
     await close(tester);
   });
 

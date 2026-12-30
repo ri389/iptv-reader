@@ -21,6 +21,13 @@ class VisibleTab extends Notifier<AppTab> {
   void show(AppTab tab) => state = tab;
 }
 
+/// The player open inside a page, if any: back closes it before anything else.
+final playerSlotProvider = Provider((ref) => PlayerSlot());
+
+class PlayerSlot {
+  VoidCallback? close;
+}
+
 /// Lets the shell's back button reach the pages opened inside a panel.
 final panelKeyProvider = Provider.family<GlobalKey<NavigatorState>, ({int accountId, AppTab tab})>(
     (ref, arg) => GlobalKey(debugLabel: 'panel-${arg.tab.name}'));

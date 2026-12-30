@@ -39,12 +39,14 @@ class InlinePlayer extends ConsumerStatefulWidget {
 
 class InlinePlayerState extends ConsumerState<InlinePlayer> {
   late final PlayerSession _session = createSession(ref, widget.request);
+  late final PlayerSlot _slot = ref.read(playerSlotProvider);
   bool _full = false;
 
   @override
   void initState() {
     super.initState();
     _session.addListener(_onSession);
+    _slot.close = _close;
     unawaited(_session.start());
   }
 
@@ -61,10 +63,15 @@ class InlinePlayerState extends ConsumerState<InlinePlayer> {
 
   @override
   void dispose() {
+    if (_slot.close == _close) _slot.close = null;
     _session
       ..removeListener(_onSession)
       ..dispose();
     super.dispose();
+  }
+
+  void _close() {
+    if (mounted) widget.onClose();
   }
 
   PlayRequest? _reported;
@@ -96,7 +103,16 @@ class InlinePlayerState extends ConsumerState<InlinePlayer> {
   };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    // On phones the page sits above the shell, which then never sees "back".
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _close();
+    },
+    child: _build(context),
+  );
+
+  Widget _build(BuildContext context) {
     ref.listen(visibleTabProvider, (_, _) => widget.onClose());
     final l = context.l10n;
     final theme = Theme.of(context);

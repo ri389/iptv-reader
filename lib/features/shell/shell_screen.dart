@@ -89,9 +89,14 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
     return ref.read(panelKeyProvider((accountId: account.id, tab: tab))).currentState;
   }
 
-  /// Closes the open page, then the search, then goes Home; from Home it
-  /// leaves the app (section 6).
+  /// Closes the player, then the open page, then the search, then goes Home;
+  /// from Home it leaves the app (section 6).
   void _back() {
+    final closePlayer = ref.read(playerSlotProvider).close;
+    if (closePlayer != null) {
+      closePlayer();
+      return;
+    }
     final searching = _query.isNotEmpty;
     final panel = _panel(searching ? AppTab.search : _tab);
     if (panel != null && panel.canPop()) {
