@@ -70,6 +70,8 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
     if (Platform.isAndroid) SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     if (Platform.isWindows && widget.fromPage) unawaited(defaultEnterNativeFullscreen());
     _applySound();
+    // There is no pause here: a video left paused would have no way out.
+    if (widget.session.error == null) unawaited(widget.session.player.play());
     _showControls();
   }
 
@@ -446,6 +448,7 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
                   controls: NoVideoControls,
                   wakelock: false, // see PlayerSession
                   pauseUponEnteringBackgroundMode: true,
+                  resumeUponEnteringForegroundMode: true,
                 ),
                 if (s.error == null && (s.opening || s.reconnectAttempt > 0 || s.player.state.buffering))
                   const Center(child: CircularProgressIndicator()),
