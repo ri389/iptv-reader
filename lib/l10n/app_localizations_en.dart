@@ -789,4 +789,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get linkCameraDenied =>
       'The camera is not available. Allow it for OPLI Player in the phone settings.';
+
+  @override
+  String get linkCodeFound => 'QR code detected';
+
+  @override
+  String get linkCodeForeign => 'This QR code is not from OPLI Player.';
 }

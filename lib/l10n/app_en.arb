@@ -252,5 +252,7 @@
   "linkErrorUnreachable": "Device not found. Check that both devices are on the same Wi-Fi and that the firewall allows OPLI Player.",
   "linkErrorInvalid": "Linking failed. Show a new code and try again.",
   "linkNoNetwork": "No local network. Connect this device to Wi-Fi or a network cable.",
-  "linkCameraDenied": "The camera is not available. Allow it for OPLI Player in the phone settings."
+  "linkCameraDenied": "The camera is not available. Allow it for OPLI Player in the phone settings.",
+  "linkCodeFound": "QR code detected",
+  "linkCodeForeign": "This QR code is not from OPLI Player."
 }

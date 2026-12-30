@@ -1420,6 +1420,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'L’appareil photo n’est pas disponible. Autorisez-le pour OPLI Player dans les réglages du téléphone.'**
   String get linkCameraDenied;
+
+  /// No description provided for @linkCodeFound.
+  ///
+  /// In fr, this message translates to:
+  /// **'QR code détecté'**
+  String get linkCodeFound;
+
+  /// No description provided for @linkCodeForeign.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce QR code ne vient pas d’OPLI Player.'**
+  String get linkCodeForeign;
 }
 
 class _AppLocalizationsDelegate

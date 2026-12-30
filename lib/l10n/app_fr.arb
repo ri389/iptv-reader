@@ -449,5 +449,7 @@
   "linkErrorUnreachable": "Appareil introuvable. Vérifiez que les deux appareils sont sur le même Wi-Fi et que le pare-feu autorise OPLI Player.",
   "linkErrorInvalid": "La liaison a échoué. Affichez un nouveau code et réessayez.",
   "linkNoNetwork": "Aucun réseau local. Connectez cet appareil au Wi-Fi ou au câble réseau.",
-  "linkCameraDenied": "L’appareil photo n’est pas disponible. Autorisez-le pour OPLI Player dans les réglages du téléphone."
+  "linkCameraDenied": "L’appareil photo n’est pas disponible. Autorisez-le pour OPLI Player dans les réglages du téléphone.",
+  "linkCodeFound": "QR code détecté",
+  "linkCodeForeign": "Ce QR code ne vient pas d’OPLI Player."
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -13,6 +14,7 @@ import '../../data/link/link_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/focus.dart';
 import '../../ui/widgets.dart';
+import 'scan_frame.dart';
 
 /// Opens the QR code on a PC or a TV, the scanner on a phone (CPT-10).
 Future<void> openLinkScreen(BuildContext context, WidgetRef ref) {
@@ -228,23 +230,50 @@ class LinkScanScreen extends ConsumerStatefulWidget {
 }
 
 class _LinkScanScreenState extends ConsumerState<LinkScanScreen> {
-  final _camera = MobileScannerController(formats: const [BarcodeFormat.qrCode]);
+  final _camera = MobileScannerController(formats: const [BarcodeFormat.qrCode], detectionTimeoutMs: 100);
   bool _handling = false;
   bool _linking = false;
   String? _error;
 
+  /// Last code seen: where it is in the camera image, and whether it is ours.
+  ({List<Offset> corners, Size camera, bool ours})? _seen;
+  Timer? _lost;
+
   @override
   void dispose() {
+    _lost?.cancel();
     unawaited(_camera.dispose());
     super.dispose();
   }
 
+  /// Frames the code, and lets go shortly after it leaves the picture.
+  void _track(Barcode barcode, Size camera, {required bool ours}) {
+    setState(() => _seen = (corners: barcode.corners, camera: camera, ours: ours));
+    _lost?.cancel();
+    _lost = Timer(const Duration(milliseconds: 700), () {
+      if (mounted) setState(() => _seen = null);
+    });
+  }
+
   Future<void> _onDetect(BarcodeCapture capture) async {
-    if (_handling || _error != null) return;
-    final code = capture.barcodes.map((b) => PairingCode.parse(b.rawValue ?? '')).nonNulls.firstOrNull;
-    if (code == null) return;
+    if (!mounted || capture.barcodes.isEmpty) return;
+    Barcode seen = capture.barcodes.first;
+    PairingCode? code;
+    for (final b in capture.barcodes) {
+      code = PairingCode.parse(b.rawValue ?? '');
+      if (code != null) {
+        seen = b;
+        break;
+      }
+    }
+    _track(seen, capture.size, ours: code != null);
+    if (code == null || _handling || _error != null) return;
     _handling = true;
     final l = context.l10n;
+    unawaited(HapticFeedback.mediumImpact());
+    // Long enough to see the frame close on the code.
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (!mounted) return;
     // Credentials are about to leave the phone: the user decides.
     final ok = await confirmDialog(context, message: l.linkConfirm(code.name), confirmLabel: l.linkConfirmAction);
     if (!mounted) return;
@@ -268,6 +297,8 @@ class _LinkScanScreenState extends ConsumerState<LinkScanScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
+    final seen = _seen;
+    final hint = seen == null ? l.linkScanHint : (seen.ours ? l.linkCodeFound : l.linkCodeForeign);
     return Scaffold(
       appBar: AppBar(title: Text(l.linkScanTitle)),
       body: Stack(fit: StackFit.expand, children: [
@@ -279,6 +310,12 @@ class _LinkScanScreenState extends ConsumerState<LinkScanScreen> {
               padding: const EdgeInsets.fromLTRB(32, 32, 32, 160),
               child: Text(l.linkCameraDenied, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
             ),
+          ),
+          overlayBuilder: (_, c) => ScanFrame(
+            corners: seen == null ? null : cornersOnView(seen.corners, seen.camera, c.biggest),
+            state: seen == null
+                ? ScanFrameState.searching
+                : (seen.ours ? ScanFrameState.found : ScanFrameState.rejected),
           ),
         ),
         Align(
@@ -300,7 +337,7 @@ class _LinkScanScreenState extends ConsumerState<LinkScanScreen> {
                     const SizedBox(height: 12),
                   ],
                   Text(
-                    _linking ? l.linkInProgress : (_error ?? l.linkScanHint),
+                    _linking ? l.linkInProgress : (_error ?? hint),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyLarge
                         ?.copyWith(color: _error == null || _linking ? null : theme.colorScheme.error),
