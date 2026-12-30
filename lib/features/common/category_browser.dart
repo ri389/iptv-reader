@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/catalog/search.dart';
 import '../../ui/focus.dart';
 import '../../ui/widgets.dart';
 import '../parental/pin_dialogs.dart';
@@ -21,7 +22,7 @@ String? defaultCategory(List<CategoryEntry> entries, String? current) {
   return entries.where((e) => !e.locked).firstOrNull?.key;
 }
 
-/// Categories on the side (TV, PC, tablets) or as chips (phones), and the
+/// Categories on the side (TV, PC, tablets) or behind a picker (phones), and the
 /// content of the selected one. Locked categories ask for the PIN (PAR-01).
 class CategoryBrowser extends ConsumerWidget {
   const CategoryBrowser({
@@ -53,7 +54,7 @@ class CategoryBrowser extends ConsumerWidget {
     if (!wide) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (title != null) ScreenHeader(title!),
-        _ChipBar(entries: entries, selected: selected, onOpen: (e) => _open(context, ref, e)),
+        _CategorySelector(entries: entries, selected: selected, onOpen: (e) => _open(context, ref, e)),
         Expanded(child: child),
       ]);
     }
@@ -112,80 +113,212 @@ class CategoryBrowser extends ConsumerWidget {
   }
 }
 
-/// Horizontal category chips; the selected one is always brought into view.
-class _ChipBar extends StatefulWidget {
-  const _ChipBar({required this.entries, required this.selected, required this.onOpen});
+/// Shows the current category and opens the full list: with hundreds of
+/// categories, a sideways row takes far too long to go through.
+class _CategorySelector extends StatelessWidget {
+  const _CategorySelector({required this.entries, required this.selected, required this.onOpen});
 
   final List<CategoryEntry> entries;
   final String? selected;
   final ValueChanged<CategoryEntry> onOpen;
 
-  @override
-  State<_ChipBar> createState() => _ChipBarState();
-}
-
-class _ChipBarState extends State<_ChipBar> {
-  final _selectedKey = GlobalKey();
-
-  @override
-  void initState() {
-    super.initState();
-    _reveal(animate: false);
-  }
-
-  @override
-  void didUpdateWidget(_ChipBar old) {
-    super.didUpdateWidget(old);
-    if (old.selected != widget.selected) _reveal(animate: true);
-  }
-
-  void _reveal({required bool animate}) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = _selectedKey.currentContext;
-      if (ctx == null || !mounted) return;
-      final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-      Scrollable.ensureVisible(
-        ctx,
-        alignment: 0.3,
-        duration: animate && !reduceMotion ? const Duration(milliseconds: 250) : Duration.zero,
-        curve: Curves.easeOut,
-      );
-    });
+  Future<void> _pick(BuildContext context) async {
+    final picked = await showModalBottomSheet<CategoryEntry>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => CategoryPickerSheet(entries: entries, selected: selected),
+    );
+    if (picked != null && context.mounted) onOpen(picked);
   }
 
   @override
   Widget build(BuildContext context) {
-    final gutter = pageGutter(context);
-    final scheme = Theme.of(context).colorScheme;
-    // A Row in a scroll view (not a lazy list) so the selected chip exists
-    // and can be scrolled to; categories number in the dozens at most.
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 8),
-      child: Row(children: [
-        for (final e in widget.entries)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Builder(builder: (context) {
-              final name = splitDisplayName(e.name);
-              final selected = e.key == widget.selected;
-              return ChoiceChip(
-                key: selected ? _selectedKey : null,
-                avatar: e.locked ? const Icon(Icons.lock, size: 16) : (e.icon == null ? null : Icon(e.icon, size: 16)),
-                label: Text.rich(TextSpan(children: [
-                  if (name.tag != null)
-                    TextSpan(
-                      text: '${name.tag}  ',
-                      style: TextStyle(fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant, fontSize: 12),
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final current = entries.where((e) => e.key == selected).firstOrNull;
+    final name = current == null ? null : splitDisplayName(current.name);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(pageGutter(context), 8, pageGutter(context), 8),
+      child: Semantics(
+        button: true,
+        label: l.chooseCategory,
+        child: Material(
+          color: theme.colorScheme.secondaryContainer,
+          borderRadius: BorderRadius.circular(14),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _pick(context),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Row(children: [
+                  Icon(current?.icon ?? Icons.category_outlined, size: 20),
+                  const SizedBox(width: 12),
+                  if (name?.tag != null) ...[TagBadge(name!.tag!, onImage: false), const SizedBox(width: 8)],
+                  Expanded(
+                    child: Text(
+                      name?.title ?? l.chooseCategory,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                     ),
-                  TextSpan(text: name.title),
-                ])),
-                selected: selected,
-                onSelected: (_) => widget.onOpen(e),
-              );
-            }),
+                  ),
+                  const SizedBox(width: 8),
+                  Text('${entries.length}', style: theme.textTheme.labelLarge),
+                  const Icon(Icons.expand_more),
+                ]),
+              ),
+            ),
           ),
-      ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Every category in a vertical list, narrowed by typing or by language.
+/// Pops with the chosen [CategoryEntry].
+class CategoryPickerSheet extends StatefulWidget {
+  const CategoryPickerSheet({super.key, required this.entries, required this.selected});
+
+  final List<CategoryEntry> entries;
+  final String? selected;
+
+  @override
+  State<CategoryPickerSheet> createState() => _CategoryPickerSheetState();
+}
+
+class _CategoryPickerSheetState extends State<CategoryPickerSheet> {
+  static const _rowHeight = 56.0;
+  static const _maxTags = 8;
+
+  final _filter = TextEditingController();
+  late final ScrollController _scroll;
+  late final List<({CategoryEntry entry, DisplayName name, String search})> _rows;
+  late final List<String> _tags;
+  String? _tag;
+
+  @override
+  void initState() {
+    super.initState();
+    _rows = [
+      for (final e in widget.entries) (entry: e, name: splitDisplayName(e.name), search: normalizeQuery(e.name)),
+    ];
+    final counts = <String, int>{};
+    for (final r in _rows) {
+      if (r.name.tag != null) counts.update(r.name.tag!, (n) => n + 1, ifAbsent: () => 1);
+    }
+    // Only the most common tags get a button; typing reaches the others.
+    _tags = (counts.keys.toList()..sort((a, b) => counts[b]!.compareTo(counts[a]!))).take(_maxTags).toList();
+    // Opens on the current category, with a little context above it.
+    final index = _rows.indexWhere((r) => r.entry.key == widget.selected);
+    _scroll = ScrollController(initialScrollOffset: index > 2 ? (index - 2) * _rowHeight : 0);
+  }
+
+  @override
+  void dispose() {
+    _filter.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _refilter(VoidCallback change) {
+    setState(change);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final query = normalizeQuery(_filter.text);
+    final rows = [
+      for (final r in _rows)
+        if ((_tag == null || r.name.tag == _tag) && r.search.contains(query)) r,
+    ];
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: FractionallySizedBox(
+        heightFactor: 0.9,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextField(
+              controller: _filter,
+              onChanged: (_) => _refilter(() {}),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: l.filterCategories,
+                suffixIcon: _filter.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: l.close,
+                        icon: const Icon(Icons.close),
+                        onPressed: () => _refilter(_filter.clear),
+                      ),
+              ),
+            ),
+          ),
+          if (_tags.length > 1)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Wrap(spacing: 8, children: [
+                ChoiceChip(label: Text(l.allTags), selected: _tag == null, onSelected: (_) => _refilter(() => _tag = null)),
+                for (final t in _tags)
+                  ChoiceChip(
+                    label: Text(t),
+                    selected: _tag == t,
+                    onSelected: (_) => _refilter(() => _tag = _tag == t ? null : t),
+                  ),
+              ]),
+            ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: rows.isEmpty
+                ? EmptyState(message: l.searchNoResult, icon: Icons.search_off)
+                : ListView.builder(
+                    controller: _scroll,
+                    itemExtent: _rowHeight,
+                    itemCount: rows.length,
+                    itemBuilder: (_, i) {
+                      final (:entry, :name, search: _) = rows[i];
+                      final isSelected = entry.key == widget.selected;
+                      return Semantics(
+                        button: true,
+                        selected: isSelected,
+                        child: InkWell(
+                          onTap: () => Navigator.pop(context, entry),
+                          child: Container(
+                            color: isSelected ? scheme.secondaryContainer : null,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Row(children: [
+                              if (entry.icon != null) ...[Icon(entry.icon, size: 20), const SizedBox(width: 10)],
+                              if (name.tag != null) ...[
+                                TagBadge(name.tag!, onImage: false),
+                                const SizedBox(width: 10),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  name.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodyLarge,
+                                ),
+                              ),
+                              if (entry.locked) Icon(Icons.lock, size: 18, semanticLabel: l.lockedCategory),
+                              if (isSelected) Icon(Icons.check, color: scheme.primary),
+                            ]),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ]),
+      ),
     );
   }
 }
