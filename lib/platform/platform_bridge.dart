@@ -18,6 +18,9 @@ class PlatformBridge {
     }
   }
 
+  /// Android: landscape, either way up as the phone is held.
+  static Future<void> sensorLandscape() => _channel.invokeMethod<void>('sensorLandscape');
+
   /// Name shown on the other linked devices.
   static Future<String> deviceName() async {
     if (Platform.isAndroid) {

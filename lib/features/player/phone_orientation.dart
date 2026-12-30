@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../platform/platform_bridge.dart';
+
 /// Which way up a phone shows the player (PLT-04). Tablets and TVs have room
 /// enough as they are held.
 abstract final class PhoneOrientation {
@@ -18,9 +20,7 @@ abstract final class PhoneOrientation {
 
   static void landscape() {
     _release?.cancel();
-    unawaited(
-      SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]),
-    );
+    unawaited(PlatformBridge.sensorLandscape());
   }
 
   static void portrait() {

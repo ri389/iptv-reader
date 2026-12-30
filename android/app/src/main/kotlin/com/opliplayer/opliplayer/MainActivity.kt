@@ -4,6 +4,7 @@ import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
@@ -21,6 +22,13 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "isTv" -> result.success(isTv())
                     "deviceName" -> result.success(deviceName())
+                    // Follows the phone when it is turned over, even with the
+                    // system's auto-rotation off. Flutter's own landscape
+                    // orientations stay on one side in that case.
+                    "sensorLandscape" -> {
+                        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        result.success(null)
+                    }
                     "openExternal" -> {
                         val url = call.argument<String>("url")
                         if (url == null) {
