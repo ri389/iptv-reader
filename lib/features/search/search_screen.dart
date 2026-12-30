@@ -1,10 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
-import '../../data/catalog/search.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
 import '../../ui/widgets.dart';
@@ -14,70 +11,6 @@ import '../player/player_screen.dart';
 import '../vod/vod_browser.dart';
 
 typedef _Results = ({List<ChannelRow> channels, List<MovieRow> movies, List<SeriesRow> series});
-
-/// Searches channels, films and series at once while typing (RCH-01, RCH-02).
-class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, required this.account});
-
-  final AccountRow account;
-
-  @override
-  State<SearchScreen> createState() => _SearchScreenState();
-}
-
-class _SearchScreenState extends State<SearchScreen> {
-  final _controller = TextEditingController();
-  Timer? _debounce;
-  String _query = '';
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _onChanged(String text) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 200), () {
-      if (mounted) setState(() => _query = normalizeQuery(text));
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return Column(
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(pageGutter(context), 16, pageGutter(context), 8),
-          child: TextField(
-            controller: _controller,
-            onChanged: _onChanged,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: l.searchHint,
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: l.close,
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _controller.clear();
-                        _onChanged('');
-                      },
-                    ),
-            ),
-          ),
-        ),
-        Expanded(
-          child: SearchResults(account: widget.account, query: _query),
-        ),
-      ],
-    );
-  }
-}
 
 final _searchProvider = FutureProvider.autoDispose.family<_Results, ({int accountId, String query, bool channelsOnly})>(
   (ref, arg) async {
@@ -99,7 +32,8 @@ final _searchProvider = FutureProvider.autoDispose.family<_Results, ({int accoun
   },
 );
 
-/// Everything matching [query], already normalised.
+/// Channels, films and series matching [query], already normalised (RCH-01,
+/// RCH-02).
 class SearchResults extends ConsumerWidget {
   const SearchResults({super.key, required this.account, required this.query, this.channelsOnly = false});
 

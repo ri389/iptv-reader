@@ -195,6 +195,32 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a phone searches from the bar at the top', (tester) async {
+    await open(tester, const Size(360, 760));
+    expect(find.descendant(of: find.byType(NavigationBar), matching: find.byIcon(Icons.search)), findsNothing);
+    await tester.tap(find.byIcon(Icons.movie_outlined).first);
+    await settle(tester);
+
+    await tester.enterText(find.byType(TextField), 'feuilleton');
+    await settle(tester);
+    expect(find.text('Aucun résultat'), findsOneWidget, reason: 'no film has that name');
+    await tester.tap(find.byType(InputChip));
+    await settle(tester);
+    expect(find.widgetWithText(PosterTile, 'Feuilleton 0'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Back leaves the search, not the section.
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(CategoryBrowser), findsOneWidget);
+    expect(find.widgetWithText(PosterTile, 'Film 0'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.settings_outlined).first);
+    await settle(tester);
+    expect(find.byType(TextField), findsNothing);
+    await close(tester);
+  });
+
   testWidgets('back closes the player before leaving the section', (tester) async {
     await open(tester, const Size(360, 760));
     await tester.tap(find.byIcon(Icons.live_tv_outlined).first);

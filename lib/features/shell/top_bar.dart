@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,62 +10,17 @@ import '../../ui/widgets.dart';
 import '../accounts/add_account_screen.dart';
 
 /// Back, current account and search, above every section on wide screens.
-class TopBar extends ConsumerStatefulWidget {
-  const TopBar({
-    super.key,
-    required this.account,
-    required this.controller,
-    required this.focusNode,
-    required this.scopeLabel,
-    required this.onRemoveScope,
-    required this.onQuery,
-    required this.onClear,
-    required this.onBack,
-  });
+class TopBar extends ConsumerWidget {
+  const TopBar({super.key, required this.account, required this.search, required this.onBack});
 
   final AccountRow? account;
-  final TextEditingController controller;
-  final FocusNode focusNode;
-
-  /// Section the search is limited to; null when it covers everything.
-  final String? scopeLabel;
-  final VoidCallback onRemoveScope;
-  final ValueChanged<String> onQuery;
-  final VoidCallback onClear;
+  final Widget search;
   final VoidCallback onBack;
 
   @override
-  ConsumerState<TopBar> createState() => _TopBarState();
-}
-
-class _TopBarState extends ConsumerState<TopBar> {
-  Timer? _debounce;
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
-  }
-
-  void _onChanged(String text) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 250), () {
-      if (mounted) widget.onQuery(text);
-    });
-  }
-
-  void _clear() {
-    _debounce?.cancel();
-    widget.onClear();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final account = widget.account;
-    final tv = ref.watch(isTvProvider);
+    final account = this.account;
     final compact = MediaQuery.sizeOf(context).width < 1100;
     final sync = account == null ? null : ref.watch(syncProgressProvider(account.id)).value;
     final syncing = sync != null && !sync.done;
@@ -77,7 +31,7 @@ class _TopBarState extends ConsumerState<TopBar> {
         IconButton(
           tooltip: l.back,
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: widget.onBack,
+          onPressed: onBack,
         ),
         const SizedBox(width: 8),
         SizedBox(width: compact ? 200 : 280, child: _AccountMenu(account: account)),
@@ -87,58 +41,7 @@ class _TopBarState extends ConsumerState<TopBar> {
             alignment: Alignment.centerLeft,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
-              child: CallbackShortcuts(
-                bindings: {const SingleActivator(LogicalKeyboardKey.escape): _clear},
-                child: ListenableBuilder(
-                  listenable: widget.controller,
-                  builder: (context, _) => TextField(
-                    controller: widget.controller,
-                    focusNode: widget.focusNode,
-                    onChanged: _onChanged,
-                    onSubmitted: widget.onQuery,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                      hintText: l.searchHint,
-                      prefixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12),
-                          child: Icon(Icons.search, size: 22),
-                        ),
-                        if (widget.scopeLabel != null)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 10),
-                            child: InputChip(
-                              label: Text(widget.scopeLabel!),
-                              visualDensity: VisualDensity.compact,
-                              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              onDeleted: widget.onRemoveScope,
-                              deleteIcon: const Icon(Icons.close, size: 16),
-                              deleteButtonTooltipMessage: l.everywhere,
-                            ),
-                          ),
-                      ]),
-                      suffixIcon: widget.controller.text.isNotEmpty
-                          ? IconButton(tooltip: l.close, icon: const Icon(Icons.close, size: 20), onPressed: _clear)
-                          : tv
-                              ? null
-                              : Padding(
-                                  padding: const EdgeInsets.all(8),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(7),
-                                      border: Border.all(color: scheme.outlineVariant),
-                                    ),
-                                    child: Text('Ctrl+K', style: theme.textTheme.labelMedium),
-                                  ),
-                                ),
-                      suffixIconConstraints: const BoxConstraints(minHeight: 40),
-                    ),
-                  ),
-                ),
-              ),
+              child: search,
             ),
           ),
         ),

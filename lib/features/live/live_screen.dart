@@ -96,7 +96,6 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
         if (entries.isEmpty) return EmptyState(message: l.catalogLoading, icon: Icons.live_tv);
         final selected = defaultCategory(entries, _category);
         return CategoryBrowser(
-          title: l.navLive,
           sideTitle: l.liveCategories,
           panelKey: ref.watch(panelKeyProvider((accountId: widget.account.id, tab: AppTab.live))),
           entries: entries,

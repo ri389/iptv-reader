@@ -671,15 +671,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readLegal => 'Read the legal notice';
 
   @override
-  String get searchMovies => 'Search films';
-
-  @override
-  String get searchSeries => 'Search series';
-
-  @override
-  String get searchAllCategories => 'Searching every category';
-
-  @override
   String searchResultCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

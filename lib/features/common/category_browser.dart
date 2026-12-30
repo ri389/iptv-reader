@@ -35,7 +35,6 @@ class CategoryBrowser extends ConsumerWidget {
     required this.selected,
     required this.onSelect,
     required this.child,
-    this.title,
     this.sideTitle,
     this.panelKey,
   });
@@ -44,9 +43,6 @@ class CategoryBrowser extends ConsumerWidget {
   final String? selected;
   final ValueChanged<String> onSelect;
   final Widget child;
-
-  /// Above the picker on phones.
-  final String? title;
 
   /// Above the side list on wide screens.
   final String? sideTitle;
@@ -64,7 +60,6 @@ class CategoryBrowser extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!isWide(context)) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (title != null) ScreenHeader(title!),
         _CategorySelector(entries: entries, selected: selected, onOpen: (e) => _open(context, ref, e)),
         Expanded(child: child),
       ]);

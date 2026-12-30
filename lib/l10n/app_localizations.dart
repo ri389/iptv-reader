@@ -1229,24 +1229,6 @@ abstract class AppLocalizations {
   /// **'Lire les mentions légales'**
   String get readLegal;
 
-  /// No description provided for @searchMovies.
-  ///
-  /// In fr, this message translates to:
-  /// **'Rechercher un film'**
-  String get searchMovies;
-
-  /// No description provided for @searchSeries.
-  ///
-  /// In fr, this message translates to:
-  /// **'Rechercher une série'**
-  String get searchSeries;
-
-  /// No description provided for @searchAllCategories.
-  ///
-  /// In fr, this message translates to:
-  /// **'Recherche dans toutes les catégories'**
-  String get searchAllCategories;
-
   /// No description provided for @searchResultCount.
   ///
   /// In fr, this message translates to:

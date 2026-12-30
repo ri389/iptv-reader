@@ -1,10 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
-import '../../data/catalog/search.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
 import '../../ui/layout.dart';
@@ -90,80 +87,9 @@ class VodBrowser extends ConsumerStatefulWidget {
 
 class _VodBrowserState extends ConsumerState<VodBrowser> {
   String? _category;
-  bool _searching = false;
-  String _query = '';
-  final _search = TextEditingController();
-  Timer? _debounce;
 
   @override
-  void dispose() {
-    _debounce?.cancel();
-    _search.dispose();
-    super.dispose();
-  }
-
-  void _onQuery(String text) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 250), () {
-      if (mounted) setState(() => _query = normalizeQuery(text));
-    });
-  }
-
-  void _closeSearch() {
-    _debounce?.cancel();
-    _search.clear();
-    setState(() {
-      _searching = false;
-      _query = '';
-    });
-  }
-
-  Widget _header(BuildContext context) {
-    final l = context.l10n;
-    final movies = widget.kind == ContentKind.movie;
-    if (!_searching) {
-      return ScreenHeader(
-        movies ? l.navMovies : l.navSeries,
-        trailing: IconButton(
-          tooltip: movies ? l.searchMovies : l.searchSeries,
-          icon: const Icon(Icons.search),
-          onPressed: () => setState(() => _searching = true),
-        ),
-      );
-    }
-    final gutter = pageGutter(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 4),
-      child: TextField(
-        controller: _search,
-        autofocus: true,
-        onChanged: _onQuery,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.search),
-          hintText: movies ? l.searchMovies : l.searchSeries,
-          helperText: l.searchAllCategories,
-          suffixIcon: IconButton(tooltip: l.close, icon: const Icon(Icons.close), onPressed: _closeSearch),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      // On wide screens the search bar is above, always at hand.
-      if (!isWide(context)) _header(context),
-      Expanded(
-        child: _searching && !isWide(context)
-            ? VodSearchResults(account: widget.account, kind: widget.kind, query: _query)
-            : _browser(context),
-      ),
-    ],
-  );
-
-  Widget _browser(BuildContext context) {
+  Widget build(BuildContext context) {
     final l = context.l10n;
     final scope = (accountId: widget.account.id, kind: widget.kind);
     final cats = ref.watch(visibleCategoriesProvider(scope));
