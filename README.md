@@ -1,4 +1,4 @@
-# OPLI Player
+# IPTV Reader
 
 Lecteur IPTV (comptes Xtream Codes et listes M3U) écrit en Flutter.
 

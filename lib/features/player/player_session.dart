@@ -60,7 +60,7 @@ class PlayerSession extends ChangeNotifier {
     this.onActive,
   }) : player = Player(
          configuration: const PlayerConfiguration(
-           title: 'OPLI Player',
+           title: 'IPTV Reader',
            bufferSize: 64 * 1024 * 1024,
            logLevel: MPVLogLevel.warn,
          ),

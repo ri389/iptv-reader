@@ -10,7 +10,7 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get appTitle => 'OPLI Player';
+  String get appTitle => 'IPTV Reader';
 
   @override
   String get welcomeTitle => 'Bienvenue';
@@ -79,7 +79,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get legalNotice =>
-      'OPLI Player est un lecteur : il ne fournit, ne vend et n’héberge aucun contenu.';
+      'IPTV Reader est un lecteur : il ne fournit, ne vend et n’héberge aucun contenu.';
 
   @override
   String get errorInvalidCredentials =>
@@ -529,7 +529,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get legalText =>
-      'OPLI Player est un lecteur multimédia. Il ne fournit, ne vend et n’héberge aucun contenu, abonnement ou liste de chaînes. Vous êtes responsable des sources que vous y ajoutez et de leur légalité.';
+      'IPTV Reader est un lecteur multimédia. Il ne fournit, ne vend et n’héberge aucun contenu, abonnement ou liste de chaînes. Vous êtes responsable des sources que vous y ajoutez et de leur légalité.';
 
   @override
   String get licenses => 'Licences';
@@ -733,7 +733,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get linkStep1 =>
-      'Ouvrez OPLI Player sur votre téléphone, connecté au même Wi-Fi.';
+      'Ouvrez IPTV Reader sur votre téléphone, connecté au même Wi-Fi.';
 
   @override
   String get linkStep2 =>
@@ -771,7 +771,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get linkScanHint =>
-      'Visez le QR code affiché par OPLI Player sur le PC ou la télé.';
+      'Visez le QR code affiché par IPTV Reader sur le PC ou la télé.';
 
   @override
   String linkConfirm(String name) {
@@ -786,7 +786,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get linkErrorUnreachable =>
-      'Appareil introuvable. Vérifiez que les deux appareils sont sur le même Wi-Fi et que le pare-feu autorise OPLI Player.';
+      'Appareil introuvable. Vérifiez que les deux appareils sont sur le même Wi-Fi et que le pare-feu autorise IPTV Reader.';
 
   @override
   String get linkErrorInvalid =>
@@ -798,13 +798,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get linkCameraDenied =>
-      'L’appareil photo n’est pas disponible. Autorisez-le pour OPLI Player dans les réglages du téléphone.';
+      'L’appareil photo n’est pas disponible. Autorisez-le pour IPTV Reader dans les réglages du téléphone.';
 
   @override
   String get linkCodeFound => 'QR code détecté';
 
   @override
-  String get linkCodeForeign => 'Ce QR code ne vient pas d’OPLI Player.';
+  String get linkCodeForeign => 'Ce QR code ne vient pas d’IPTV Reader.';
 
   @override
   String get nowPlaying => 'En cours de lecture';

@@ -303,7 +303,7 @@ class _Rail extends ConsumerWidget {
       width: labels ? 96 : 76,
       child: Column(children: [
         const SizedBox(height: 14),
-        Icon(Icons.play_circle_fill_rounded, size: 34, color: scheme.primary, semanticLabel: 'OPLI Player'),
+        Icon(Icons.play_circle_fill_rounded, size: 34, color: scheme.primary, semanticLabel: 'IPTV Reader'),
         Expanded(
           child: Center(
             child: SingleChildScrollView(

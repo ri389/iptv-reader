@@ -98,7 +98,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In fr, this message translates to:
-  /// **'OPLI Player'**
+  /// **'IPTV Reader'**
   String get appTitle;
 
   /// No description provided for @welcomeTitle.
@@ -224,7 +224,7 @@ abstract class AppLocalizations {
   /// No description provided for @legalNotice.
   ///
   /// In fr, this message translates to:
-  /// **'OPLI Player est un lecteur : il ne fournit, ne vend et n’héberge aucun contenu.'**
+  /// **'IPTV Reader est un lecteur : il ne fournit, ne vend et n’héberge aucun contenu.'**
   String get legalNotice;
 
   /// No description provided for @errorInvalidCredentials.
@@ -992,7 +992,7 @@ abstract class AppLocalizations {
   /// No description provided for @legalText.
   ///
   /// In fr, this message translates to:
-  /// **'OPLI Player est un lecteur multimédia. Il ne fournit, ne vend et n’héberge aucun contenu, abonnement ou liste de chaînes. Vous êtes responsable des sources que vous y ajoutez et de leur légalité.'**
+  /// **'IPTV Reader est un lecteur multimédia. Il ne fournit, ne vend et n’héberge aucun contenu, abonnement ou liste de chaînes. Vous êtes responsable des sources que vous y ajoutez et de leur légalité.'**
   String get legalText;
 
   /// No description provided for @licenses.
@@ -1316,7 +1316,7 @@ abstract class AppLocalizations {
   /// No description provided for @linkStep1.
   ///
   /// In fr, this message translates to:
-  /// **'Ouvrez OPLI Player sur votre téléphone, connecté au même Wi-Fi.'**
+  /// **'Ouvrez IPTV Reader sur votre téléphone, connecté au même Wi-Fi.'**
   String get linkStep1;
 
   /// No description provided for @linkStep2.
@@ -1376,7 +1376,7 @@ abstract class AppLocalizations {
   /// No description provided for @linkScanHint.
   ///
   /// In fr, this message translates to:
-  /// **'Visez le QR code affiché par OPLI Player sur le PC ou la télé.'**
+  /// **'Visez le QR code affiché par IPTV Reader sur le PC ou la télé.'**
   String get linkScanHint;
 
   /// No description provided for @linkConfirm.
@@ -1400,7 +1400,7 @@ abstract class AppLocalizations {
   /// No description provided for @linkErrorUnreachable.
   ///
   /// In fr, this message translates to:
-  /// **'Appareil introuvable. Vérifiez que les deux appareils sont sur le même Wi-Fi et que le pare-feu autorise OPLI Player.'**
+  /// **'Appareil introuvable. Vérifiez que les deux appareils sont sur le même Wi-Fi et que le pare-feu autorise IPTV Reader.'**
   String get linkErrorUnreachable;
 
   /// No description provided for @linkErrorInvalid.
@@ -1418,7 +1418,7 @@ abstract class AppLocalizations {
   /// No description provided for @linkCameraDenied.
   ///
   /// In fr, this message translates to:
-  /// **'L’appareil photo n’est pas disponible. Autorisez-le pour OPLI Player dans les réglages du téléphone.'**
+  /// **'L’appareil photo n’est pas disponible. Autorisez-le pour IPTV Reader dans les réglages du téléphone.'**
   String get linkCameraDenied;
 
   /// No description provided for @linkCodeFound.
@@ -1430,7 +1430,7 @@ abstract class AppLocalizations {
   /// No description provided for @linkCodeForeign.
   ///
   /// In fr, this message translates to:
-  /// **'Ce QR code ne vient pas d’OPLI Player.'**
+  /// **'Ce QR code ne vient pas d’IPTV Reader.'**
   String get linkCodeForeign;
 
   /// No description provided for @nowPlaying.

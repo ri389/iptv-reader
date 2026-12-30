@@ -118,7 +118,7 @@ class LinkHost {
       if (!isLanAddress(request.connectionInfo!.remoteAddress)) {
         response.statusCode = HttpStatus.forbidden;
       } else if (request.method == 'GET' && request.uri.path == '/') {
-        // Scanned with the phone's own camera app instead of OPLI Player.
+        // Scanned with the phone's own camera app instead of IPTV Reader.
         response.headers.contentType = ContentType.html;
         response.write(_landingPage);
       } else if (request.method == 'POST' && request.uri.path == '/pair') {
@@ -195,9 +195,9 @@ class LinkHost {
 
 const _landingPage = '''
 <!doctype html><html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>OPLI Player</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>IPTV Reader</title>
 <style>body{background:#0f1218;color:#e3e5ec;font:18px/1.5 system-ui;max-width:28em;margin:15vh auto;padding:0 1.5em}</style>
-</head><body><h1>OPLI Player</h1>
-<p>Ouvrez OPLI Player sur ce téléphone, puis Réglages &gt; Appareils liés &gt; Scanner un QR code.</p>
-<p lang="en">Open OPLI Player on this phone, then Settings &gt; Linked devices &gt; Scan a QR code.</p>
+</head><body><h1>IPTV Reader</h1>
+<p>Ouvrez IPTV Reader sur ce téléphone, puis Réglages &gt; Appareils liés &gt; Scanner un QR code.</p>
+<p lang="en">Open IPTV Reader on this phone, then Settings &gt; Linked devices &gt; Scan a QR code.</p>
 </body></html>''';
