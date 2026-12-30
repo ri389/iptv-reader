@@ -502,7 +502,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
                     child: IgnorePointer(ignoring: !_controls || s.error != null, child: bar),
                   ),
                   if (_aspectNotice && s.error == null)
-                    IgnorePointer(child: _Pill(text: aspectLabel(l, s.aspect), alignment: Alignment.center)),
+                    IgnorePointer(child: _Pill(text: aspectLabel(l, s.aspect))),
                   if (s.error != null) _ErrorPanel(session: s, onClose: widget.onClose),
                   if (s.nextEpisodeCountdown != null) _NextEpisodePanel(session: s),
                   if (s.lighter != null && s.error == null) _LighterPanel(session: s, channel: s.lighter!),
