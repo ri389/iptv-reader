@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../data/accounts/xtream_link.dart';
 import '../../data/errors.dart';
+import '../../ui/app_logo.dart';
 import '../../ui/focus.dart';
 import '../../ui/widgets.dart';
 import '../link/link_screens.dart';
@@ -136,7 +137,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (widget.firstRun) ...[
-                          Icon(Icons.play_circle_fill_rounded, size: 72, color: theme.colorScheme.primary),
+                          const AppLogo(size: 72),
                           const SizedBox(height: 12),
                           Text(l.welcomeTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
                           const SizedBox(height: 8),

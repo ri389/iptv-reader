@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../data/catalog/search.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
+import '../../ui/app_logo.dart';
 import '../../ui/focus.dart';
 import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
@@ -303,7 +304,7 @@ class _Rail extends ConsumerWidget {
       width: labels ? 96 : 76,
       child: Column(children: [
         const SizedBox(height: 14),
-        Icon(Icons.play_circle_fill_rounded, size: 34, color: scheme.primary, semanticLabel: 'IPTV Reader'),
+        const AppLogo(),
         Expanded(
           child: Center(
             child: SingleChildScrollView(
