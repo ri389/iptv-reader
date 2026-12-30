@@ -122,149 +122,152 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
       appBar: widget.firstRun ? null : AppBar(title: Text(l.addAccountTitle)),
       body: SafeArea(
         child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Form(
-                key: _form,
-                child: FocusTraversalGroup(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (widget.firstRun) ...[
-                        Icon(Icons.play_circle_fill_rounded, size: 72, color: theme.colorScheme.primary),
-                        const SizedBox(height: 12),
-                        Text(l.welcomeTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
-                        const SizedBox(height: 8),
-                        Text(l.welcomeSubtitle, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
-                        const SizedBox(height: 24),
-                      ],
-                      SegmentedButton<_Mode>(
-                        segments: [
-                          ButtonSegment(value: _Mode.xtream, label: Text(l.tabXtream), icon: const Icon(Icons.dns_outlined)),
-                          ButtonSegment(value: _Mode.m3u, label: Text(l.tabM3u), icon: const Icon(Icons.link)),
-                        ],
-                        selected: {_mode},
-                        onSelectionChanged: _busy ? null : (s) => setState(() => _mode = s.first),
-                      ),
-                      const SizedBox(height: 20),
-                      TextFormField(
-                        controller: _name,
-                        enabled: !_busy,
-                        decoration: InputDecoration(labelText: l.fieldAccountName),
-                        textInputAction: TextInputAction.next,
-                      ),
-                      const SizedBox(height: 16),
-                      if (_mode == _Mode.xtream) ...[
-                        TextFormField(
-                          controller: _server,
-                          enabled: !_busy,
-                          autofocus: !widget.firstRun,
-                          keyboardType: TextInputType.url,
-                          autocorrect: false,
-                          decoration: InputDecoration(labelText: l.fieldServer, hintText: l.fieldServerHint),
-                          validator: required,
-                          textInputAction: TextInputAction.next,
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _user,
-                          enabled: !_busy,
-                          autocorrect: false,
-                          decoration: InputDecoration(labelText: l.fieldUsername),
-                          validator: required,
-                          textInputAction: TextInputAction.next,
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _pass,
-                          enabled: !_busy,
-                          obscureText: _obscure,
-                          autocorrect: false,
-                          decoration: InputDecoration(
-                            labelText: l.fieldPassword,
-                            suffixIcon: IconButton(
-                              tooltip: l.fieldPassword,
-                              icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
-                              onPressed: () => setState(() => _obscure = !_obscure),
-                            ),
-                          ),
-                          validator: required,
-                          onFieldSubmitted: (_) => _submit(),
-                        ),
-                      ] else ...[
-                        TextFormField(
-                          controller: _url,
-                          enabled: !_busy,
-                          keyboardType: TextInputType.url,
-                          autocorrect: false,
-                          maxLines: 3,
-                          minLines: 1,
-                          decoration: InputDecoration(labelText: l.fieldM3uUrl),
-                          validator: required,
-                        ),
-                        if (xtreamHint != null) ...[
+          // The scroll view spans the window so its scrollbar sits on the edge.
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 512),
+                child: Form(
+                  key: _form,
+                  child: FocusTraversalGroup(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (widget.firstRun) ...[
+                          Icon(Icons.play_circle_fill_rounded, size: 72, color: theme.colorScheme.primary),
                           const SizedBox(height: 12),
-                          Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(l.xtreamDetected),
-                                  const SizedBox(height: 8),
-                                  Wrap(spacing: 8, runSpacing: 8, children: [
-                                    TvButton(label: l.useXtream, primary: true, onPressed: () => _switchToXtream(xtreamHint)),
-                                    TvButton(
-                                        label: l.keepM3u, onPressed: () => setState(() => _dismissedXtreamHint = true)),
-                                  ]),
-                                ],
-                              ),
-                            ),
-                          ),
+                          Text(l.welcomeTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
+                          const SizedBox(height: 8),
+                          Text(l.welcomeSubtitle, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+                          const SizedBox(height: 24),
                         ],
-                      ],
-                      const SizedBox(height: 16),
-                      ExpansionTile(
-                        title: Text(l.fieldUserAgent),
-                        tilePadding: EdgeInsets.zero,
-                        children: [
+                        SegmentedButton<_Mode>(
+                          segments: [
+                            ButtonSegment(value: _Mode.xtream, label: Text(l.tabXtream), icon: const Icon(Icons.dns_outlined)),
+                            ButtonSegment(value: _Mode.m3u, label: Text(l.tabM3u), icon: const Icon(Icons.link)),
+                          ],
+                          selected: {_mode},
+                          onSelectionChanged: _busy ? null : (s) => setState(() => _mode = s.first),
+                        ),
+                        const SizedBox(height: 20),
+                        TextFormField(
+                          controller: _name,
+                          enabled: !_busy,
+                          decoration: InputDecoration(labelText: l.fieldAccountName),
+                          textInputAction: TextInputAction.next,
+                        ),
+                        const SizedBox(height: 16),
+                        if (_mode == _Mode.xtream) ...[
                           TextFormField(
-                            controller: _agent,
+                            controller: _server,
+                            enabled: !_busy,
+                            autofocus: !widget.firstRun,
+                            keyboardType: TextInputType.url,
+                            autocorrect: false,
+                            decoration: InputDecoration(labelText: l.fieldServer, hintText: l.fieldServerHint),
+                            validator: required,
+                            textInputAction: TextInputAction.next,
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _user,
                             enabled: !_busy,
                             autocorrect: false,
-                            decoration: InputDecoration(labelText: l.fieldUserAgent),
+                            decoration: InputDecoration(labelText: l.fieldUsername),
+                            validator: required,
+                            textInputAction: TextInputAction.next,
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _pass,
+                            enabled: !_busy,
+                            obscureText: _obscure,
+                            autocorrect: false,
+                            decoration: InputDecoration(
+                              labelText: l.fieldPassword,
+                              suffixIcon: IconButton(
+                                tooltip: l.fieldPassword,
+                                icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                                onPressed: () => setState(() => _obscure = !_obscure),
+                              ),
+                            ),
+                            validator: required,
+                            onFieldSubmitted: (_) => _submit(),
+                          ),
+                        ] else ...[
+                          TextFormField(
+                            controller: _url,
+                            enabled: !_busy,
+                            keyboardType: TextInputType.url,
+                            autocorrect: false,
+                            maxLines: 3,
+                            minLines: 1,
+                            decoration: InputDecoration(labelText: l.fieldM3uUrl),
+                            validator: required,
+                          ),
+                          if (xtreamHint != null) ...[
+                            const SizedBox(height: 12),
+                            Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(l.xtreamDetected),
+                                    const SizedBox(height: 8),
+                                    Wrap(spacing: 8, runSpacing: 8, children: [
+                                      TvButton(label: l.useXtream, primary: true, onPressed: () => _switchToXtream(xtreamHint)),
+                                      TvButton(
+                                          label: l.keepM3u, onPressed: () => setState(() => _dismissedXtreamHint = true)),
+                                    ]),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                        const SizedBox(height: 16),
+                        ExpansionTile(
+                          title: Text(l.fieldUserAgent),
+                          tilePadding: EdgeInsets.zero,
+                          children: [
+                            TextFormField(
+                              controller: _agent,
+                              enabled: !_busy,
+                              autocorrect: false,
+                              decoration: InputDecoration(labelText: l.fieldUserAgent),
+                            ),
+                          ],
+                        ),
+                        if (_isHttp) ...[
+                          const SizedBox(height: 8),
+                          Row(children: [
+                            Icon(Icons.lock_open, color: theme.colorScheme.tertiary, size: 20),
+                            const SizedBox(width: 8),
+                            Expanded(child: Text(l.httpWarning, style: theme.textTheme.bodySmall)),
+                          ]),
+                        ],
+                        if (_error != null) ...[
+                          const SizedBox(height: 16),
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
                           ),
                         ],
-                      ),
-                      if (_isHttp) ...[
-                        const SizedBox(height: 8),
-                        Row(children: [
-                          Icon(Icons.lock_open, color: theme.colorScheme.tertiary, size: 20),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(l.httpWarning, style: theme.textTheme.bodySmall)),
-                        ]),
+                        const SizedBox(height: 24),
+                        if (_busy)
+                          Column(children: [
+                            LinearProgressIndicator(value: _progress),
+                            const SizedBox(height: 8),
+                            Text(_progress == null ? l.checking : l.importing((_progress! * 100).round())),
+                          ])
+                        else
+                          TvButton(label: l.connect, primary: true, icon: Icons.login, onPressed: _submit),
+                        const SizedBox(height: 24),
+                        Text(l.legalNotice, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
                       ],
-                      if (_error != null) ...[
-                        const SizedBox(height: 16),
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
-                        ),
-                      ],
-                      const SizedBox(height: 24),
-                      if (_busy)
-                        Column(children: [
-                          LinearProgressIndicator(value: _progress),
-                          const SizedBox(height: 8),
-                          Text(_progress == null ? l.checking : l.importing((_progress! * 100).round())),
-                        ])
-                      else
-                        TvButton(label: l.connect, primary: true, icon: Icons.login, onPressed: _submit),
-                      const SizedBox(height: 24),
-                      Text(l.legalNotice, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
-                    ],
+                    ),
                   ),
                 ),
               ),

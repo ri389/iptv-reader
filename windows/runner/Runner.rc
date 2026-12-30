@@ -90,7 +90,7 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.opliplayer" "\0"
-            VALUE "FileDescription", "opliplayer" "\0"
+            VALUE "FileDescription", "OPLI Player" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "opliplayer" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.opliplayer. All rights reserved." "\0"
