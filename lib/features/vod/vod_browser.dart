@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../data/catalog/search.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
+import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
 import '../common/category_browser.dart';
 import 'movie_detail_screen.dart';
@@ -29,11 +30,13 @@ class VodItem {
 }
 
 void openVodItem(BuildContext context, AccountRow account, VodItem item) {
-  Navigator.of(context).push(MaterialPageRoute<void>(
-    builder: (_) => item.movie != null
-        ? MovieDetailScreen(account: account, movie: item.movie!)
-        : SeriesDetailScreen(account: account, series: item.series!),
-  ));
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => item.movie != null
+          ? MovieDetailScreen(account: account, movie: item.movie!)
+          : SeriesDetailScreen(account: account, series: item.series!),
+    ),
+  );
 }
 
 Future<void> toggleVodFavorite(BuildContext context, WidgetRef ref, AccountRow account, VodItem item) async {
@@ -42,37 +45,38 @@ Future<void> toggleVodFavorite(BuildContext context, WidgetRef ref, AccountRow a
   if (context.mounted) showMessage(context, added ? l.favoriteAdded : l.favoriteRemoved);
 }
 
-final _favoriteVodProvider = FutureProvider.autoDispose.family<List<VodItem>, ({int accountId, ContentKind kind})>(
-  (ref, arg) async {
-    final excluded = ref.watch(excludedCategoriesProvider(arg));
-    final favs = await ref.watch(favoritesProvider(arg.accountId).future);
-    if (excluded == null) return const [];
-    final db = ref.watch(databaseProvider);
-    final out = <VodItem>[];
-    for (final f in favs.where((f) => f.kind == arg.kind.index)) {
-      if (arg.kind == ContentKind.movie) {
-        final m = await db.movieByKey(arg.accountId, f.stableKey);
-        if (m != null && !excluded.contains(m.categoryId)) out.add(VodItem.movie(m));
-      } else {
-        final s = await db.seriesByKey(arg.accountId, f.stableKey);
-        if (s != null && !excluded.contains(s.categoryId)) out.add(VodItem.series(s));
-      }
+final _favoriteVodProvider = FutureProvider.autoDispose.family<List<VodItem>, ({int accountId, ContentKind kind})>((
+  ref,
+  arg,
+) async {
+  final excluded = ref.watch(excludedCategoriesProvider(arg));
+  final favs = await ref.watch(favoritesProvider(arg.accountId).future);
+  if (excluded == null) return const [];
+  final db = ref.watch(databaseProvider);
+  final out = <VodItem>[];
+  for (final f in favs.where((f) => f.kind == arg.kind.index)) {
+    if (arg.kind == ContentKind.movie) {
+      final m = await db.movieByKey(arg.accountId, f.stableKey);
+      if (m != null && !excluded.contains(m.categoryId)) out.add(VodItem.movie(m));
+    } else {
+      final s = await db.seriesByKey(arg.accountId, f.stableKey);
+      if (s != null && !excluded.contains(s.categoryId)) out.add(VodItem.series(s));
     }
-    return out;
-  },
-);
+  }
+  return out;
+});
 
 /// Films or series matching a query, across every visible category.
 final vodSearchProvider = FutureProvider.autoDispose
     .family<List<VodItem>, ({int accountId, ContentKind kind, String query})>((ref, arg) async {
-  // PAR-03: hidden and locked categories stay out of the results.
-  final excluded = ref.watch(excludedCategoriesProvider((accountId: arg.accountId, kind: arg.kind)));
-  if (excluded == null || arg.query.length < 2) return const [];
-  final db = ref.watch(databaseProvider);
-  return arg.kind == ContentKind.movie
-      ? (await db.searchMovies(arg.accountId, arg.query, excluded, limit: 300)).map(VodItem.movie).toList()
-      : (await db.searchSeries(arg.accountId, arg.query, excluded, limit: 300)).map(VodItem.series).toList();
-});
+      // PAR-03: hidden and locked categories stay out of the results.
+      final excluded = ref.watch(excludedCategoriesProvider((accountId: arg.accountId, kind: arg.kind)));
+      if (excluded == null || arg.query.length < 2) return const [];
+      final db = ref.watch(databaseProvider);
+      return arg.kind == ContentKind.movie
+          ? (await db.searchMovies(arg.accountId, arg.query, excluded, limit: 300)).map(VodItem.movie).toList()
+          : (await db.searchSeries(arg.accountId, arg.query, excluded, limit: 300)).map(VodItem.series).toList();
+    });
 
 class VodBrowser extends ConsumerStatefulWidget {
   const VodBrowser({super.key, required this.account, required this.kind});
@@ -145,47 +149,41 @@ class _VodBrowserState extends ConsumerState<VodBrowser> {
     );
   }
 
-  Widget _results(BuildContext context) {
-    final l = context.l10n;
-    if (_query.length < 2) return EmptyState(message: l.searchMinChars, icon: Icons.search);
-    final found = ref.watch(vodSearchProvider((accountId: widget.account.id, kind: widget.kind, query: _query)));
-    return found.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => EmptyState(message: failureMessage(l, e)),
-      data: (items) => items.isEmpty
-          ? EmptyState(message: l.searchNoResult, icon: Icons.search_off)
-          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(pageGutter(context), 4, pageGutter(context), 0),
-                child: Text(l.searchResultCount(items.length), style: Theme.of(context).textTheme.labelLarge),
-              ),
-              Expanded(child: _StaticGrid(account: widget.account, items: items, favoriteBadge: false)),
-            ]),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _header(context),
-          Expanded(child: _searching ? _results(context) : _browser(context)),
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      // On wide screens the search bar is above, always at hand.
+      if (!isWide(context)) _header(context),
+      Expanded(
+        child: _searching && !isWide(context)
+            ? VodSearchResults(account: widget.account, kind: widget.kind, query: _query)
+            : _browser(context),
+      ),
+    ],
+  );
 
   Widget _browser(BuildContext context) {
     final l = context.l10n;
     final scope = (accountId: widget.account.id, kind: widget.kind);
     final cats = ref.watch(visibleCategoriesProvider(scope));
     final favs = ref.watch(_favoriteVodProvider(scope)).value ?? const [];
+    final counts = ref.watch(categoryCountsProvider(scope)).value ?? const {};
+    final movies = widget.kind == ContentKind.movie;
 
     return cats.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => EmptyState(message: failureMessage(l, e)),
       data: (categories) {
         final entries = [
-          if (favs.isNotEmpty) CategoryEntry(_favoritesKey, l.favorites, icon: Icons.star),
-          for (final c in categories) CategoryEntry(c.category.externalId, c.category.name, locked: c.locked),
+          if (favs.isNotEmpty) CategoryEntry(_favoritesKey, l.favorites, icon: Icons.favorite, count: favs.length),
+          for (final c in categories)
+            CategoryEntry(
+              c.category.externalId,
+              c.category.name,
+              locked: c.locked,
+              count: counts[c.category.externalId],
+            ),
         ];
         if (entries.isEmpty) return EmptyState(message: l.catalogLoading, icon: Icons.movie_outlined);
         final selected = defaultCategory(entries, _category);
@@ -206,10 +204,49 @@ class _VodBrowserState extends ConsumerState<VodBrowser> {
           entries: entries,
           selected: selected,
           onSelect: (k) => setState(() => _category = k),
-          sideWidth: 260,
+          sideTitle: movies ? l.movieCategories : l.seriesCategories,
+          panelKey: ref.watch(
+            panelKeyProvider((accountId: widget.account.id, tab: movies ? AppTab.movies : AppTab.series)),
+          ),
           child: grid,
         );
       },
+    );
+  }
+}
+
+/// Films or series found in every visible category.
+class VodSearchResults extends ConsumerWidget {
+  const VodSearchResults({super.key, required this.account, required this.kind, required this.query});
+
+  final AccountRow account;
+  final ContentKind kind;
+
+  /// Already normalised.
+  final String query;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    if (query.length < 2) return EmptyState(message: l.searchMinChars, icon: Icons.search);
+    final found = ref.watch(vodSearchProvider((accountId: account.id, kind: kind, query: query)));
+    return found.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => EmptyState(message: failureMessage(l, e)),
+      data: (items) => items.isEmpty
+          ? EmptyState(message: l.searchNoResult, icon: Icons.search_off)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(pageGutter(context), 4, pageGutter(context), 0),
+                  child: Text(l.searchResultCount(items.length), style: Theme.of(context).textTheme.labelLarge),
+                ),
+                Expanded(
+                  child: _StaticGrid(account: account, items: items, favoriteBadge: false),
+                ),
+              ],
+            ),
     );
   }
 }
@@ -232,17 +269,17 @@ class _StaticGrid extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => GridView.builder(
-        padding: _gridPadding(context),
-        gridDelegate: _gridDelegate,
-        itemCount: items.length,
-        itemBuilder: (_, i) => PosterTile(
-          title: items[i].title,
-          image: items[i].image,
-          badge: favoriteBadge ? Icons.star : null,
-          onPressed: () => openVodItem(context, account, items[i]),
-          onLongPress: () => toggleVodFavorite(context, ref, account, items[i]),
-        ),
-      );
+    padding: _gridPadding(context),
+    gridDelegate: _gridDelegate,
+    itemCount: items.length,
+    itemBuilder: (_, i) => PosterTile(
+      title: items[i].title,
+      image: items[i].image,
+      badge: favoriteBadge ? Icons.favorite : null,
+      onPressed: () => openVodItem(context, account, items[i]),
+      onLongPress: () => toggleVodFavorite(context, ref, account, items[i]),
+    ),
+  );
 }
 
 /// Loads 60 posters at a time while scrolling (FIL-01).
@@ -306,7 +343,7 @@ class _PagedGridState extends ConsumerState<_PagedGrid> {
         return PosterTile(
           title: item.title,
           image: item.image,
-          badge: fav ? Icons.star : null,
+          badge: fav ? Icons.favorite : null,
           progress: item.movie == null ? null : progress[item.key],
           onPressed: () => openVodItem(context, widget.account, item),
           onLongPress: () => toggleVodFavorite(context, ref, widget.account, item),
@@ -319,8 +356,12 @@ class _PagedGridState extends ConsumerState<_PagedGrid> {
 /// Watched fraction of films, for the bar under each poster.
 final _progressProvider = StreamProvider.autoDispose.family<Map<String, double>, ({int accountId})>((ref, arg) {
   final profile = ref.watch(activeProfileIdProvider);
-  return ref.watch(databaseProvider).watchProgressOf(profile, arg.accountId, ContentKind.movie).map((rows) => {
-        for (final r in rows)
-          r.stableKey: r.watched ? 1.0 : (r.durationMs > 0 ? r.positionMs / r.durationMs : 0.0),
-      });
+  return ref
+      .watch(databaseProvider)
+      .watchProgressOf(profile, arg.accountId, ContentKind.movie)
+      .map(
+        (rows) => {
+          for (final r in rows) r.stableKey: r.watched ? 1.0 : (r.durationMs > 0 ? r.positionMs / r.durationMs : 0.0),
+        },
+      );
 });

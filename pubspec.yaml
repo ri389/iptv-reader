@@ -54,6 +54,7 @@ dependencies:
   mobile_scanner: ^7.5.1
   qr: ^4.0.1
   cryptography: ^2.9.0
+  wakelock_plus: ^1.8.2
 
 dev_dependencies:
   flutter_test:
@@ -80,6 +81,33 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/fonts/OFL.txt
+
+  fonts:
+    # Titles.
+    - family: Red Hat Display
+      fonts:
+        - asset: assets/fonts/RedHatDisplay-500.ttf
+          weight: 500
+        - asset: assets/fonts/RedHatDisplay-600.ttf
+          weight: 600
+        - asset: assets/fonts/RedHatDisplay-700.ttf
+          weight: 700
+        - asset: assets/fonts/RedHatDisplay-800.ttf
+          weight: 800
+    # Everything else: drawn to stay readable at small sizes.
+    - family: Red Hat Text
+      fonts:
+        - asset: assets/fonts/RedHatText-400.ttf
+          weight: 400
+        - asset: assets/fonts/RedHatText-500.ttf
+          weight: 500
+        - asset: assets/fonts/RedHatText-600.ttf
+          weight: 600
+        - asset: assets/fonts/RedHatText-700.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -42,6 +42,5 @@ class EpisodePlayRequest extends PlayRequest {
   EpisodeItem get episode => episodes[index];
   EpisodeItem? get next => index + 1 < episodes.length ? episodes[index + 1] : null;
 
-  EpisodePlayRequest copyWithIndex(int i) =>
-      EpisodePlayRequest(account, series: series, episodes: episodes, index: i);
+  EpisodePlayRequest copyWithIndex(int i) => EpisodePlayRequest(account, series: series, episodes: episodes, index: i);
 }

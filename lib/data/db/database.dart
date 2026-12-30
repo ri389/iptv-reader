@@ -157,6 +157,22 @@ class AppDatabase extends _$AppDatabase {
         ..orderBy([(c) => OrderingTerm.asc(c.sortOrder)]))
       .get();
 
+  /// How many entries each category holds. Channel qualities folded into one
+  /// entry on screen count once.
+  Future<Map<String, int>> categoryCounts(int accountId, ContentKind kind) async {
+    final (TableInfo table, String what) = switch (kind) {
+      ContentKind.live => (channels, 'COUNT(DISTINCT variant_key)'),
+      ContentKind.movie => (movies, 'COUNT(*)'),
+      _ => (seriesItems, 'COUNT(*)'),
+    };
+    final rows = await customSelect(
+      'SELECT category_id AS c, $what AS n FROM ${table.actualTableName} WHERE account_id = ? GROUP BY category_id',
+      variables: [Variable(accountId)],
+      readsFrom: {table},
+    ).get();
+    return {for (final r in rows) r.read<String>('c'): r.read<int>('n')};
+  }
+
   // ---- channels -------------------------------------------------------------------
 
   Future<List<ChannelRow>> channelsIn(int accountId, String categoryId) => (select(channels)

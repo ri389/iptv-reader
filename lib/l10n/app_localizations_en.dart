@@ -795,4 +795,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkCodeForeign => 'This QR code is not from OPLI Player.';
+
+  @override
+  String get nowPlaying => 'Now playing';
+
+  @override
+  String get closePlayer => 'Close player';
+
+  @override
+  String get fullscreen => 'Full screen';
+
+  @override
+  String get exitFullscreen => 'Exit full screen';
+
+  @override
+  String get playbackSpeed => 'Playback speed';
+
+  @override
+  String get episodes => 'Episodes';
+
+  @override
+  String get gridView => 'Grid view';
+
+  @override
+  String get listView => 'List view';
+
+  @override
+  String get previousEpisode => 'Previous episode';
+
+  @override
+  String get nextEpisode => 'Next episode';
+
+  @override
+  String get nextChannel => 'Next channel';
+
+  @override
+  String get mute => 'Mute';
+
+  @override
+  String get unmute => 'Unmute';
+
+  @override
+  String get everywhere => 'Everywhere';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get chooseChannel => 'Choose a channel';
+
+  @override
+  String get movieCategories => 'Film categories';
+
+  @override
+  String get seriesCategories => 'Series categories';
+
+  @override
+  String get liveCategories => 'Channel categories';
+
+  @override
+  String episodeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count episodes',
+      one: '1 episode',
+    );
+    return '$_temp0';
+  }
 }

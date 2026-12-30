@@ -11,22 +11,47 @@ import '../../data/kinds.dart';
 import '../../l10n/app_localizations.dart';
 import '../../platform/platform_bridge.dart';
 import '../../ui/focus.dart';
+import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../live/programme_sheet.dart';
 import 'play_request.dart';
 import 'player_session.dart';
 
-Future<void> openPlayer(BuildContext context, PlayRequest request) =>
-    Navigator.of(context).push(PageRouteBuilder<void>(
-      pageBuilder: (_, _, _) => PlayerScreen(request: request),
-      transitionDuration: const Duration(milliseconds: 150),
-      transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
-    ));
+Future<void> openPlayer(BuildContext context, PlayRequest request) => Navigator.of(context, rootNavigator: true).push(
+  PageRouteBuilder<void>(
+    pageBuilder: (_, _, _) => PlayerScreen(request: request),
+    transitionDuration: const Duration(milliseconds: 150),
+    transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
+  ),
+);
 
+/// Shows the video of [session], already playing in a page, on the whole
+/// screen. Completes when the user comes back to the page.
+Future<void> openFullscreen(BuildContext context, PlayerSession session) =>
+    Navigator.of(context, rootNavigator: true).push(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, _, _) => PlayerScreen.shared(session: session),
+        transitionDuration: const Duration(milliseconds: 150),
+        transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
+      ),
+    );
+
+PlayerSession createSession(WidgetRef ref, PlayRequest request) => PlayerSession(
+  request: request,
+  db: ref.read(databaseProvider),
+  content: ref.read(contentServiceProvider),
+  profileId: ref.read(activeProfileIdProvider),
+  hardwareDecoding: ref.read(hardwareDecodingProvider).value ?? true,
+);
+
+/// The player on the whole window. It owns its session, or borrows the one of
+/// the page it was opened from.
 class PlayerScreen extends ConsumerStatefulWidget {
-  const PlayerScreen({super.key, required this.request});
+  const PlayerScreen({super.key, required PlayRequest this.request}) : session = null;
+  const PlayerScreen.shared({super.key, required PlayerSession this.session}) : request = null;
 
-  final PlayRequest request;
+  final PlayRequest? request;
+  final PlayerSession? session;
 
   @override
   ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
@@ -34,46 +59,115 @@ class PlayerScreen extends ConsumerStatefulWidget {
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   late final PlayerSession _session;
+  bool get _shared => widget.session != null;
+
+  /// Windows only: the window covers the taskbar.
+  bool _native = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_shared) {
+      _session = widget.session!;
+      if (Platform.isWindows) _setNative(true);
+    } else {
+      _session = createSession(ref, widget.request!);
+      unawaited(_session.start());
+    }
+    if (Platform.isAndroid) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      // PLT-04: phones play in landscape, either way up. Tablets and TVs
+      // have room enough as they are held.
+      final view = WidgetsBinding.instance.platformDispatcher.views.first;
+      if (!ref.read(isTvProvider) && (view.physicalSize / view.devicePixelRatio).shortestSide < 600) {
+        SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+      }
+    }
+  }
+
+  void _setNative(bool on) {
+    _native = on;
+    unawaited(on ? defaultEnterNativeFullscreen() : defaultExitNativeFullscreen());
+  }
+
+  @override
+  void dispose() {
+    if (_native) _setNative(false);
+    if (!_shared) _session.dispose();
+    if (Platform.isAndroid) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      SystemChrome.setPreferredOrientations(const []);
+    }
+    super.dispose();
+  }
+
+  void _toggleFullscreen() {
+    if (_shared) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _setNative(!_native));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.black,
+    body: PlayerSurface(
+      session: _session,
+      embedded: false,
+      fullscreen: _shared || _native,
+      onToggleFullscreen: _shared || Platform.isWindows ? _toggleFullscreen : null,
+      onClose: () => Navigator.of(context).maybePop(),
+    ),
+  );
+}
+
+/// The video with its controls, on the whole screen or inside a page.
+class PlayerSurface extends ConsumerStatefulWidget {
+  const PlayerSurface({
+    super.key,
+    required this.session,
+    required this.embedded,
+    required this.fullscreen,
+    required this.onToggleFullscreen,
+    required this.onClose,
+  });
+
+  final PlayerSession session;
+  final bool embedded;
+  final bool fullscreen;
+  final VoidCallback? onToggleFullscreen;
+  final VoidCallback onClose;
+
+  @override
+  ConsumerState<PlayerSurface> createState() => _PlayerSurfaceState();
+}
+
+class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
+  PlayerSession get _session => widget.session;
   final _rootFocus = FocusNode(debugLabel: 'player');
   late final _select = SelectKeyHandler(onPress: _onOk, onLongPress: _openOptions);
   Timer? _hideTimer;
   bool _controls = true;
   int _seekRepeats = 0;
   double? _volumeDragStart;
+  double _width = 0;
+
+  static final _mouse = Platform.isWindows;
 
   @override
   void initState() {
     super.initState();
-    _session = PlayerSession(
-      request: widget.request,
-      db: ref.read(databaseProvider),
-      content: ref.read(contentServiceProvider),
-      profileId: ref.read(activeProfileIdProvider),
-      hardwareDecoding: ref.read(hardwareDecodingProvider).value ?? true,
-    )..addListener(_onSession);
-    unawaited(_session.start());
+    _session.addListener(_onSession);
     _showControls();
-    if (Platform.isAndroid) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-      // PLT-04: phones play in landscape, either way up.
-      if (!ref.read(isTvProvider)) {
-        SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
-      }
-    }
   }
 
   @override
   void dispose() {
     _hideTimer?.cancel();
     _select.dispose();
-    _session
-      ..removeListener(_onSession)
-      ..dispose();
+    _session.removeListener(_onSession);
     _rootFocus.dispose();
-    if (Platform.isAndroid) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      SystemChrome.setPreferredOrientations(const []);
-    }
     super.dispose();
   }
 
@@ -128,8 +222,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         unawaited(_session.player.setVolume(_session.player.state.volume > 0 ? 0 : 100));
         return KeyEventResult.handled;
       }
-      if (k == LogicalKeyboardKey.escape) {
-        Navigator.of(context).maybePop();
+      if (k == LogicalKeyboardKey.keyF && widget.onToggleFullscreen != null) {
+        widget.onToggleFullscreen!();
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.escape && !widget.embedded) {
+        // Leaves full screen first, then the player.
+        widget.fullscreen ? widget.onToggleFullscreen!() : widget.onClose();
         return KeyEventResult.handled;
       }
       if (k == LogicalKeyboardKey.channelUp) {
@@ -140,6 +239,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         unawaited(_session.zap(-1));
         return KeyEventResult.handled;
       }
+    }
+
+    // Inside a page the arrows and OK move around the page.
+    if (widget.embedded && (_session.isLive || k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.arrowDown)) {
+      return KeyEventResult.ignored;
     }
 
     if (_session.isLive) {
@@ -169,8 +273,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     } else {
       if (_panelShown) return KeyEventResult.ignored;
       // LEC-02: 10 s steps, faster while the key is held.
-      if (down && (k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowRight ||
-          k == LogicalKeyboardKey.mediaRewind || k == LogicalKeyboardKey.mediaFastForward)) {
+      if (down &&
+          (k == LogicalKeyboardKey.arrowLeft ||
+              k == LogicalKeyboardKey.arrowRight ||
+              k == LogicalKeyboardKey.mediaRewind ||
+              k == LogicalKeyboardKey.mediaFastForward)) {
         _seekRepeats = e is KeyRepeatEvent ? _seekRepeats + 1 : 0;
         final step = _seekRepeats > 20 ? 60 : (_seekRepeats > 6 ? 30 : 10);
         final back = k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.mediaRewind;
@@ -224,6 +331,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _hideTimer?.cancel();
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
+      constraints: const BoxConstraints(maxWidth: 640),
       showDragHandle: true,
       isScrollControlled: true,
       builder: (_) => _OptionsSheet(session: _session),
@@ -252,12 +361,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       controller: s.controller,
       controls: NoVideoControls,
       fit: fit,
+      wakelock: false, // see PlayerSession
       // Section 5.7: leaving the app pauses the video.
       pauseUponEnteringBackgroundMode: true,
     );
     return switch (s.aspect) {
-      AspectMode.ratio169 => Center(child: AspectRatio(aspectRatio: 16 / 9, child: video)),
-      AspectMode.ratio43 => Center(child: AspectRatio(aspectRatio: 4 / 3, child: video)),
+      AspectMode.ratio169 => Center(
+        child: AspectRatio(aspectRatio: 16 / 9, child: video),
+      ),
+      AspectMode.ratio43 => Center(
+        child: AspectRatio(aspectRatio: 4 / 3, child: video),
+      ),
       _ => video,
     };
   }
@@ -267,74 +381,85 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final l = context.l10n;
     final s = _session;
     final buffering = s.opening || (s.player.state.buffering && s.error == null);
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Focus(
-        focusNode: _rootFocus,
-        autofocus: true,
-        onKeyEvent: _onKey,
-        child: MouseRegion(
-          onHover: (_) => _showControls(),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _toggleControls,
-            onDoubleTapDown: s.isLive
-                ? null
-                : (d) {
-                    final w = MediaQuery.sizeOf(context).width;
-                    if (d.localPosition.dx < w / 3) unawaited(s.seekBy(const Duration(seconds: -10)));
-                    if (d.localPosition.dx > w * 2 / 3) unawaited(s.seekBy(const Duration(seconds: 10)));
-                  },
-            onDoubleTap: s.isLive ? null : () {},
-            // DIR-03 on mobile: swipe to change channel.
-            onHorizontalDragEnd: s.isLive
-                ? (d) {
-                    final v = d.primaryVelocity ?? 0;
-                    if (v.abs() > 300) unawaited(s.zap(v < 0 ? 1 : -1));
-                  }
-                : null,
-            // LEC-09: volume on the right half.
-            onVerticalDragStart: (d) {
-              final w = MediaQuery.sizeOf(context).width;
-              _volumeDragStart = d.localPosition.dx > w / 2 ? s.player.state.volume : null;
-            },
-            onVerticalDragUpdate: (d) {
-              if (_volumeDragStart == null) return;
-              final v = (s.player.state.volume - d.delta.dy * 0.5).clamp(0.0, 100.0);
-              unawaited(s.player.setVolume(v));
-              setState(() {});
-            },
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                _video(),
-                if (buffering && s.reconnectAttempt == 0)
-                  const Center(child: CircularProgressIndicator()),
-                if (s.reconnectAttempt > 0 && s.error == null)
-                  _Pill(text: l.reconnecting(s.reconnectAttempt, PlayerSession.maxReconnects)),
-                if (_volumeDragStart != null)
-                  _Pill(text: '🔊 ${s.player.state.volume.round()} %', alignment: Alignment.centerRight),
-                AnimatedOpacity(
-                  opacity: _controls && s.error == null ? 1 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  child: IgnorePointer(
-                    ignoring: !_controls,
-                    child: s.isLive
-                        ? _LiveBar(
-                            session: s,
-                            onChannels: _openChannelList,
-                            onProgramme: _openProgramme,
-                            onOptions: _openOptions,
-                            onExternal: _openExternal,
-                          )
-                        : _VodBar(session: s, onOptions: _openOptions, onExternal: _openExternal),
+    final bar = _Controls(
+      session: s,
+      embedded: widget.embedded,
+      fullscreen: widget.fullscreen,
+      onToggleFullscreen: widget.onToggleFullscreen,
+      onClose: widget.onClose,
+      onChannels: _openChannelList,
+      onProgramme: _openProgramme,
+      onOptions: _openOptions,
+      onExternal: _openExternal,
+    );
+    return Focus(
+      focusNode: _rootFocus,
+      autofocus: !widget.embedded,
+      onKeyEvent: _onKey,
+      child: MouseRegion(
+        cursor: _controls || widget.embedded ? MouseCursor.defer : SystemMouseCursors.none,
+        onHover: (_) => _showControls(),
+        onExit: (_) {
+          if (widget.embedded && s.player.state.playing && mounted) setState(() => _controls = false);
+        },
+        child: LayoutBuilder(
+          builder: (context, c) {
+            _width = c.maxWidth;
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                _rootFocus.requestFocus();
+                // With a mouse the controls follow the pointer; a click pauses.
+                _mouse ? _onOk() : _toggleControls();
+              },
+              onDoubleTapDown: s.isLive || _mouse
+                  ? null
+                  : (d) {
+                      if (d.localPosition.dx < _width / 3) unawaited(s.seekBy(const Duration(seconds: -10)));
+                      if (d.localPosition.dx > _width * 2 / 3) unawaited(s.seekBy(const Duration(seconds: 10)));
+                    },
+              onDoubleTap: _mouse ? widget.onToggleFullscreen : (s.isLive ? null : () {}),
+              // DIR-03 on mobile: swipe to change channel.
+              onHorizontalDragEnd: s.isLive && !_mouse
+                  ? (d) {
+                      final v = d.primaryVelocity ?? 0;
+                      if (v.abs() > 300) unawaited(s.zap(v < 0 ? 1 : -1));
+                    }
+                  : null,
+              // LEC-09: volume on the right half. Inside a page the same
+              // gesture scrolls the page.
+              onVerticalDragStart: widget.embedded
+                  ? null
+                  : (d) => _volumeDragStart = d.localPosition.dx > _width / 2 ? s.player.state.volume : null,
+              onVerticalDragUpdate: widget.embedded
+                  ? null
+                  : (d) {
+                      if (_volumeDragStart == null) return;
+                      final v = (s.player.state.volume - d.delta.dy * 0.5).clamp(0.0, 100.0);
+                      unawaited(s.player.setVolume(v));
+                      setState(() {});
+                    },
+              onVerticalDragEnd: widget.embedded ? null : (_) => setState(() => _volumeDragStart = null),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _video(),
+                  if (buffering && s.reconnectAttempt == 0) const Center(child: CircularProgressIndicator()),
+                  if (s.reconnectAttempt > 0 && s.error == null)
+                    _Pill(text: l.reconnecting(s.reconnectAttempt, PlayerSession.maxReconnects)),
+                  if (_volumeDragStart != null)
+                    _Pill(text: '🔊 ${s.player.state.volume.round()} %', alignment: Alignment.centerRight),
+                  AnimatedOpacity(
+                    opacity: _controls && s.error == null ? 1 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: IgnorePointer(ignoring: !_controls || s.error != null, child: bar),
                   ),
-                ),
-                if (s.error != null) _ErrorPanel(session: s),
-                if (s.nextEpisodeCountdown != null) _NextEpisodePanel(session: s),
-              ],
-            ),
-          ),
+                  if (s.error != null) _ErrorPanel(session: s, onClose: widget.onClose),
+                  if (s.nextEpisodeCountdown != null) _NextEpisodePanel(session: s),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
@@ -342,11 +467,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 }
 
 String playbackErrorMessage(AppLocalizations l, PlaybackError e) => switch (e) {
-      PlaybackError.streamDead => l.errorStreamDead,
-      PlaybackError.accessDenied => l.errorAccessDenied,
-      PlaybackError.tooManyConnections => l.errorTooManyConnections,
-      PlaybackError.noNetwork => l.errorNoNetwork,
-    };
+  PlaybackError.streamDead => l.errorStreamDead,
+  PlaybackError.accessDenied => l.errorAccessDenied,
+  PlaybackError.tooManyConnections => l.errorTooManyConnections,
+  PlaybackError.noNetwork => l.errorNoNetwork,
+};
 
 class _Pill extends StatelessWidget {
   const _Pill({required this.text, this.alignment = Alignment.topCenter});
@@ -356,14 +481,14 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Align(
-        alignment: alignment,
-        child: Container(
-          margin: const EdgeInsets.all(32),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-          decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(24)),
-          child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 16)),
-        ),
-      );
+    alignment: alignment,
+    child: Container(
+      margin: const EdgeInsets.all(32),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(24)),
+      child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 16)),
+    ),
+  );
 }
 
 /// Icon button for mouse and touch only: the remote drives the player with
@@ -378,73 +503,39 @@ class _PointerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeFocus(
-        child: IconButton(
-          tooltip: tooltip,
-          iconSize: size,
-          color: Colors.white,
-          onPressed: onPressed,
-          icon: Icon(icon),
-        ),
-      );
+    child: IconButton(tooltip: tooltip, iconSize: size, color: Colors.white, onPressed: onPressed, icon: Icon(icon)),
+  );
 }
 
 class _Gradient extends StatelessWidget {
-  const _Gradient({required this.child, required this.top});
+  const _Gradient({required this.child, required this.top, required this.safe});
 
   final Widget child;
   final bool top;
+  final bool safe;
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: top ? Alignment.topCenter : Alignment.bottomCenter,
-            end: top ? Alignment.bottomCenter : Alignment.topCenter,
-            colors: const [Colors.black87, Colors.transparent],
-          ),
-        ),
-        child: SafeArea(child: child),
-      );
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: top ? Alignment.topCenter : Alignment.bottomCenter,
+        end: top ? Alignment.bottomCenter : Alignment.topCenter,
+        colors: const [Colors.black87, Colors.transparent],
+      ),
+    ),
+    child: safe ? SafeArea(child: child) : child,
+  );
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title, required this.actions});
-
-  final String title;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) => Align(
-        alignment: Alignment.topCenter,
-        child: _Gradient(
-          top: true,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 32),
-            child: Row(
-              children: [
-                _PointerButton(
-                  icon: Icons.arrow_back,
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)),
-                ),
-                ...actions,
-              ],
-            ),
-          ),
-        ),
-      );
-}
-
-class _LiveBar extends ConsumerWidget {
-  const _LiveBar({
+/// Everything drawn over the video. The remote drives the player with its
+/// keys, so nothing here takes the focus.
+class _Controls extends StatelessWidget {
+  const _Controls({
     required this.session,
+    required this.embedded,
+    required this.fullscreen,
+    required this.onToggleFullscreen,
+    required this.onClose,
     required this.onChannels,
     required this.onProgramme,
     required this.onOptions,
@@ -452,183 +543,451 @@ class _LiveBar extends ConsumerWidget {
   });
 
   final PlayerSession session;
+  final bool embedded;
+  final bool fullscreen;
+  final VoidCallback? onToggleFullscreen;
+  final VoidCallback onClose;
   final VoidCallback onChannels;
   final VoidCallback onProgramme;
   final VoidCallback onOptions;
   final VoidCallback onExternal;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = context.l10n;
-    final ch = session.channel!;
-    final now = session.currentProgramme;
-    final next = session.nextProgramme;
-    final t = DateTime.now();
-    final white = Theme.of(context).textTheme.apply(bodyColor: Colors.white, displayColor: Colors.white);
-    return Stack(
-      children: [
-        _TopBar(title: splitDisplayName(ch.name).title, actions: [
-          _PointerButton(icon: Icons.list, tooltip: l.channelList, onPressed: onChannels),
-          _PointerButton(icon: Icons.info_outline, tooltip: l.programmeInfo, onPressed: onProgramme),
-          if (session.hasPreviousChannel)
-            _PointerButton(icon: Icons.history, tooltip: l.previousChannel, onPressed: session.previousChannel),
-          _PointerButton(icon: Icons.open_in_new, tooltip: l.openExternal, onPressed: onExternal),
-          _PointerButton(icon: Icons.tune, tooltip: l.audioTrack, onPressed: onOptions),
-        ]),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: _Gradient(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 48, 24, 20),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      color: Colors.white10,
-                      width: 96,
-                      height: 72,
-                      padding: const EdgeInsets.all(6),
-                      child: NetImage(ch.logo, width: 84, fit: BoxFit.contain, placeholderIcon: Icons.live_tv),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(4)),
-                            child: Text(l.liveBadge, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
-                          ),
-                          const SizedBox(width: 8),
-                          if (ch.number != null) Text('${ch.number}  ', style: white.titleMedium),
-                          Expanded(
-                            child: Text(splitDisplayName(ch.name).title,
-                                style: white.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          ),
-                        ]),
-                        const SizedBox(height: 6),
-                        if (now == null)
-                          Text(l.noEpg, style: white.bodyMedium?.copyWith(color: Colors.white70))
-                        else ...[
-                          Text(
-                            '${formatTimeOfDay(context, now.start)} – ${formatTimeOfDay(context, now.end)}  ${now.title}',
-                            style: white.titleSmall,
+    final live = session.isLive;
+    return LayoutBuilder(
+      builder: (context, c) {
+        final compact = c.maxWidth < 620;
+        return Stack(
+          children: [
+            Align(
+              alignment: Alignment.topCenter,
+              child: _Gradient(
+                top: true,
+                safe: !embedded,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(8, embedded ? 6 : 10, 8, embedded ? 16 : 36),
+                  child: Row(
+                    children: [
+                      if (!embedded) ...[
+                        _PointerButton(
+                          icon: Icons.arrow_back_rounded,
+                          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                          onPressed: onClose,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            splitDisplayName(session.title).title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white),
                           ),
-                          const SizedBox(height: 6),
-                          LinearProgressIndicator(value: now.progressAt(t), minHeight: 3),
-                        ],
-                        if (next != null) ...[
-                          const SizedBox(height: 6),
-                          Text('${l.upNext} · ${formatTimeOfDay(context, next.start)}  ${next.title}',
-                              style: white.bodyMedium?.copyWith(color: Colors.white70),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis),
-                        ],
+                        ),
+                      ] else
+                        const Spacer(),
+                      if (live) ...[
+                        if (!embedded)
+                          _PointerButton(icon: Icons.list_rounded, tooltip: l.channelList, onPressed: onChannels),
+                        _PointerButton(
+                          icon: Icons.info_outline_rounded,
+                          tooltip: l.programmeInfo,
+                          onPressed: onProgramme,
+                        ),
+                        if (session.hasPreviousChannel)
+                          _PointerButton(
+                            icon: Icons.history,
+                            tooltip: l.previousChannel,
+                            onPressed: session.previousChannel,
+                          ),
                       ],
-                    ),
+                      _PointerButton(icon: Icons.open_in_new_rounded, tooltip: l.openExternal, onPressed: onExternal),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: _Gradient(
+                top: false,
+                safe: !embedded,
+                child: Padding(
+                  padding: compact
+                      ? const EdgeInsets.fromLTRB(12, 24, 12, 6)
+                      : const EdgeInsets.fromLTRB(28, 48, 28, 18),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (live) _LiveInfo(session: session, compact: compact) else _SeekBar(session: session),
+                      SizedBox(height: compact ? 2 : 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Platform.isWindows
+                                  ? _VolumeControl(session: session, slider: !compact)
+                                  : const SizedBox(),
+                            ),
+                          ),
+                          ..._transport(context, compact),
+                          Expanded(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                if (!live && !compact) _SpeedButton(session: session),
+                                _PointerButton(
+                                  icon: Icons.tune_rounded,
+                                  tooltip: l.audioTrack,
+                                  size: 24,
+                                  onPressed: onOptions,
+                                ),
+                                if (onToggleFullscreen != null)
+                                  _PointerButton(
+                                    icon: fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+                                    tooltip: fullscreen ? l.exitFullscreen : l.fullscreen,
+                                    size: 28,
+                                    onPressed: onToggleFullscreen,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  List<Widget> _transport(BuildContext context, bool compact) {
+    final l = context.l10n;
+    final request = session.request;
+    final playing = session.player.state.playing;
+    final gap = SizedBox(width: compact ? 2 : 12);
+    final play = _PlayButton(playing: playing, size: compact ? 48 : 64, onPressed: session.togglePlay);
+    if (request is LivePlayRequest) {
+      final several = request.channels.length > 1;
+      return [
+        if (several)
+          _PointerButton(
+            icon: Icons.skip_previous_rounded,
+            tooltip: l.previousChannel,
+            onPressed: () => session.zap(-1),
           ),
+        gap,
+        play,
+        gap,
+        if (several)
+          _PointerButton(icon: Icons.skip_next_rounded, tooltip: l.nextChannel, onPressed: () => session.zap(1)),
+      ];
+    }
+    final episodes = request is EpisodePlayRequest && !compact;
+    return [
+      if (episodes) ...[
+        _PointerButton(
+          icon: Icons.skip_previous_rounded,
+          tooltip: l.previousEpisode,
+          onPressed: request.index > 0 ? session.playPreviousEpisode : null,
+        ),
+        gap,
+      ],
+      _PointerButton(
+        icon: Icons.replay_10_rounded,
+        tooltip: l.back10,
+        onPressed: () => session.seekBy(const Duration(seconds: -10)),
+      ),
+      gap,
+      play,
+      gap,
+      _PointerButton(
+        icon: Icons.forward_10_rounded,
+        tooltip: l.forward10,
+        onPressed: () => session.seekBy(const Duration(seconds: 10)),
+      ),
+      if (episodes) ...[
+        gap,
+        _PointerButton(
+          icon: Icons.skip_next_rounded,
+          tooltip: l.nextEpisode,
+          onPressed: request.next != null ? session.playNextEpisode : null,
         ),
       ],
+    ];
+  }
+}
+
+/// The one button that must be found at a glance.
+class _PlayButton extends StatelessWidget {
+  const _PlayButton({required this.playing, required this.size, required this.onPressed});
+
+  final bool playing;
+  final double size;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => ExcludeFocus(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [BoxShadow(color: actionBlue.withValues(alpha: 0.5), blurRadius: 22, spreadRadius: 2)],
+      ),
+      child: IconButton.filled(
+        tooltip: playing ? context.l10n.pause : context.l10n.play,
+        style: IconButton.styleFrom(
+          backgroundColor: actionBlue,
+          foregroundColor: Colors.white,
+          fixedSize: Size.square(size),
+          padding: EdgeInsets.zero,
+        ),
+        iconSize: size * 0.56,
+        onPressed: onPressed,
+        icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+      ),
+    ),
+  );
+}
+
+const _clockStyle = TextStyle(
+  color: Colors.white,
+  fontSize: 14,
+  fontWeight: FontWeight.w600,
+  fontFeatures: [FontFeature.tabularFigures()],
+);
+
+/// Elapsed time, position and time left. Seeks once, when released.
+class _SeekBar extends StatefulWidget {
+  const _SeekBar({required this.session});
+
+  final PlayerSession session;
+
+  @override
+  State<_SeekBar> createState() => _SeekBarState();
+}
+
+class _SeekBarState extends State<_SeekBar> {
+  double? _dragged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.session.player;
+    return StreamBuilder<Duration>(
+      stream: p.stream.position,
+      initialData: p.state.position,
+      builder: (context, snap) {
+        final total = p.state.duration;
+        final max = total.inMilliseconds.toDouble();
+        final value = (_dragged ?? (snap.data ?? Duration.zero).inMilliseconds.toDouble()).clamp(0.0, max);
+        final position = Duration(milliseconds: value.round());
+        return Row(
+          children: [
+            Text(formatClock(position), style: _clockStyle),
+            Expanded(
+              child: ExcludeFocus(
+                child: SliderTheme(
+                  data: _sliderTheme(5, 9),
+                  child: Slider(
+                    value: value,
+                    max: max <= 0 ? 1 : max,
+                    onChanged: max <= 0 ? null : (v) => setState(() => _dragged = v),
+                    onChangeEnd: (v) async {
+                      await p.seek(Duration(milliseconds: v.round()));
+                      if (mounted) setState(() => _dragged = null);
+                    },
+                  ),
+                ),
+              ),
+            ),
+            Text('-${formatClock(total - position)}', style: _clockStyle.copyWith(color: Colors.white70)),
+          ],
+        );
+      },
     );
   }
 }
 
-class _VodBar extends StatelessWidget {
-  const _VodBar({required this.session, required this.onOptions, required this.onExternal});
+SliderThemeData _sliderTheme(double track, double thumb) => SliderThemeData(
+  trackHeight: track,
+  activeTrackColor: accent,
+  inactiveTrackColor: Colors.white24,
+  disabledActiveTrackColor: Colors.white24,
+  disabledInactiveTrackColor: Colors.white24,
+  thumbColor: Colors.white,
+  disabledThumbColor: Colors.white38,
+  overlayColor: accent.withValues(alpha: 0.3),
+  thumbShape: RoundSliderThumbShape(enabledThumbRadius: thumb),
+  overlayShape: RoundSliderOverlayShape(overlayRadius: thumb * 1.9),
+  trackShape: const RoundedRectSliderTrackShape(),
+);
+
+class _VolumeControl extends StatelessWidget {
+  const _VolumeControl({required this.session, required this.slider});
 
   final PlayerSession session;
-  final VoidCallback onOptions;
-  final VoidCallback onExternal;
+  final bool slider;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final p = session.player;
-    final request = session.request;
-    return Stack(
-      children: [
-        _TopBar(title: splitDisplayName(session.title).title, actions: [
-          _PointerButton(icon: Icons.open_in_new, tooltip: l.openExternal, onPressed: onExternal),
-          _PointerButton(icon: Icons.tune, tooltip: l.audioTrack, onPressed: onOptions),
-        ]),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: _Gradient(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 48, 16, 12),
-              child: StreamBuilder<Duration>(
-                stream: p.stream.position,
-                initialData: p.state.position,
-                builder: (context, snap) {
-                  final pos = snap.data ?? Duration.zero;
-                  final dur = p.state.duration;
-                  final max = dur.inMilliseconds.toDouble();
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(children: [
-                        Text(formatClock(pos), style: const TextStyle(color: Colors.white)),
-                        Expanded(
-                          child: ExcludeFocus(
-                            child: Slider(
-                              value: max <= 0 ? 0 : pos.inMilliseconds.clamp(0, max).toDouble(),
-                              max: max <= 0 ? 1 : max,
-                              onChanged: max <= 0 ? null : (v) => p.seek(Duration(milliseconds: v.round())),
-                            ),
-                          ),
-                        ),
-                        Text(formatClock(dur), style: const TextStyle(color: Colors.white)),
-                      ]),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _PointerButton(
-                            icon: Icons.replay_10,
-                            tooltip: l.back10,
-                            onPressed: () => session.seekBy(const Duration(seconds: -10)),
-                          ),
-                          const SizedBox(width: 16),
-                          _PointerButton(
-                            icon: p.state.playing ? Icons.pause_circle_filled : Icons.play_circle_filled,
-                            tooltip: p.state.playing ? l.pause : l.play,
-                            size: 56,
-                            onPressed: session.togglePlay,
-                          ),
-                          const SizedBox(width: 16),
-                          _PointerButton(
-                            icon: Icons.forward_10,
-                            tooltip: l.forward10,
-                            onPressed: () => session.seekBy(const Duration(seconds: 10)),
-                          ),
-                          if (request is EpisodePlayRequest && request.next != null) ...[
-                            const SizedBox(width: 16),
-                            _PointerButton(
-                              icon: Icons.skip_next,
-                              tooltip: l.playNow,
-                              onPressed: session.playNextEpisode,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  );
-                },
-              ),
+    return StreamBuilder<double>(
+      stream: p.stream.volume,
+      initialData: p.state.volume,
+      builder: (context, snap) {
+        final v = (snap.data ?? 100).clamp(0.0, 100.0);
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _PointerButton(
+              icon: v == 0 ? Icons.volume_off_rounded : (v < 50 ? Icons.volume_down_rounded : Icons.volume_up_rounded),
+              tooltip: v == 0 ? l.unmute : l.mute,
+              size: 24,
+              onPressed: () => p.setVolume(v > 0 ? 0 : 100),
             ),
+            if (slider)
+              SizedBox(
+                width: 120,
+                child: ExcludeFocus(
+                  child: SliderTheme(
+                    data: _sliderTheme(4, 7).copyWith(activeTrackColor: Colors.white),
+                    child: Slider(value: v, max: 100, onChanged: p.setVolume),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SpeedButton extends StatelessWidget {
+  const _SpeedButton({required this.session});
+
+  final PlayerSession session;
+
+  static String _label(double r) => '${r == r.roundToDouble() ? r.round() : r}×';
+
+  @override
+  Widget build(BuildContext context) => ExcludeFocus(
+    child: StreamBuilder<double>(
+      stream: session.player.stream.rate,
+      initialData: session.player.state.rate,
+      builder: (context, snap) => PopupMenuButton<double>(
+        tooltip: context.l10n.playbackSpeed,
+        initialValue: snap.data,
+        onSelected: session.player.setRate,
+        itemBuilder: (_) => [
+          for (final r in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]) PopupMenuItem(value: r, child: Text(_label(r))),
+        ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.speed_rounded, color: Colors.white, size: 24),
+              const SizedBox(width: 6),
+              Text(_label(snap.data ?? 1), style: _clockStyle),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Channel, current programme and the next one (DIR-02).
+class _LiveInfo extends StatelessWidget {
+  const _LiveInfo({required this.session, required this.compact});
+
+  final PlayerSession session;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final ch = session.channel!;
+    final now = session.currentProgramme;
+    final next = session.nextProgramme;
+    final white = Theme.of(context).textTheme.apply(bodyColor: Colors.white, displayColor: Colors.white);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (!compact) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              color: Colors.white10,
+              width: 96,
+              height: 72,
+              padding: const EdgeInsets.all(6),
+              child: NetImage(ch.logo, width: 84, fit: BoxFit.contain, placeholderIcon: Icons.live_tv),
+            ),
+          ),
+          const SizedBox(width: 16),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(color: const Color(0xFFD92D3A), borderRadius: BorderRadius.circular(5)),
+                    child: Text(
+                      l.liveBadge,
+                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (ch.number != null) Text('${ch.number}  ', style: white.titleMedium),
+                  Expanded(
+                    child: Text(
+                      splitDisplayName(ch.name).title,
+                      style: white.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              if (now != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  '${formatTimeOfDay(context, now.start)} – ${formatTimeOfDay(context, now.end)}  ${now.title}',
+                  style: white.titleSmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 6),
+                LinearProgressIndicator(
+                  value: now.progressAt(DateTime.now()),
+                  minHeight: 4,
+                  backgroundColor: Colors.white24,
+                ),
+              ] else if (!compact) ...[
+                const SizedBox(height: 6),
+                Text(l.noEpg, style: white.bodyMedium?.copyWith(color: Colors.white70)),
+              ],
+              if (next != null && !compact) ...[
+                const SizedBox(height: 6),
+                Text(
+                  '${l.upNext} · ${formatTimeOfDay(context, next.start)}  ${next.title}',
+                  style: white.bodyMedium?.copyWith(color: Colors.white70),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ],
           ),
         ),
       ],
@@ -637,9 +996,10 @@ class _VodBar extends StatelessWidget {
 }
 
 class _ErrorPanel extends StatelessWidget {
-  const _ErrorPanel({required this.session});
+  const _ErrorPanel({required this.session, required this.onClose});
 
   final PlayerSession session;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -647,36 +1007,44 @@ class _ErrorPanel extends StatelessWidget {
     return Container(
       color: Colors.black87,
       alignment: Alignment.center,
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.all(16),
       child: FocusTraversalGroup(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline, color: Colors.white70, size: 56),
-            const SizedBox(height: 16),
-            Text(splitDisplayName(session.title).title, style: const TextStyle(color: Colors.white70)),
-            const SizedBox(height: 8),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                playbackErrorMessage(l, session.error!),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, color: Colors.white70, size: 40),
+              const SizedBox(height: 8),
+              Text(splitDisplayName(session.title).title, style: const TextStyle(color: Colors.white70)),
+              const SizedBox(height: 8),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  playbackErrorMessage(l, session.error!),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white),
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              alignment: WrapAlignment.center,
-              children: [
-                TvButton(label: l.retry, icon: Icons.refresh, primary: true, autofocus: true, onPressed: session.retry),
-                for (final v in session.variants)
-                  TvButton(label: l.tryVariant(v.name), onPressed: () => session.playVariant(v)),
-                TvButton(label: l.close, onPressed: () => Navigator.of(context).maybePop()),
-              ],
-            ),
-          ],
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                alignment: WrapAlignment.center,
+                children: [
+                  TvButton(
+                    label: l.retry,
+                    icon: Icons.refresh,
+                    primary: true,
+                    autofocus: true,
+                    onPressed: session.retry,
+                  ),
+                  for (final v in session.variants)
+                    TvButton(label: l.tryVariant(v.name), onPressed: () => session.playVariant(v)),
+                  TvButton(label: l.close, onPressed: onClose),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -696,25 +1064,32 @@ class _NextEpisodePanel extends StatelessWidget {
     return Align(
       alignment: Alignment.bottomRight,
       child: Container(
-        margin: const EdgeInsets.all(32),
-        padding: const EdgeInsets.all(20),
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(16)),
         child: FocusTraversalGroup(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.nextEpisodeIn(session.nextEpisodeCountdown ?? 0),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white)),
+              Text(
+                l.nextEpisodeIn(session.nextEpisodeCountdown ?? 0),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white),
+              ),
               const SizedBox(height: 4),
-              Text('${l.episodeCode(next.season, next.number)} · ${next.title}',
-                  style: const TextStyle(color: Colors.white70)),
+              Text(
+                '${l.episodeCode(next.season, next.number)} · ${next.title}',
+                style: const TextStyle(color: Colors.white70),
+              ),
               const SizedBox(height: 16),
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                TvButton(label: l.playNow, primary: true, onPressed: session.playNextEpisode),
-                const SizedBox(width: 12),
-                TvButton(label: l.cancel, autofocus: true, onPressed: session.cancelNextEpisode),
-              ]),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TvButton(label: l.playNow, primary: true, onPressed: session.playNextEpisode),
+                  const SizedBox(width: 12),
+                  TvButton(label: l.cancel, autofocus: true, onPressed: session.cancelNextEpisode),
+                ],
+              ),
             ],
           ),
         ),
@@ -762,15 +1137,32 @@ class _ChannelListPanel extends ConsumerWidget {
                           child: Container(
                             color: i == request.index ? Theme.of(c).colorScheme.primaryContainer : null,
                             padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Row(children: [
-                              SizedBox(
-                                width: 44,
-                                child: Text(ch.number?.toString() ?? '${i + 1}', style: Theme.of(c).textTheme.bodySmall),
-                              ),
-                              NetImage(ch.logo, width: 48, height: 36, fit: BoxFit.contain, placeholderIcon: Icons.live_tv),
-                              const SizedBox(width: 12),
-                              Expanded(child: Text(splitDisplayName(ch.name).title, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                            ]),
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 44,
+                                  child: Text(
+                                    ch.number?.toString() ?? '${i + 1}',
+                                    style: Theme.of(c).textTheme.bodySmall,
+                                  ),
+                                ),
+                                NetImage(
+                                  ch.logo,
+                                  width: 48,
+                                  height: 36,
+                                  fit: BoxFit.contain,
+                                  placeholderIcon: Icons.live_tv,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    splitDisplayName(ch.name).title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       );
@@ -818,7 +1210,7 @@ class _OptionsSheet extends ConsumerWidget {
             if (ch != null)
               ListTile(
                 autofocus: true,
-                leading: Icon(isFav ? Icons.star : Icons.star_border),
+                leading: Icon(isFav ? Icons.favorite : Icons.favorite_border),
                 title: Text(isFav ? l.removeFavorite : l.addFavorite),
                 onTap: () => toggleFavorite(ref, ch.accountId, ContentKind.live, ch.externalId),
               ),
@@ -870,4 +1262,3 @@ class _OptionsSheet extends ConsumerWidget {
     );
   }
 }
-

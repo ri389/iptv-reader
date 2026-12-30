@@ -153,6 +153,14 @@ final categoriesProvider = StreamProvider.family<List<CategoryRow>, CategoryScop
   (ref, arg) => ref.watch(databaseProvider).watchCategories(arg.accountId, arg.kind),
 );
 
+/// Number of entries per category, recounted when the catalog changes.
+final categoryCountsProvider = FutureProvider.family<Map<String, int>, CategoryScope>((ref, arg) {
+  ref
+    ..watch(categoriesProvider(arg))
+    ..watch(syncProgressProvider(arg.accountId).select((p) => p.value?.done));
+  return ref.watch(databaseProvider).categoryCounts(arg.accountId, arg.kind);
+});
+
 final categoryPrefsProvider = StreamProvider<List<CategoryPrefRow>>(
   (ref) => ref.watch(databaseProvider).watchCategoryPrefs(ref.watch(activeProfileIdProvider)),
 );

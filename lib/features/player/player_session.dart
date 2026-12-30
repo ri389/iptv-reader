@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show TargetPlatform, debugPrint, defaul
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../data/catalog/content_service.dart';
 import '../../data/db/database.dart';
@@ -45,12 +46,12 @@ class PlayerSession extends ChangeNotifier {
     required this.profileId,
     required bool hardwareDecoding,
   }) : player = Player(
-          configuration: const PlayerConfiguration(
-            title: 'OPLI Player',
-            bufferSize: 64 * 1024 * 1024,
-            logLevel: MPVLogLevel.warn,
-          ),
-        ) {
+         configuration: const PlayerConfiguration(
+           title: 'OPLI Player',
+           bufferSize: 64 * 1024 * 1024,
+           logLevel: MPVLogLevel.warn,
+         ),
+       ) {
     controller = VideoController(
       player,
       configuration: VideoControllerConfiguration(enableHardwareAcceleration: hardwareDecoding),
@@ -59,7 +60,12 @@ class PlayerSession extends ChangeNotifier {
       player.stream.error.listen(_onError),
       player.stream.completed.listen(_onCompleted),
       player.stream.buffering.listen(_onBuffering),
-      player.stream.playing.listen((_) => notifyListeners()),
+      player.stream.playing.listen((playing) {
+        // Held here, not by the video widgets: two of them follow each other
+        // when going full screen, and the first one leaving would release it.
+        unawaited(WakelockPlus.toggle(enable: playing).catchError((_) {}));
+        notifyListeners();
+      }),
       player.stream.position.listen(_onPosition),
       player.stream.tracks.listen(_onTracks),
       // Debug builds only: libmpv's own messages, to diagnose a stream.
@@ -116,15 +122,15 @@ class PlayerSession extends ChangeNotifier {
   // ---- current item -------------------------------------------------------------
 
   ChannelRow? get channel => switch (_request) {
-        LivePlayRequest(:final channels, :final index) => channels[index],
-        _ => null,
-      };
+    LivePlayRequest(:final channels, :final index) => channels[index],
+    _ => null,
+  };
 
   String get title => switch (_request) {
-        LivePlayRequest(:final channels, :final index) => channels[index].name,
-        MoviePlayRequest(:final movie) => movie.title,
-        EpisodePlayRequest r => '${r.series.title} · S${r.episode.season}E${r.episode.number} ${r.episode.title}',
-      };
+    LivePlayRequest(:final channels, :final index) => channels[index].name,
+    MoviePlayRequest(:final movie) => movie.title,
+    EpisodePlayRequest r => '${r.series.title} · S${r.episode.season}E${r.episode.number} ${r.episode.title}',
+  };
 
   Programme? get currentProgramme {
     final now = DateTime.now();
@@ -141,12 +147,16 @@ class PlayerSession extends ChangeNotifier {
   Future<void> start() => _open(resumeAt: _startPosition());
 
   Duration? _startPosition() => switch (_request) {
-        MoviePlayRequest(:final start) => start,
-        EpisodePlayRequest(:final start) => start,
-        _ => null,
-      };
+    MoviePlayRequest(:final start) => start,
+    EpisodePlayRequest(:final start) => start,
+    _ => null,
+  };
+
+  int _generation = 0;
 
   Future<void> _open({Duration? resumeAt}) async {
+    final generation = ++_generation;
+    bool stale() => _disposed || generation != _generation;
     _retryTimer?.cancel();
     _countdownTimer?.cancel();
     nextEpisodeCountdown = null;
@@ -159,15 +169,17 @@ class PlayerSession extends ChangeNotifier {
       await _configured;
       // Close the previous stream first: accounts limit connections (LEC-21).
       await player.stop();
-      if (_disposed) return;
+      if (stale()) return;
       await player.open(Media(stream.url, httpHeaders: stream.headers, start: resumeAt));
-      if (_disposed) return;
+      if (stale()) return;
       _afterOpen();
     } catch (e) {
-      if (!_disposed) _fail(PlaybackError.streamDead);
+      if (!stale()) _fail(PlaybackError.streamDead);
     } finally {
-      opening = false;
-      notifyListeners();
+      if (generation == _generation) {
+        opening = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -193,15 +205,17 @@ class PlayerSession extends ChangeNotifier {
     }
   }
 
-  Future<void> _recordChannel(ChannelRow ch) => db.saveProgress(WatchProgressCompanion.insert(
-        profileId: profileId,
-        accountId: ch.accountId,
-        kind: ContentKind.live.index,
-        stableKey: ch.externalId,
-        title: ch.name,
-        image: Value(ch.logo),
-        updatedAt: DateTime.now(),
-      ));
+  Future<void> _recordChannel(ChannelRow ch) => db.saveProgress(
+    WatchProgressCompanion.insert(
+      profileId: profileId,
+      accountId: ch.accountId,
+      kind: ContentKind.live.index,
+      stableKey: ch.externalId,
+      title: ch.name,
+      image: Value(ch.logo),
+      updatedAt: DateTime.now(),
+    ),
+  );
 
   Future<void> _loadProgrammes(ChannelRow ch) async {
     programmes = const [];
@@ -398,34 +412,34 @@ class PlayerSession extends ChangeNotifier {
     final watched = finished || (duration > Duration.zero && position.inMilliseconds >= duration.inMilliseconds * 0.9);
     final companion = switch (r) {
       MoviePlayRequest(:final movie) => WatchProgressCompanion.insert(
-          profileId: profileId,
-          accountId: r.account.id,
-          kind: ContentKind.movie.index,
-          stableKey: movie.externalId,
-          title: movie.title,
-          image: Value(movie.poster),
-          extension: Value(movie.extension),
-          positionMs: Value(watched ? 0 : position.inMilliseconds),
-          durationMs: Value(duration.inMilliseconds),
-          watched: Value(watched),
-          updatedAt: DateTime.now(),
-        ),
+        profileId: profileId,
+        accountId: r.account.id,
+        kind: ContentKind.movie.index,
+        stableKey: movie.externalId,
+        title: movie.title,
+        image: Value(movie.poster),
+        extension: Value(movie.extension),
+        positionMs: Value(watched ? 0 : position.inMilliseconds),
+        durationMs: Value(duration.inMilliseconds),
+        watched: Value(watched),
+        updatedAt: DateTime.now(),
+      ),
       EpisodePlayRequest() => WatchProgressCompanion.insert(
-          profileId: profileId,
-          accountId: r.account.id,
-          kind: ContentKind.episode.index,
-          stableKey: r.episode.key,
-          title: '${r.series.title} · S${r.episode.season}E${r.episode.number}',
-          image: Value(r.episode.image ?? r.series.poster),
-          seriesKey: Value(r.series.externalId),
-          season: Value(r.episode.season),
-          episode: Value(r.episode.number),
-          extension: Value(r.episode.extension),
-          positionMs: Value(watched ? 0 : position.inMilliseconds),
-          durationMs: Value(duration.inMilliseconds),
-          watched: Value(watched),
-          updatedAt: DateTime.now(),
-        ),
+        profileId: profileId,
+        accountId: r.account.id,
+        kind: ContentKind.episode.index,
+        stableKey: r.episode.key,
+        title: '${r.series.title} · S${r.episode.season}E${r.episode.number}',
+        image: Value(r.episode.image ?? r.series.poster),
+        seriesKey: Value(r.series.externalId),
+        season: Value(r.episode.season),
+        episode: Value(r.episode.number),
+        extension: Value(r.episode.extension),
+        positionMs: Value(watched ? 0 : position.inMilliseconds),
+        durationMs: Value(duration.inMilliseconds),
+        watched: Value(watched),
+        updatedAt: DateTime.now(),
+      ),
       LivePlayRequest() => null,
     };
     if (companion != null) await db.saveProgress(companion);
@@ -455,12 +469,31 @@ class PlayerSession extends ChangeNotifier {
 
   Future<void> playNextEpisode() async {
     final r = _request;
-    if (r is! EpisodePlayRequest || r.next == null) return;
-    await saveProgress();
-    _request = r.copyWithIndex(r.index + 1);
+    if (r is EpisodePlayRequest && r.next != null) await switchTo(r.copyWithIndex(r.index + 1));
+  }
+
+  Future<void> playPreviousEpisode() async {
+    final r = _request;
+    if (r is EpisodePlayRequest && r.index > 0) await switchTo(r.copyWithIndex(r.index - 1));
+  }
+
+  /// Plays something else in the same player; the resume point of what was
+  /// playing is saved first.
+  Future<void> switchTo(PlayRequest next) async {
+    final current = _request;
+    if (next is LivePlayRequest && current is LivePlayRequest && identical(next.channels, current.channels)) {
+      return jumpTo(next.index);
+    }
+    final save = saveProgress();
+    _request = next;
     _lastPosition = Duration.zero;
+    _previousIndex = null;
     reconnectAttempt = 0;
-    await _open();
+    programmes = const [];
+    variants = const [];
+    notifyListeners();
+    await save;
+    await _open(resumeAt: _startPosition());
   }
 
   Future<PlayableStream> currentStream() => _resolve();
@@ -485,6 +518,7 @@ class PlayerSession extends ChangeNotifier {
       await s.cancel();
     }
     await save;
+    unawaited(WakelockPlus.disable().catchError((_) {}));
     await player.dispose();
   }
 

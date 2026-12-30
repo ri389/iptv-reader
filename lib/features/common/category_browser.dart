@@ -3,16 +3,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/catalog/search.dart';
 import '../../ui/focus.dart';
+import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
 import '../parental/pin_dialogs.dart';
 
 class CategoryEntry {
-  const CategoryEntry(this.key, this.name, {this.locked = false, this.icon});
+  const CategoryEntry(this.key, this.name, {this.locked = false, this.icon, this.count});
 
   final String key;
   final String name;
   final bool locked;
   final IconData? icon;
+
+  /// Number of channels, films or series inside.
+  final int? count;
 }
 
 /// First entry that can be shown without the PIN.
@@ -32,26 +36,33 @@ class CategoryBrowser extends ConsumerWidget {
     required this.onSelect,
     required this.child,
     this.title,
-    this.sideWidth = 270,
+    this.sideTitle,
+    this.panelKey,
   });
 
   final List<CategoryEntry> entries;
   final String? selected;
   final ValueChanged<String> onSelect;
   final Widget child;
+
+  /// Above the picker on phones.
   final String? title;
-  final double sideWidth;
+
+  /// Above the side list on wide screens.
+  final String? sideTitle;
+
+  /// Navigator of the content panel, where detail pages open.
+  final GlobalKey<NavigatorState>? panelKey;
 
   Future<void> _open(BuildContext context, WidgetRef ref, CategoryEntry e) async {
     if (e.locked && !await requirePin(context, ref)) return;
+    panelKey?.currentState?.popUntil((r) => r.isFirst);
     onSelect(e.key);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    final wide = MediaQuery.sizeOf(context).width >= 720;
-    if (!wide) {
+    if (!isWide(context)) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (title != null) ScreenHeader(title!),
         _CategorySelector(entries: entries, selected: selected, onOpen: (e) => _open(context, ref, e)),
@@ -62,53 +73,177 @@ class CategoryBrowser extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          width: sideWidth,
+          width: MediaQuery.sizeOf(context).width < 1100 ? 230 : 290,
           child: FocusTraversalGroup(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              itemCount: entries.length + (title == null ? 0 : 1),
-              itemBuilder: (_, index) {
-                if (title != null && index == 0) return ScreenHeader(title!);
-                final e = entries[index - (title == null ? 0 : 1)];
-                final name = splitDisplayName(e.name);
-                final isSelected = e.key == selected;
-                final scheme = Theme.of(context).colorScheme;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                  child: FocusCard(
-                    scale: 1.02,
-                    autofocus: isSelected,
-                    // Moving the focus is enough to browse (remote-first),
-                    // except into a locked category.
-                    onFocus: e.locked ? null : () => onSelect(e.key),
-                    onPressed: () => _open(context, ref, e),
-                    semanticLabel: e.locked ? '${name.title}, ${l.lockedCategory}' : name.title,
-                    child: Container(
-                      color: isSelected ? scheme.secondaryContainer : null,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      child: Row(children: [
-                        if (e.icon != null) ...[Icon(e.icon, size: 18), const SizedBox(width: 8)],
-                        if (name.tag != null) ...[TagBadge(name.tag!, onImage: false), const SizedBox(width: 8)],
-                        Expanded(
-                          child: Text(
-                            name.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontWeight: isSelected ? FontWeight.w700 : null),
-                          ),
-                        ),
-                        if (e.locked) const Icon(Icons.lock, size: 18),
-                      ]),
-                    ),
-                  ),
-                );
+            child: _SideList(
+              title: sideTitle ?? context.l10n.categories,
+              entries: entries,
+              selected: selected,
+              onOpen: (e) => _open(context, ref, e),
+              // Moving the focus is enough to browse (remote-first), except
+              // into a locked category or away from an open page.
+              onFocus: (e) {
+                if (!e.locked && panelKey?.currentState?.canPop() != true) onSelect(e.key);
               },
             ),
           ),
         ),
-        const VerticalDivider(width: 1),
-        Expanded(child: FocusTraversalGroup(child: child)),
+        Expanded(child: FocusTraversalGroup(child: ContentPanel(navigatorKey: panelKey, child: child))),
       ],
+    );
+  }
+}
+
+/// Compact list with the size of each category and a filter behind the
+/// magnifier.
+class _SideList extends StatefulWidget {
+  const _SideList({
+    required this.title,
+    required this.entries,
+    required this.selected,
+    required this.onOpen,
+    required this.onFocus,
+  });
+
+  final String title;
+  final List<CategoryEntry> entries;
+  final String? selected;
+  final ValueChanged<CategoryEntry> onOpen;
+  final ValueChanged<CategoryEntry> onFocus;
+
+  @override
+  State<_SideList> createState() => _SideListState();
+}
+
+class _SideListState extends State<_SideList> {
+  final _filter = TextEditingController();
+  final _scroll = ScrollController();
+  bool _filtering = false;
+
+  @override
+  void dispose() {
+    _filter.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _toggleFilter() => setState(() {
+        _filtering = !_filtering;
+        _filter.clear();
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final query = normalizeQuery(_filter.text);
+    final entries =
+        query.isEmpty ? widget.entries : widget.entries.where((e) => normalizeQuery(e.name).contains(query)).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+        child: Row(children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(widget.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleLarge?.copyWith(fontSize: 18)),
+            ),
+          ),
+          IconButton(
+            tooltip: _filtering ? l.close : l.filterCategories,
+            icon: Icon(_filtering ? Icons.close : Icons.search, size: 20),
+            onPressed: _toggleFilter,
+          ),
+        ]),
+      ),
+      if (_filtering)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 12, 8),
+          child: TextField(
+            controller: _filter,
+            autofocus: true,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              hintText: l.filterCategories,
+            ),
+          ),
+        ),
+      const Padding(padding: EdgeInsets.only(right: 12), child: Divider()),
+      Expanded(
+        child: entries.isEmpty
+            ? EmptyState(message: l.searchNoResult, icon: Icons.search_off)
+            : Scrollbar(
+                controller: _scroll,
+                child: ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+                  child: ListView.builder(
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(4, 8, 12, 16),
+                    itemCount: entries.length,
+                    itemBuilder: (_, i) => _SideRow(
+                      entry: entries[i],
+                      selected: entries[i].key == widget.selected,
+                      onPressed: () => widget.onOpen(entries[i]),
+                      onFocus: () => widget.onFocus(entries[i]),
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    ]);
+  }
+}
+
+class _SideRow extends StatelessWidget {
+  const _SideRow({required this.entry, required this.selected, required this.onPressed, required this.onFocus});
+
+  final CategoryEntry entry;
+  final bool selected;
+  final VoidCallback onPressed;
+  final VoidCallback onFocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final name = splitDisplayName(entry.name);
+    final color = selected ? scheme.onSecondaryContainer : scheme.onSurface;
+    return FocusCard(
+      scale: 1.02,
+      borderRadius: 12,
+      autofocus: selected,
+      selected: selected,
+      onFocus: onFocus,
+      onPressed: onPressed,
+      semanticLabel: [name.title, if (entry.count != null) '${entry.count}', if (entry.locked) l.lockedCategory].join(', '),
+      child: Container(
+        // Mouse rows are compact; fingers and remotes need more (ERG-02).
+        height: theme.platform == TargetPlatform.windows ? 38 : 48,
+        decoration: selectedDecoration(scheme, selected, 10),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Row(children: [
+          if (entry.icon != null) ...[Icon(entry.icon, size: 18, color: color), const SizedBox(width: 8)],
+          if (name.tag != null) ...[TagBadge(name.tag!, onImage: false), const SizedBox(width: 8)],
+          Expanded(
+            child: Text(
+              name.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+            ),
+          ),
+          if (entry.locked)
+            Icon(Icons.lock, size: 16, color: scheme.onSurfaceVariant)
+          else if (entry.count != null) ...[const SizedBox(width: 6), CountBadge(entry.count!)],
+        ]),
+      ),
     );
   }
 }
@@ -145,8 +280,11 @@ class _CategorySelector extends StatelessWidget {
         button: true,
         label: l.chooseCategory,
         child: Material(
-          color: theme.colorScheme.secondaryContainer,
-          borderRadius: BorderRadius.circular(14),
+          color: theme.colorScheme.surfaceContainerHigh,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: theme.colorScheme.outlineVariant),
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => _pick(context),
@@ -167,7 +305,8 @@ class _CategorySelector extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text('${entries.length}', style: theme.textTheme.labelLarge),
+                  if (current?.count != null) CountBadge(current!.count!),
+                  const SizedBox(width: 6),
                   const Icon(Icons.expand_more),
                 ]),
               ),
@@ -308,7 +447,11 @@ class _CategoryPickerSheetState extends State<CategoryPickerSheet> {
                                   style: Theme.of(context).textTheme.bodyLarge,
                                 ),
                               ),
-                              if (entry.locked) Icon(Icons.lock, size: 18, semanticLabel: l.lockedCategory),
+                              if (entry.locked)
+                                Icon(Icons.lock, size: 18, semanticLabel: l.lockedCategory)
+                              else if (entry.count != null)
+                                CountBadge(entry.count!),
+                              if (isSelected) const SizedBox(width: 8),
                               if (isSelected) Icon(Icons.check, color: scheme.primary),
                             ]),
                           ),

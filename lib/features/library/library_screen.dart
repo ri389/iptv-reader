@@ -70,7 +70,7 @@ class _FavoritesTab extends ConsumerWidget {
     final items = ref.watch(_favoriteItemsProvider(account.id)).value ?? const [];
     final movies = items.where((i) => i.movie != null).toList();
     final series = items.where((i) => i.series != null).toList();
-    if (channels.isEmpty && items.isEmpty) return EmptyState(message: l.emptyFavorites, icon: Icons.star_border);
+    if (channels.isEmpty && items.isEmpty) return EmptyState(message: l.emptyFavorites, icon: Icons.favorite_border);
     return ListView(children: [
       CardRow(
         title: l.channels,

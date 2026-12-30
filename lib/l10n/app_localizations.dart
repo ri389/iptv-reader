@@ -1432,6 +1432,126 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ce QR code ne vient pas d’OPLI Player.'**
   String get linkCodeForeign;
+
+  /// No description provided for @nowPlaying.
+  ///
+  /// In fr, this message translates to:
+  /// **'En cours de lecture'**
+  String get nowPlaying;
+
+  /// No description provided for @closePlayer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer le lecteur'**
+  String get closePlayer;
+
+  /// No description provided for @fullscreen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plein écran'**
+  String get fullscreen;
+
+  /// No description provided for @exitFullscreen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter le plein écran'**
+  String get exitFullscreen;
+
+  /// No description provided for @playbackSpeed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vitesse de lecture'**
+  String get playbackSpeed;
+
+  /// No description provided for @episodes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Épisodes'**
+  String get episodes;
+
+  /// No description provided for @gridView.
+  ///
+  /// In fr, this message translates to:
+  /// **'Affichage en grille'**
+  String get gridView;
+
+  /// No description provided for @listView.
+  ///
+  /// In fr, this message translates to:
+  /// **'Affichage en liste'**
+  String get listView;
+
+  /// No description provided for @previousEpisode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Épisode précédent'**
+  String get previousEpisode;
+
+  /// No description provided for @nextEpisode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Épisode suivant'**
+  String get nextEpisode;
+
+  /// No description provided for @nextChannel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaîne suivante'**
+  String get nextChannel;
+
+  /// No description provided for @mute.
+  ///
+  /// In fr, this message translates to:
+  /// **'Couper le son'**
+  String get mute;
+
+  /// No description provided for @unmute.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rétablir le son'**
+  String get unmute;
+
+  /// No description provided for @everywhere.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout'**
+  String get everywhere;
+
+  /// No description provided for @back.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retour'**
+  String get back;
+
+  /// No description provided for @chooseChannel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez une chaîne'**
+  String get chooseChannel;
+
+  /// No description provided for @movieCategories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégories de films'**
+  String get movieCategories;
+
+  /// No description provided for @seriesCategories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégories de séries'**
+  String get seriesCategories;
+
+  /// No description provided for @liveCategories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégories de chaînes'**
+  String get liveCategories;
+
+  /// No description provided for @episodeCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 épisode} other{{count} épisodes}}'**
+  String episodeCount(int count);
 }
 
 class _AppLocalizationsDelegate

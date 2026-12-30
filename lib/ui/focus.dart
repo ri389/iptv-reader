@@ -58,6 +58,15 @@ class SelectKeyHandler {
   void dispose() => _timer?.cancel();
 }
 
+/// Blue tint, outline and soft glow of the current entry in menus and lists.
+BoxDecoration? selectedDecoration(ColorScheme scheme, bool selected, double radius) => !selected
+    ? null
+    : BoxDecoration(
+        color: scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: accent, width: 1.5),
+      );
+
 /// The building block of every list and grid: grows and glows when focused
 /// (ERG-01), opens on OK, click or tap, offers options on long press,
 /// right click or long touch.
@@ -73,6 +82,7 @@ class FocusCard extends StatefulWidget {
     this.borderRadius = 12,
     this.scale = 1.06,
     this.semanticLabel,
+    this.selected,
   });
 
   final Widget child;
@@ -84,6 +94,9 @@ class FocusCard extends StatefulWidget {
   final double borderRadius;
   final double scale;
   final String? semanticLabel;
+
+  /// Current entry of a menu or a list, for screen readers (ERG-08).
+  final bool? selected;
 
   @override
   State<FocusCard> createState() => _FocusCardState();
@@ -127,6 +140,7 @@ class _FocusCardState extends State<FocusCard> {
     final radius = BorderRadius.circular(widget.borderRadius);
     return Semantics(
       button: true,
+      selected: widget.selected,
       label: widget.semanticLabel,
       child: Focus(
         focusNode: widget.focusNode,
@@ -160,8 +174,8 @@ class _FocusCardState extends State<FocusCard> {
                 decoration: BoxDecoration(
                   borderRadius: radius,
                   border: Border.all(
-                    color: focused ? accent : (active ? accent.withValues(alpha: 0.4) : Colors.transparent),
-                    width: 3,
+                    color: focused ? accent : (active ? accent.withValues(alpha: 0.35) : Colors.transparent),
+                    width: 2,
                   ),
                   boxShadow: focused
                       ? [BoxShadow(color: accent.withValues(alpha: 0.55), blurRadius: 18, spreadRadius: 1)]

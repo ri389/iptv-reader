@@ -804,4 +804,72 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get linkCodeForeign => 'Ce QR code ne vient pas d’OPLI Player.';
+
+  @override
+  String get nowPlaying => 'En cours de lecture';
+
+  @override
+  String get closePlayer => 'Fermer le lecteur';
+
+  @override
+  String get fullscreen => 'Plein écran';
+
+  @override
+  String get exitFullscreen => 'Quitter le plein écran';
+
+  @override
+  String get playbackSpeed => 'Vitesse de lecture';
+
+  @override
+  String get episodes => 'Épisodes';
+
+  @override
+  String get gridView => 'Affichage en grille';
+
+  @override
+  String get listView => 'Affichage en liste';
+
+  @override
+  String get previousEpisode => 'Épisode précédent';
+
+  @override
+  String get nextEpisode => 'Épisode suivant';
+
+  @override
+  String get nextChannel => 'Chaîne suivante';
+
+  @override
+  String get mute => 'Couper le son';
+
+  @override
+  String get unmute => 'Rétablir le son';
+
+  @override
+  String get everywhere => 'Tout';
+
+  @override
+  String get back => 'Retour';
+
+  @override
+  String get chooseChannel => 'Choisissez une chaîne';
+
+  @override
+  String get movieCategories => 'Catégories de films';
+
+  @override
+  String get seriesCategories => 'Catégories de séries';
+
+  @override
+  String get liveCategories => 'Catégories de chaînes';
+
+  @override
+  String episodeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count épisodes',
+      one: '1 épisode',
+    );
+    return '$_temp0';
+  }
 }

@@ -5,6 +5,7 @@ import '../../app/providers.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
 import '../../ui/focus.dart';
+import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
 import '../library/library_screen.dart';
 import '../live/live_screen.dart';
@@ -13,8 +14,9 @@ import '../player/player_screen.dart';
 import '../vod/series_detail_screen.dart';
 import '../vod/vod_browser.dart';
 
-final _continueProvider = StreamProvider.autoDispose.family<List<ProgressRow>, int>((ref, accountId) =>
-    ref.watch(databaseProvider).watchContinueWatching(ref.watch(activeProfileIdProvider), accountId));
+final _continueProvider = StreamProvider.autoDispose.family<List<ProgressRow>, int>(
+  (ref, accountId) => ref.watch(databaseProvider).watchContinueWatching(ref.watch(activeProfileIdProvider), accountId),
+);
 
 final _recentChannelsProvider = StreamProvider.autoDispose.family<List<ChannelRow>, int>((ref, accountId) async* {
   final db = ref.watch(databaseProvider);
@@ -30,21 +32,22 @@ final _recentChannelsProvider = StreamProvider.autoDispose.family<List<ChannelRo
   }
 });
 
-final _recentVodProvider = FutureProvider.autoDispose.family<({List<MovieRow> movies, List<SeriesRow> series}), int>(
-  (ref, accountId) async {
-    final db = ref.watch(databaseProvider);
-    final exM = ref.watch(excludedCategoriesProvider((accountId: accountId, kind: ContentKind.movie))) ?? const {};
-    final exS = ref.watch(excludedCategoriesProvider((accountId: accountId, kind: ContentKind.series))) ?? const {};
-    // Refreshed when a sync finishes.
-    ref.watch(syncProgressProvider(accountId).select((p) => p.value?.done));
-    final movies = await db.recentMovies(accountId, limit: 40);
-    final series = await db.recentSeries(accountId, limit: 40);
-    return (
-      movies: movies.where((m) => !exM.contains(m.categoryId)).take(20).toList(),
-      series: series.where((s) => !exS.contains(s.categoryId)).take(20).toList(),
-    );
-  },
-);
+final _recentVodProvider = FutureProvider.autoDispose.family<({List<MovieRow> movies, List<SeriesRow> series}), int>((
+  ref,
+  accountId,
+) async {
+  final db = ref.watch(databaseProvider);
+  final exM = ref.watch(excludedCategoriesProvider((accountId: accountId, kind: ContentKind.movie))) ?? const {};
+  final exS = ref.watch(excludedCategoriesProvider((accountId: accountId, kind: ContentKind.series))) ?? const {};
+  // Refreshed when a sync finishes.
+  ref.watch(syncProgressProvider(accountId).select((p) => p.value?.done));
+  final movies = await db.recentMovies(accountId, limit: 40);
+  final series = await db.recentSeries(accountId, limit: 40);
+  return (
+    movies: movies.where((m) => !exM.contains(m.categoryId)).take(20).toList(),
+    series: series.where((s) => !exS.contains(s.categoryId)).take(20).toList(),
+  );
+});
 
 /// Plays a "continue watching" entry straight away (ACC-01).
 Future<void> resumeEntry(BuildContext context, WidgetRef ref, AccountRow account, ProgressRow p) async {
@@ -52,7 +55,9 @@ Future<void> resumeEntry(BuildContext context, WidgetRef ref, AccountRow account
   final start = p.positionMs > 0 ? Duration(milliseconds: p.positionMs) : null;
   if (p.kind == ContentKind.movie.index) {
     final movie = await db.movieByKey(account.id, p.stableKey);
-    if (movie != null && context.mounted) await openPlayer(context, MoviePlayRequest(account, movie: movie, start: start));
+    if (movie != null && context.mounted) {
+      await openPlayer(context, MoviePlayRequest(account, movie: movie, start: start));
+    }
     return;
   }
   if (p.kind == ContentKind.episode.index && p.seriesKey != null) {
@@ -63,8 +68,11 @@ Future<void> resumeEntry(BuildContext context, WidgetRef ref, AccountRow account
       final index = details.episodes.indexWhere((e) => e.key == p.stableKey);
       if (!context.mounted) return;
       if (index < 0) {
-        await Navigator.of(context)
-            .push(MaterialPageRoute<void>(builder: (_) => SeriesDetailScreen(account: account, series: series)));
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => SeriesDetailScreen(account: account, series: series),
+          ),
+        );
       } else {
         await openPlayer(
           context,
@@ -78,10 +86,10 @@ Future<void> resumeEntry(BuildContext context, WidgetRef ref, AccountRow account
 }
 
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key, required this.account, required this.onOpenTab});
+  const HomeScreen({super.key, required this.account, required this.onOpenLive});
 
   final AccountRow account;
-  final ValueChanged<int> onOpenTab;
+  final VoidCallback onOpenLive;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -90,6 +98,7 @@ class HomeScreen extends ConsumerWidget {
     final recent = ref.watch(_recentChannelsProvider(account.id)).value ?? const [];
     final favChannels = ref.watch(favoriteChannelsProvider(account.id)).value ?? const [];
     final vod = ref.watch(_recentVodProvider(account.id)).value;
+    final wide = isWide(context);
     final empty = cont.isEmpty && recent.isEmpty && favChannels.isEmpty && (vod?.movies.isEmpty ?? true);
 
     return FocusTraversalGroup(
@@ -99,22 +108,27 @@ class HomeScreen extends ConsumerWidget {
           _ExpiryBanner(account: account),
           Padding(
             padding: EdgeInsets.fromLTRB(pageGutter(context), 16, pageGutter(context), 0),
-            child: Row(children: [
-              Expanded(
-                child: Text(
-                  account.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    wide ? l.navHome : account.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
                 ),
-              ),
-              TvButton(
-                label: l.favoritesAndHistory,
-                icon: Icons.bookmarks_outlined,
-                onPressed: () => Navigator.of(context)
-                    .push(MaterialPageRoute<void>(builder: (_) => LibraryScreen(account: account))),
-              ),
-            ]),
+                // The side menu already leads there on wide screens.
+                if (!wide)
+                  TvButton(
+                    label: l.favoritesAndHistory,
+                    icon: Icons.bookmarks_outlined,
+                    onPressed: () =>
+                        Navigator.of(context)
+                            .push(MaterialPageRoute<void>(builder: (_) => LibraryScreen(account: account))),
+                  ),
+              ],
+            ),
           ),
           if (empty)
             SizedBox(
@@ -124,12 +138,7 @@ class HomeScreen extends ConsumerWidget {
                   : EmptyState(
                       message: l.homeEmpty,
                       icon: Icons.live_tv,
-                      action: TvButton(
-                        label: l.navLive,
-                        icon: Icons.live_tv,
-                        autofocus: true,
-                        onPressed: () => onOpenTab(1),
-                      ),
+                      action: TvButton(label: l.navLive, icon: Icons.live_tv, autofocus: true, onPressed: onOpenLive),
                     ),
             ),
           CardRow(
@@ -225,19 +234,23 @@ class _ChannelCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: NetImage(channel.logo, width: 150, fit: BoxFit.contain, placeholderIcon: Icons.live_tv)),
+            Expanded(
+              child: NetImage(channel.logo, width: 150, fit: BoxFit.contain, placeholderIcon: Icons.live_tv),
+            ),
             const SizedBox(height: 8),
-            Row(children: [
-              if (name.tag != null) ...[TagBadge(name.tag!, onImage: false), const SizedBox(width: 6)],
-              Expanded(
-                child: Text(
-                  name.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+            Row(
+              children: [
+                if (name.tag != null) ...[TagBadge(name.tag!, onImage: false), const SizedBox(width: 6)],
+                Expanded(
+                  child: Text(
+                    name.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
           ],
         ),
       ),
@@ -275,11 +288,13 @@ class _ExpiryBanner extends StatelessWidget {
         color: days <= 1 ? scheme.errorContainer : scheme.tertiaryContainer,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(children: [
-        const Icon(Icons.event_busy),
-        const SizedBox(width: 12),
-        Expanded(child: Text(text)),
-      ]),
+      child: Row(
+        children: [
+          const Icon(Icons.event_busy),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text)),
+        ],
+      ),
     );
   }
 }
