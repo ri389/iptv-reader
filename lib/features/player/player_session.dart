@@ -142,6 +142,12 @@ class PlayerSession extends ChangeNotifier {
   /// One of several videos on screen: keeps less in memory.
   final bool secondary;
 
+  /// Opened beyond what the account allows: gives up after a few cuts instead
+  /// of taking the place of the other videos again and again.
+  bool beyondLimit = false;
+  int _cuts = 0;
+  static const maxCutsBeyondLimit = 3;
+
   /// Told when a player opens and closes.
   final void Function(bool active)? onActive;
   final AppDatabase db;
@@ -390,6 +396,10 @@ class PlayerSession extends ChangeNotifier {
       _fail(kind);
       return;
     }
+    if (beyondLimit && ++_cuts >= maxCutsBeyondLimit) {
+      _fail(PlaybackError.tooManyConnections);
+      return;
+    }
     if (reconnectAttempt >= maxReconnects) {
       _fail(kind);
       return;
@@ -422,6 +432,7 @@ class PlayerSession extends ChangeNotifier {
 
   Future<void> retry() {
     reconnectAttempt = 0;
+    _cuts = 0;
     return _open(resumeAt: isLive ? null : _lastPosition);
   }
 
@@ -634,6 +645,7 @@ class PlayerSession extends ChangeNotifier {
       return jumpTo(next.index);
     }
     final save = saveProgress();
+    _cuts = 0;
     _request = next;
     _lastPosition = Duration.zero;
     _previousIndex = null;

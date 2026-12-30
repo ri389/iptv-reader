@@ -128,14 +128,35 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
   int _used(int accountId, {_Tile? except}) =>
       _tiles.where((t) => t != except && t.session.request.account.id == accountId).length;
 
-  /// Accounts that allow one more stream, or the same number when [replaced]
-  /// gives its place.
-  List<AccountRow> _accountsWithRoom({_Tile? replaced}) => [
-    for (final a in ref.read(accountsProvider).value ?? const <AccountRow>[])
-      if (freeConnections(a.maxConnections, _used(a.id, except: replaced)) != 0) a,
-  ];
+  List<AccountRow> get _accounts => ref.read(accountsProvider).value ?? const [];
 
-  Future<LivePlayRequest?> _pick(List<AccountRow> accounts, _Tile near) async {
+  /// One more stream of [a] would pass what its provider announces, not
+  /// counting [replaced], which gives its place.
+  bool _beyond(AccountRow a, {_Tile? replaced}) =>
+      freeConnections(a.maxConnections, _used(a.id, except: replaced)) == 0;
+
+  /// The provider decides in the end, so this warns and lets the user try.
+  Future<bool> _acceptsBeyond(AccountRow a) async {
+    final l = context.l10n;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Text(l.multiLimit(a.maxConnections ?? 1)),
+        ),
+        actions: [
+          TextButton(autofocus: true, onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l.tryAnyway)),
+        ],
+      ),
+    );
+    return yes ?? false;
+  }
+
+  Future<LivePlayRequest?> _pick(_Tile near) async {
+    final accounts = _accounts;
+    if (accounts.isEmpty) return null;
     _hideTimer?.cancel();
     _picking = true;
     final request = near.session.request;
@@ -161,13 +182,15 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
     return LivePlayRequest(r.account, channels: [...r.channels]..[r.index] = light, index: r.index);
   }
 
-  Future<void> _add() async {
+  /// [warned]: the limit was written next to the button.
+  Future<void> _add({bool warned = false}) async {
     if (_tiles.length >= maxScreens || _picking) return;
-    final accounts = _accountsWithRoom();
-    if (accounts.isEmpty) return showMessage(context, _limitText());
-    final request = await _pick(accounts, _active);
+    final request = await _pick(_active);
     if (request == null || !mounted) return;
-    final tile = _Tile(createSession(ref, request, secondary: true));
+    final beyond = _beyond(request.account);
+    if (beyond && !warned && !await _acceptsBeyond(request.account)) return;
+    if (!mounted) return;
+    final tile = _Tile(createSession(ref, request, secondary: true)..beyondLimit = beyond);
     // Silent from the start; the sound stays where it is.
     unawaited(tile.session.player.setVolume(0));
     unawaited(tile.session.start());
@@ -179,13 +202,16 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
 
   Future<void> _change(_Tile t) async {
     if (_picking) return;
-    final accounts = _accountsWithRoom(replaced: t);
-    if (accounts.isEmpty) return showMessage(context, _limitText());
-    final request = await _pick(accounts, t);
+    final request = await _pick(t);
     if (request == null || !mounted || !_tiles.contains(t)) return;
+    final beyond = _beyond(request.account, replaced: t);
+    // Same account, same number of streams: already accepted.
+    final sameAccount = request.account.id == t.session.request.account.id;
+    if (beyond && !sameAccount && !await _acceptsBeyond(request.account)) return;
+    if (!mounted || !_tiles.contains(t)) return;
     if (t.session == widget.session && !t.session.isLive) {
       // A film goes back to its page afterwards: it keeps its own player.
-      final tile = _Tile(createSession(ref, request, secondary: true));
+      final tile = _Tile(createSession(ref, request, secondary: true)..beyondLimit = beyond);
       await t.session.suspend();
       if (!mounted) return tile.session.dispose();
       setState(() {
@@ -196,6 +222,7 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
       _applySound();
       unawaited(tile.session.start());
     } else {
+      if (t.session != widget.session) t.session.beyondLimit = beyond;
       unawaited(t.session.switchTo(request));
     }
   }
@@ -224,8 +251,6 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
     setState(() => _large = !_large);
     _showControls();
   }
-
-  String _limitText() => context.l10n.multiLimit(_active.session.request.account.maxConnections ?? 1);
 
   // ---- controls ---------------------------------------------------------------------------
 
@@ -301,8 +326,11 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     // Kept up to date for the limits read on demand.
-    ref.watch(accountsProvider);
+    final accounts = ref.watch(accountsProvider).value ?? const <AccountRow>[];
     final alone = _tiles.length == 1;
+    final note = accounts.isNotEmpty && accounts.every(_beyond)
+        ? l.multiLimit(_active.session.request.account.maxConnections ?? 1)
+        : null;
     return PopScope(
       canPop: !_large,
       onPopInvokedWithResult: (didPop, _) {
@@ -326,9 +354,7 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
                   if (alone)
                     Positioned.fromRect(
                       rect: spots[1],
-                      child: _accountsWithRoom().isEmpty
-                          ? _Limit(text: _limitText())
-                          : _AddPanel(label: l.addChannel, onPressed: _add),
+                      child: _AddPanel(note: note, onPressed: () => _add(warned: note != null)),
                     ),
                   Align(alignment: Alignment.topCenter, child: _fade(_topBar())),
                 ],
@@ -500,31 +526,34 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
 }
 
 class _AddPanel extends StatelessWidget {
-  const _AddPanel({required this.label, required this.onPressed});
+  const _AddPanel({required this.note, required this.onPressed});
 
-  final String label;
+  /// What may go wrong with one more stream.
+  final String? note;
   final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Theme.of(context).colorScheme.surfaceContainerLow,
-    child: Center(child: TvButton(label: label, icon: Icons.add_rounded, primary: true, onPressed: onPressed)),
-  );
-}
-
-class _Limit extends StatelessWidget {
-  const _Limit({required this.text});
-
-  final String text;
 
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: Theme.of(context).colorScheme.surfaceContainerLow,
     child: Center(
       child: SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: EmptyState(message: text, icon: Icons.lock_outline_rounded),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TvButton(label: context.l10n.addChannel, icon: Icons.add_rounded, primary: true, onPressed: onPressed),
+            if (note != null) ...[
+              const SizedBox(height: 16),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Text(
+                  note!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     ),

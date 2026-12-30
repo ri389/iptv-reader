@@ -481,6 +481,7 @@
   "showAllScreens": "Revenir à tous les écrans",
   "removeScreen": "Retirer cet écran",
   "lighterQuality": "Passer en qualité légère",
-  "multiLimit": "{count, plural, =1{Votre abonnement n’autorise qu’une lecture à la fois. Pour suivre plusieurs chaînes, il faut un abonnement à plusieurs connexions ou un deuxième compte dans l’application.} other{Votre abonnement n’autorise que {count} lectures à la fois. Pour en suivre plus, ajoutez un autre compte dans l’application.}}",
+  "multiLimit": "{count, plural, =1{Votre abonnement annonce une seule lecture à la fois. Vous pouvez essayer d’en ajouter, mais le fournisseur risque de tout couper, y compris la chaîne en cours.} other{Votre abonnement annonce {count} lectures à la fois. Au-delà, le fournisseur risque de tout couper, y compris les chaînes en cours.}}",
+  "tryAnyway": "Essayer quand même",
   "@multiLimit": {"placeholders": {"count": {"type": "int"}}}
 }

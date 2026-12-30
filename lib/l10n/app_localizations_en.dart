@@ -895,9 +895,12 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'Your subscription allows only $count streams at a time. To follow more, add another account in the app.',
-      one: 'Your subscription allows only one stream at a time. To follow several channels, you need a subscription with several connections or a second account in the app.',
+          'Your subscription announces $count streams at a time. Beyond that, the provider may cut everything, including the current channels.',
+      one: 'Your subscription announces only one stream at a time. You can try to add more, but the provider may cut everything, including the current channel.',
     );
     return '$_temp0';
   }
+
+  @override
+  String get tryAnyway => 'Try anyway';
 }

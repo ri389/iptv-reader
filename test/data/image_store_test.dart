@@ -25,7 +25,16 @@ void main() {
 
   tearDown(() async {
     await server.close(force: true);
-    await dir.delete(recursive: true);
+    // Windows may hold a file just written for a moment.
+    for (var i = 0; ; i++) {
+      try {
+        await dir.delete(recursive: true);
+        break;
+      } on FileSystemException {
+        if (i >= 20) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
   });
 
   String url(int i) => 'http://127.0.0.1:${server.port}/$i.jpg';

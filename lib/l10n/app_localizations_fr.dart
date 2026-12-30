@@ -904,9 +904,12 @@ class AppLocalizationsFr extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'Votre abonnement n’autorise que $count lectures à la fois. Pour en suivre plus, ajoutez un autre compte dans l’application.',
-      one: 'Votre abonnement n’autorise qu’une lecture à la fois. Pour suivre plusieurs chaînes, il faut un abonnement à plusieurs connexions ou un deuxième compte dans l’application.',
+          'Votre abonnement annonce $count lectures à la fois. Au-delà, le fournisseur risque de tout couper, y compris les chaînes en cours.',
+      one: 'Votre abonnement annonce une seule lecture à la fois. Vous pouvez essayer d’en ajouter, mais le fournisseur risque de tout couper, y compris la chaîne en cours.',
     );
     return '$_temp0';
   }
+
+  @override
+  String get tryAnyway => 'Essayer quand même';
 }

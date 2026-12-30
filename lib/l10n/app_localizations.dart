@@ -1604,8 +1604,14 @@ abstract class AppLocalizations {
   /// No description provided for @multiLimit.
   ///
   /// In fr, this message translates to:
-  /// **'{count, plural, =1{Votre abonnement n’autorise qu’une lecture à la fois. Pour suivre plusieurs chaînes, il faut un abonnement à plusieurs connexions ou un deuxième compte dans l’application.} other{Votre abonnement n’autorise que {count} lectures à la fois. Pour en suivre plus, ajoutez un autre compte dans l’application.}}'**
+  /// **'{count, plural, =1{Votre abonnement annonce une seule lecture à la fois. Vous pouvez essayer d’en ajouter, mais le fournisseur risque de tout couper, y compris la chaîne en cours.} other{Votre abonnement annonce {count} lectures à la fois. Au-delà, le fournisseur risque de tout couper, y compris les chaînes en cours.}}'**
   String multiLimit(int count);
+
+  /// No description provided for @tryAnyway.
+  ///
+  /// In fr, this message translates to:
+  /// **'Essayer quand même'**
+  String get tryAnyway;
 }
 
 class _AppLocalizationsDelegate
