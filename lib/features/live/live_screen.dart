@@ -209,15 +209,9 @@ class ChannelTile extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                     ),
-                    if (channel.archiveDays > 0) ...[
-                      Icon(Icons.history, size: 16, color: theme.colorScheme.secondary),
-                      const SizedBox(width: 4),
-                      Text(l.replayDays(channel.archiveDays), style: theme.textTheme.labelSmall),
-                      const SizedBox(width: 8),
-                    ],
                     if (favorite) Icon(Icons.star, size: 18, color: theme.colorScheme.primary),
                   ]),
-                  if (current != null || name.tag != null) ...[
+                  if (current != null || name.tag != null || channel.archiveDays > 0) ...[
                     const SizedBox(height: 4),
                     Row(children: [
                       if (name.tag != null) ...[TagBadge(name.tag!, onImage: false), const SizedBox(width: 8)],
@@ -230,6 +224,21 @@ class ChannelTile extends ConsumerWidget {
                             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                           ),
                         ),
+                      // On this line, never beside the name: channels of one
+                      // bouquet differ only by the end of their name.
+                      if (channel.archiveDays > 0) ...[
+                        if (current != null) const SizedBox(width: 8),
+                        Icon(
+                          Icons.history,
+                          size: 16,
+                          color: theme.colorScheme.secondary,
+                          semanticLabel: current == null ? null : l.replayDays(channel.archiveDays),
+                        ),
+                        if (current == null) ...[
+                          const SizedBox(width: 4),
+                          Text(l.replayDays(channel.archiveDays), style: theme.textTheme.labelSmall),
+                        ],
+                      ],
                     ]),
                   ],
                   if (current != null) ...[
