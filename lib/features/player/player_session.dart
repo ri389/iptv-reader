@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+import 'package:flutter/foundation.dart' show TargetPlatform, debugPrint, defaultTargetPlatform, kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -72,7 +72,15 @@ class PlayerSession extends ChangeNotifier {
   /// cache". The 64 MB memory buffer is enough for live and VOD.
   late final Future<void> _configured = () async {
     final native = player.platform;
-    if (native is NativePlayer) await native.setProperty('cache-on-disk', 'no');
+    if (native is! NativePlayer) return;
+    await native.setProperty('cache-on-disk', 'no');
+    // Surround mixed down to two speakers would otherwise clip.
+    await native.setProperty('audio-normalize-downmix', 'yes');
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      // media_kit picks OpenSL ES, deprecated and run on a tiny low-latency
+      // buffer; AudioTrack is meant for media. OpenSL stays as a fallback.
+      await native.setProperty('ao', 'audiotrack,opensles');
+    }
   }();
 
   final AppDatabase db;
