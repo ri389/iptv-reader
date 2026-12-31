@@ -1,7 +1,7 @@
 /** The published version. Change these lines for each release. */
 export const version = '1.0.0';
 
-const base = `https://github.com/ri389/opliplayer/releases/download/v${version}`;
+const base = `https://github.com/ri389/iptv-reader/releases/download/v${version}`;
 
 export type Platform = 'windows' | 'android';
 
