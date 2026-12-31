@@ -284,6 +284,22 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
 class _Rail extends ConsumerWidget {
   const _Rail({required this.destinations, required this.selected, required this.onSelect});
 
+  /// Up and down stay in the menu: from its last entry, the arrow would jump
+  /// to whatever is lower in the page.
+  static KeyEventResult _onKey(FocusNode menu, KeyEvent e) {
+    final step = switch (e.logicalKey) {
+      LogicalKeyboardKey.arrowDown => 1,
+      LogicalKeyboardKey.arrowUp => -1,
+      _ => 0,
+    };
+    if (step == 0 || e is KeyUpEvent) return KeyEventResult.ignored;
+    final entries = menu.traversalDescendants.toList()..sort((a, b) => a.rect.top.compareTo(b.rect.top));
+    final now = entries.indexWhere((n) => n.hasFocus);
+    if (now < 0) return KeyEventResult.ignored;
+    entries[(now + step).clamp(0, entries.length - 1)].requestFocus();
+    return KeyEventResult.handled;
+  }
+
   final Map<AppTab, (IconData, IconData, String)> destinations;
   final AppTab selected;
   final ValueChanged<AppTab> onSelect;
@@ -300,9 +316,13 @@ class _Rail extends ConsumerWidget {
           selected: t == selected,
           onPressed: () => onSelect(t),
         );
-    return SizedBox(
-      width: labels ? 96 : 76,
-      child: Column(children: [
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: _onKey,
+      child: SizedBox(
+        width: labels ? 96 : 76,
+        child: Column(children: [
         const SizedBox(height: 14),
         const AppLogo(),
         Expanded(
@@ -335,6 +355,7 @@ class _Rail extends ConsumerWidget {
         button(AppTab.settings),
         const SizedBox(height: 14),
       ]),
+      ),
     );
   }
 }

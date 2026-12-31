@@ -155,6 +155,10 @@ void main() {
     expect(selected().left, greaterThan(96));
     await press(LogicalKeyboardKey.arrowLeft, 5);
     expect(selected().right, lessThan(97));
+    // Down stops on the last entry of the menu.
+    await press(LogicalKeyboardKey.arrowDown, 8);
+    expect(selected().right, lessThan(97));
+    expect(selected().top, greaterThan(400));
 
     await press(LogicalKeyboardKey.arrowRight, 1);
     expect(selected().left, greaterThan(90));
