@@ -150,6 +150,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .file ol { margin-top: 24px; padding-left: 1.3em; color: #e6eeff; }
 .file li { padding-left: 6px; margin-bottom: 10px; }
 .file li::marker { font: 700 1em var(--display); color: var(--white); }
+.other { margin-top: 20px; color: #e6eeff; }
+.other a { color: var(--white); }
 .apple { margin-top: 32px; }
 @media (min-width: 800px) { .files { grid-template-columns: 1fr 1fr; } }
 

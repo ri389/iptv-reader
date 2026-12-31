@@ -24,7 +24,7 @@ export class Questions {
     },
     {
       q: 'Est-ce que ça marche sur Android TV ?',
-      a: 'L’application a une interface pour télécommande, mais elle n’a pas encore été essayée sur une vraie télé. Les boîtiers en 32 bits ne sont pas pris en charge.',
+      a: 'L’application a une interface pour télécommande, mais elle n’a pas encore été essayée sur une vraie télé. Pour un boîtier en 32 bits, prenez la version 32 bits.',
     },
     {
       q: 'Comment faire une mise à jour ?',

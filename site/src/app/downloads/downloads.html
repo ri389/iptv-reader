@@ -14,13 +14,14 @@
       </article>
       <article class="file">
         <h3>Android</h3>
-        <p class="needs">Android 7 ou plus récent, 64 bits. Sur certains téléphones d’entrée de gamme, encore en 32 bits, l’installation est refusée.</p>
+        <p class="needs">Android 7 ou plus récent.</p>
         <a class="button solid" [href]="files.android.url">Télécharger pour Android ({{ files.android.size }})</a>
         <ol>
           <li>Ouvrez le fichier APK téléchargé.</li>
           <li>Android demande d’autoriser l’installation depuis votre navigateur : acceptez, puis revenez en arrière.</li>
           <li>Touchez « Installer ».</li>
         </ol>
+        <p class="other">Si Android refuse l’installation, votre appareil est sans doute en 32 bits : prenez la <a [href]="android32.url">version 32 bits ({{ android32.size }})</a>.</p>
       </article>
     </div>
     <p class="apple">Il n’y a pas encore de version pour iPhone, iPad ou Mac.</p>

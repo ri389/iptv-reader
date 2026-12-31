@@ -33,6 +33,16 @@ ISCC /DAppVersion=1.0.0 "/DCrtDir=<Visual Studio>\VC\Redist\MSVC\<version>\x64\M
 
 Le résultat est dans `build\installer`.
 
+## APK Android
+
+```sh
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+```
+
+La signature vient de `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), qui n'est
+jamais dans le dépôt. Sans ce fichier, l'APK est signé avec la clé de test : ne pas le publier, il ne pourrait pas
+mettre à jour l'application installée. Pour vérifier : `apksigner verify --print-certs` doit afficher `CN=IPTV Reader`.
+
 ## Site de présentation
 
 Le site (Angular, pages statiques) est dans [site/](site/README.md).

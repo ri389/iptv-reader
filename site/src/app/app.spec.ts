@@ -35,7 +35,12 @@ describe('page', () => {
     const links = [...(await page()).querySelectorAll<HTMLAnchorElement>('.downloads a.button')].map((a) => a.href);
     expect(links.length).toBe(2);
     expect(links[0]).toMatch(/Setup\.exe$/);
-    expect(links[1]).toMatch(/\.apk$/);
+    expect(links[1]).toMatch(/\d\.apk$/);
+  });
+
+  it('offers the 32-bit Android version', async () => {
+    const link = (await page()).querySelector<HTMLAnchorElement>('.downloads .other a')!;
+    expect(link.href).toMatch(/-32bits\.apk$/);
   });
 
   it('changes channel by click, keyboard and remote, and wraps around', async () => {
