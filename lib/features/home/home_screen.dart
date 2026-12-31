@@ -3,29 +3,46 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../data/db/database.dart';
+import '../../data/downloads/download_service.dart';
 import '../../data/kinds.dart';
 import '../../ui/focus.dart';
 import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
+import '../common/catalog_empty.dart';
+import '../downloads/download_actions.dart';
 import '../live/live_screen.dart';
 import '../player/play_request.dart';
 import '../player/player_screen.dart';
 import '../vod/series_detail_screen.dart';
 import '../vod/vod_browser.dart';
 
-final _continueProvider = StreamProvider.autoDispose.family<List<ProgressRow>, int>(
+final _startedProvider = StreamProvider.autoDispose.family<List<ProgressRow>, int>(
   (ref, accountId) => ref.watch(databaseProvider).watchContinueWatching(ref.watch(activeProfileIdProvider), accountId),
+);
+
+/// PAR-03: what is locked or hidden is not offered here.
+final _continueProvider = FutureProvider.autoDispose.family<List<ProgressRow>, int>(
+  (ref, accountId) async => visibleEntries(ref, accountId, await ref.watch(_startedProvider(accountId).future)),
+);
+
+/// The same for the home screen of a TV, which anyone sees.
+final publicContinueProvider = FutureProvider.autoDispose.family<List<ProgressRow>, int>(
+  (ref, accountId) async =>
+      visibleEntries(ref, accountId, await ref.watch(_startedProvider(accountId).future), asLocked: true),
 );
 
 final _recentChannelsProvider = StreamProvider.autoDispose.family<List<ChannelRow>, int>((ref, accountId) async* {
   final db = ref.watch(databaseProvider);
   final excluded = ref.watch(excludedCategoriesProvider((accountId: accountId, kind: ContentKind.live)));
+  final hidden = ref.watch(hiddenKeysProvider(accountId));
   await for (final rows in db.watchRecentChannels(ref.watch(activeProfileIdProvider), accountId)) {
     final out = <ChannelRow>[];
     for (final r in rows) {
       final ch = await db.channelByKey(accountId, r.stableKey);
       // PAR-03: locked content stays off the home screen.
-      if (ch != null && excluded != null && !excluded.contains(ch.categoryId)) out.add(ch);
+      if (ch != null && excluded != null && !excluded.contains(ch.categoryId) && !hidden.contains(ch.variantKey)) {
+        out.add(ch);
+      }
     }
     yield out;
   }
@@ -51,17 +68,32 @@ final _recentVodProvider = FutureProvider.autoDispose.family<({List<MovieRow> mo
 /// Plays a "continue watching" entry straight away (ACC-01).
 Future<void> resumeEntry(BuildContext context, WidgetRef ref, AccountRow account, ProgressRow p) async {
   final db = ref.read(databaseProvider);
+  Future<bool> playIfDownloaded() async {
+    final kind = ContentKind.values[p.kind];
+    final d = await db.downloadOf(account.id, kind, p.stableKey);
+    if (d == null || statusOf(d) != DownloadStatus.done || !context.mounted) return false;
+    await playDownload(context, ref, account, d);
+    return true;
+  }
+
   final start = p.positionMs > 0 ? Duration(milliseconds: p.positionMs) : null;
   if (p.kind == ContentKind.movie.index) {
     final movie = await db.movieByKey(account.id, p.stableKey);
-    if (movie != null && context.mounted) {
+    if (movie == null) {
+      await playIfDownloaded();
+      return;
+    }
+    if (context.mounted) {
       await openPlayer(context, MoviePlayRequest(account, movie: movie, start: start));
     }
     return;
   }
   if (p.kind == ContentKind.episode.index && p.seriesKey != null) {
     final series = await db.seriesByKey(account.id, p.seriesKey!);
-    if (series == null) return;
+    if (series == null) {
+      await playIfDownloaded();
+      return;
+    }
     try {
       final details = await ref.read(contentServiceProvider).seriesDetails(account, series);
       final index = details.episodes.indexWhere((e) => e.key == p.stableKey);
@@ -79,6 +111,8 @@ Future<void> resumeEntry(BuildContext context, WidgetRef ref, AccountRow account
         );
       }
     } catch (e) {
+      // Without the network, the file on the device is enough.
+      if (await playIfDownloaded()) return;
       if (context.mounted) showMessage(context, failureMessage(context.l10n, e));
     }
   }
@@ -118,7 +152,7 @@ class HomeScreen extends ConsumerWidget {
             SizedBox(
               height: 320,
               child: account.lastSyncAt == null
-                  ? EmptyState(message: l.catalogLoading, icon: Icons.live_tv)
+                  ? CatalogEmpty(account: account, icon: Icons.live_tv)
                   : EmptyState(
                       message: l.homeEmpty,
                       icon: Icons.live_tv,

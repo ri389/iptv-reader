@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../accounts/url_vault.dart';
 import '../db/database.dart';
 import '../sources/content_rules.dart';
 import '../sources/models.dart';
@@ -12,9 +13,10 @@ import '../sources/models.dart';
 /// catalog stays until the new one is complete (SYN-09) and usage data is
 /// never touched (SYN-06).
 class CatalogWriter {
-  CatalogWriter(this.db, {this.chunkSize = 2000});
+  CatalogWriter(this.db, {required this.vault, this.chunkSize = 2000});
 
   final AppDatabase db;
+  final UrlVault vault;
   final int chunkSize;
 
   Future<void> write(int accountId, SourceCatalog catalog, {void Function(double)? onProgress}) async {
@@ -70,8 +72,9 @@ class CatalogWriter {
     });
 
     await _chunked(c.channels, (chunk) async {
+      final urls = await vault.sealAll([for (final ch in chunk) ch.streamUrl]);
       await db.batch((b) => b.insertAll(db.channels, [
-            for (final ch in chunk)
+            for (final (i, ch) in chunk.indexed)
               ChannelsCompanion.insert(
                 accountId: accountId,
                 externalId: ch.externalId,
@@ -85,15 +88,16 @@ class CatalogWriter {
                 epgId: Value(ch.epgId),
                 archiveDays: Value(ch.archiveDays),
                 sortOrder: ch.sortOrder,
-                streamUrl: Value(ch.streamUrl),
+                streamUrl: Value(urls[i]),
               ),
           ]));
       report(chunk.length);
     });
 
     await _chunked(c.movies, (chunk) async {
+      final urls = await vault.sealAll([for (final m in chunk) m.streamUrl]);
       await db.batch((b) => b.insertAll(db.movies, [
-            for (final m in chunk)
+            for (final (i, m) in chunk.indexed)
               MoviesCompanion.insert(
                 accountId: accountId,
                 externalId: m.externalId,
@@ -108,7 +112,7 @@ class CatalogWriter {
                 extension: Value(m.extension),
                 addedAt: Value(m.addedAt),
                 sortOrder: m.sortOrder,
-                streamUrl: Value(m.streamUrl),
+                streamUrl: Value(urls[i]),
               ),
           ]));
       report(chunk.length);
@@ -136,8 +140,9 @@ class CatalogWriter {
     });
 
     await _chunked(c.episodes, (chunk) async {
+      final urls = await vault.sealAll([for (final e in chunk) e.streamUrl]);
       await db.batch((b) => b.insertAll(db.episodes, [
-            for (final e in chunk)
+            for (final (i, e) in chunk.indexed)
               EpisodesCompanion.insert(
                 accountId: accountId,
                 seriesId: e.seriesId ?? '',
@@ -147,7 +152,7 @@ class CatalogWriter {
                 title: e.title,
                 extension: Value(e.extension),
                 image: Value(e.image),
-                streamUrl: Value(e.streamUrl),
+                streamUrl: Value(urls[i]),
               ),
           ]));
       report(chunk.length);

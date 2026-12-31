@@ -1,18 +1,24 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../data/catalog/languages.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
 import '../../data/link/link_store.dart';
+import '../../data/playback_settings.dart';
 import '../../data/sync/sync_service.dart';
+import '../../ui/cached_image.dart';
 import '../../ui/focus.dart';
 import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
 import '../accounts/add_account_screen.dart';
+import '../downloads/download_actions.dart';
 import '../link/link_screens.dart';
 import '../parental/category_prefs_screen.dart';
 import '../parental/pin_dialogs.dart';
@@ -22,6 +28,9 @@ final _syncIntervalProvider = StreamProvider<int>((ref) => ref
     .watch(databaseProvider)
     .watchSetting(SyncService.intervalKey)
     .map((v) => int.tryParse(v ?? '') ?? SyncService.defaultIntervalHours));
+
+/// Pictures kept on the device (REG-05).
+final _cacheSizeProvider = FutureProvider.autoDispose<int>((ref) => imageStore.size());
 
 /// Settings as a page of their own, on phones.
 class SettingsPage extends ConsumerWidget {
@@ -58,6 +67,24 @@ class SettingsScreen extends ConsumerWidget {
         options.where((o) => o.$1 == value).firstOrNull?.$2 ?? options.first.$2;
     final intervals = [(0, l.disabled), for (final h in [6, 12, 24, 48]) (h, l.everyHours(h))];
     final languages = [('', l.languageSystem), ('fr', 'Français'), ('en', 'English')];
+    final buffer = ref.watch(bufferModeProvider).value ?? BufferMode.normal;
+    final buffers = [
+      (BufferMode.normal, l.bufferNormal),
+      (BufferMode.low, l.bufferLow),
+      (BufferMode.high, l.bufferHigh),
+    ];
+    final profile = ref.watch(activeProfileIdProvider);
+    final audio = ref.watch(profileSettingProvider('audioLang')).value ?? '';
+    final subtitles = ref.watch(profileSettingProvider('subtitleLang')).value ?? '';
+    List<(String, String)> tracks(String current, List<(String, String)> first) => [
+          ...first,
+          for (final e in trackLanguages.entries) (e.key, e.value),
+          // Chosen in the player among what a film offered.
+          if (current.isNotEmpty && current != 'off' && !trackLanguages.containsKey(current)) (current, current),
+        ];
+    final audios = tracks(audio, [('', l.languageOfStream)]);
+    final subtitleChoices = tracks(subtitles, [('', l.languageOfStream), ('off', l.tracksOff)]);
+    final cache = ref.watch(_cacheSizeProvider).value;
     final themes = [(ThemeMode.dark, l.themeDark), (ThemeMode.light, l.themeLight)];
 
     return FocusTraversalGroup(
@@ -105,6 +132,31 @@ class SettingsScreen extends ConsumerWidget {
               valueLabel: labelOf(intervals, interval),
               onChanged: (v) => db.setSetting(SyncService.intervalKey, '$v'),
             ),
+            if (ref.watch(isTvProvider))
+              SwitchListTile(
+                secondary: const Icon(Icons.mouse_outlined),
+                title: Text(l.tvPointer),
+                subtitle: Text(l.tvPointerHint),
+                value: ref.watch(tvPointerProvider).value ?? false,
+                onChanged: (v) => setTvPointer(ref, v),
+              ),
+            if (Platform.isWindows)
+              SwitchListTile(
+                secondary: const Icon(Icons.push_pin_outlined),
+                title: Text(l.alwaysOnTop),
+                value: ref.watch(alwaysOnTopProvider).value ?? false,
+                onChanged: (v) => db.setSetting('alwaysOnTop', '$v'),
+              ),
+            ListTile(
+              leading: const Icon(Icons.cleaning_services_outlined),
+              title: Text(l.clearCache),
+              subtitle: Text(cache == null ? l.checking : l.cacheSize(formatBytes(l, cache))),
+              onTap: () async {
+                await imageStore.clear();
+                ref.invalidate(_cacheSizeProvider);
+                if (context.mounted) showMessage(context, l.cacheCleared);
+              },
+            ),
           ]),
           SectionTitle(l.playback),
           _Group(children: [
@@ -115,6 +167,48 @@ class SettingsScreen extends ConsumerWidget {
               value: ref.watch(dataSaverProvider).value ?? false,
               onChanged: (v) => db.setSetting('dataSaver', '$v'),
             ),
+            if (Platform.isAndroid && !ref.watch(isTvProvider))
+              SwitchListTile(
+                secondary: const Icon(Icons.signal_cellular_alt_rounded),
+                title: Text(l.warnMobileData),
+                value: ref.watch(warnMobileDataProvider).value ?? true,
+                onChanged: (v) => db.setSetting('warnMobileData', '$v'),
+              ),
+            _PickerTile<BufferMode>(
+              icon: Icons.hourglass_bottom_rounded,
+              title: l.buffer,
+              value: buffer,
+              options: buffers,
+              valueLabel: labelOf(buffers, buffer),
+              onChanged: (v) => db.setSetting('buffer', v.name),
+            ),
+            _PickerTile<String>(
+              icon: Icons.record_voice_over_outlined,
+              title: l.preferredAudio,
+              value: audio,
+              options: audios,
+              valueLabel: labelOf(audios, audio),
+              onChanged: (v) => db.setSetting('audioLang', v.isEmpty ? null : v, profileId: profile),
+            ),
+            _PickerTile<String>(
+              icon: Icons.subtitles_outlined,
+              title: l.preferredSubtitles,
+              value: subtitles,
+              options: subtitleChoices,
+              valueLabel: labelOf(subtitleChoices, subtitles),
+              onChanged: (v) => db.setSetting('subtitleLang', v.isEmpty ? null : v, profileId: profile),
+            ),
+            if (Platform.isWindows)
+              ListTile(
+                leading: const Icon(Icons.folder_open_rounded),
+                title: Text(l.recordFolder),
+                subtitle: Text(ref.watch(recordFolderProvider).value ?? ''),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  final folder = await getDirectoryPath(initialDirectory: ref.read(recordFolderProvider).value);
+                  if (folder != null) await db.setSetting('recordFolder', folder);
+                },
+              ),
             SwitchListTile(
               secondary: const Icon(Icons.memory),
               title: Text(l.hardwareDecoding),
@@ -280,27 +374,10 @@ class _AccountCard extends ConsumerWidget {
   final AccountRow account;
   final bool active;
 
-  Future<void> _rename(BuildContext context, WidgetRef ref) async {
-    final l = context.l10n;
-    final controller = TextEditingController(text: account.name);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(l.editAccount),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(labelText: l.fieldAccountName),
-          onSubmitted: (v) => Navigator.pop(c, v),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(c, controller.text), child: Text(l.save)),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (name != null && name.trim().isNotEmpty) await ref.read(accountServiceProvider).rename(account.id, name);
+  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+    // The password can be read there.
+    if (!await requirePin(context, ref) || !context.mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AddAccountScreen(edit: account)));
   }
 
   @override
@@ -312,7 +389,7 @@ class _AccountCard extends ConsumerWidget {
     final sync = ref.watch(syncProgressProvider(account.id)).value;
     final syncing = sync != null && !sync.done;
     final lines = <String>[
-      account.kind == AccountKind.xtream.index ? l.tabXtream : l.tabM3u,
+      account.kind == AccountKind.xtream.index ? l.tabXtream : 'M3U',
       if (account.status != null) l.accountStatus(account.status!),
       if (account.kind == AccountKind.xtream.index)
         account.expiresAt == null ? l.noExpiry : l.expiresOn(dateFmt.format(account.expiresAt!.toLocal())),
@@ -358,7 +435,7 @@ class _AccountCard extends ConsumerWidget {
                 icon: Icons.refresh,
                 onPressed: syncing ? null : () => unawaited(ref.read(syncServiceProvider).sync(account.id)),
               ),
-              TvButton(label: l.editAccount, icon: Icons.edit_outlined, onPressed: () => _rename(context, ref)),
+              TvButton(label: l.editAccount, icon: Icons.edit_outlined, onPressed: () => _edit(context, ref)),
               TvButton(
                 label: l.deleteAccount,
                 icon: Icons.delete_outline,
@@ -367,7 +444,7 @@ class _AccountCard extends ConsumerWidget {
                   if (!context.mounted) return;
                   if (await confirmDialog(context,
                       message: l.deleteAccountConfirm(account.name), confirmLabel: l.delete)) {
-                    await ref.read(accountServiceProvider).delete(account);
+                    await deleteAccount(ref, account);
                   }
                 },
               ),

@@ -1,5 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opliplayer/data/accounts/credentials_store.dart';
+import 'package:opliplayer/data/accounts/url_vault.dart';
 import 'package:opliplayer/data/db/database.dart';
 import 'package:opliplayer/data/sources/models.dart';
 import 'package:opliplayer/data/sync/catalog_writer.dart';
@@ -13,7 +15,7 @@ void main() {
     accountId = await db.insertAccount(
       AccountsCompanion.insert(name: 'Test', kind: AccountKind.xtream.index, credentialsRef: 'ref'),
     );
-    await CatalogWriter(db).write(
+    await CatalogWriter(db, vault: UrlVault(MemoryCredentialsStore())).write(
       accountId,
       const SourceCatalog(
         categories: [

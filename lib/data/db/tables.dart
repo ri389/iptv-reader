@@ -95,6 +95,73 @@ class CategoryPrefs extends Table {
   Set<Column> get primaryKey => {profileId, accountId, kind, categoryKey};
 }
 
+/// Channels hidden one by one (DIR-08), all qualities together.
+@DataClassName('HiddenChannelRow')
+class HiddenChannels extends Table {
+  IntColumn get profileId => integer()();
+  IntColumn get accountId => integer()();
+  TextColumn get variantKey => text()();
+  TextColumn get name => text()();
+
+  @override
+  Set<Column> get primaryKey => {profileId, accountId, variantKey};
+}
+
+/// Programmes to be reminded of (EPG-08).
+@DataClassName('ReminderRow')
+class Reminders extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get profileId => integer()();
+  IntColumn get accountId => integer()();
+  TextColumn get channelKey => text()();
+  TextColumn get channelName => text()();
+  TextColumn get title => text()();
+  DateTimeColumn get startAt => dateTime()();
+  DateTimeColumn get endAt => dateTime()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {profileId, accountId, channelKey, startAt},
+      ];
+}
+
+/// Films and episodes kept on the device (TEL-01..03). Enough is copied here
+/// to play them even once the provider has removed them.
+@DataClassName('DownloadRow')
+class Downloads extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get accountId => integer()();
+
+  /// ContentKind index: 1 movie, 3 episode.
+  IntColumn get kind => integer()();
+  TextColumn get stableKey => text()();
+  TextColumn get title => text()();
+  TextColumn get image => text().nullable()();
+
+  /// Category of the film or of the series, for parental control (PAR-03).
+  TextColumn get categoryId => text()();
+  TextColumn get seriesKey => text().nullable()();
+  TextColumn get seriesTitle => text().nullable()();
+  IntColumn get season => integer().nullable()();
+  IntColumn get episode => integer().nullable()();
+  TextColumn get extension => text().nullable()();
+
+  /// DownloadStatus index.
+  IntColumn get status => integer().withDefault(const Constant(0))();
+
+  /// DownloadError name, when it failed.
+  TextColumn get error => text().nullable()();
+  TextColumn get fileName => text()();
+  IntColumn get receivedBytes => integer().withDefault(const Constant(0))();
+  IntColumn get totalBytes => integer().nullable()();
+  DateTimeColumn get addedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {accountId, kind, stableKey},
+      ];
+}
+
 @DataClassName('SettingRow')
 class Settings extends Table {
   /// 0 for settings shared by every profile.

@@ -3202,6 +3202,1834 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
   }
 }
 
+class $HiddenChannelsTable extends HiddenChannels
+    with TableInfo<$HiddenChannelsTable, HiddenChannelRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HiddenChannelsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _profileIdMeta = const VerificationMeta(
+    'profileId',
+  );
+  @override
+  late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
+    'profile_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<int> accountId = GeneratedColumn<int>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _variantKeyMeta = const VerificationMeta(
+    'variantKey',
+  );
+  @override
+  late final GeneratedColumn<String> variantKey = GeneratedColumn<String>(
+    'variant_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    profileId,
+    accountId,
+    variantKey,
+    name,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'hidden_channels';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HiddenChannelRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('profile_id')) {
+      context.handle(
+        _profileIdMeta,
+        profileId.isAcceptableOrUnknown(data['profile_id']!, _profileIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_profileIdMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('variant_key')) {
+      context.handle(
+        _variantKeyMeta,
+        variantKey.isAcceptableOrUnknown(data['variant_key']!, _variantKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_variantKeyMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {profileId, accountId, variantKey};
+  @override
+  HiddenChannelRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HiddenChannelRow(
+      profileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}profile_id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}account_id'],
+      )!,
+      variantKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}variant_key'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $HiddenChannelsTable createAlias(String alias) {
+    return $HiddenChannelsTable(attachedDatabase, alias);
+  }
+}
+
+class HiddenChannelRow extends DataClass
+    implements Insertable<HiddenChannelRow> {
+  final int profileId;
+  final int accountId;
+  final String variantKey;
+  final String name;
+  const HiddenChannelRow({
+    required this.profileId,
+    required this.accountId,
+    required this.variantKey,
+    required this.name,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['profile_id'] = Variable<int>(profileId);
+    map['account_id'] = Variable<int>(accountId);
+    map['variant_key'] = Variable<String>(variantKey);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  HiddenChannelsCompanion toCompanion(bool nullToAbsent) {
+    return HiddenChannelsCompanion(
+      profileId: Value(profileId),
+      accountId: Value(accountId),
+      variantKey: Value(variantKey),
+      name: Value(name),
+    );
+  }
+
+  factory HiddenChannelRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HiddenChannelRow(
+      profileId: serializer.fromJson<int>(json['profileId']),
+      accountId: serializer.fromJson<int>(json['accountId']),
+      variantKey: serializer.fromJson<String>(json['variantKey']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'profileId': serializer.toJson<int>(profileId),
+      'accountId': serializer.toJson<int>(accountId),
+      'variantKey': serializer.toJson<String>(variantKey),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  HiddenChannelRow copyWith({
+    int? profileId,
+    int? accountId,
+    String? variantKey,
+    String? name,
+  }) => HiddenChannelRow(
+    profileId: profileId ?? this.profileId,
+    accountId: accountId ?? this.accountId,
+    variantKey: variantKey ?? this.variantKey,
+    name: name ?? this.name,
+  );
+  HiddenChannelRow copyWithCompanion(HiddenChannelsCompanion data) {
+    return HiddenChannelRow(
+      profileId: data.profileId.present ? data.profileId.value : this.profileId,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      variantKey: data.variantKey.present
+          ? data.variantKey.value
+          : this.variantKey,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HiddenChannelRow(')
+          ..write('profileId: $profileId, ')
+          ..write('accountId: $accountId, ')
+          ..write('variantKey: $variantKey, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(profileId, accountId, variantKey, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HiddenChannelRow &&
+          other.profileId == this.profileId &&
+          other.accountId == this.accountId &&
+          other.variantKey == this.variantKey &&
+          other.name == this.name);
+}
+
+class HiddenChannelsCompanion extends UpdateCompanion<HiddenChannelRow> {
+  final Value<int> profileId;
+  final Value<int> accountId;
+  final Value<String> variantKey;
+  final Value<String> name;
+  final Value<int> rowid;
+  const HiddenChannelsCompanion({
+    this.profileId = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.variantKey = const Value.absent(),
+    this.name = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HiddenChannelsCompanion.insert({
+    required int profileId,
+    required int accountId,
+    required String variantKey,
+    required String name,
+    this.rowid = const Value.absent(),
+  }) : profileId = Value(profileId),
+       accountId = Value(accountId),
+       variantKey = Value(variantKey),
+       name = Value(name);
+  static Insertable<HiddenChannelRow> custom({
+    Expression<int>? profileId,
+    Expression<int>? accountId,
+    Expression<String>? variantKey,
+    Expression<String>? name,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (profileId != null) 'profile_id': profileId,
+      if (accountId != null) 'account_id': accountId,
+      if (variantKey != null) 'variant_key': variantKey,
+      if (name != null) 'name': name,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HiddenChannelsCompanion copyWith({
+    Value<int>? profileId,
+    Value<int>? accountId,
+    Value<String>? variantKey,
+    Value<String>? name,
+    Value<int>? rowid,
+  }) {
+    return HiddenChannelsCompanion(
+      profileId: profileId ?? this.profileId,
+      accountId: accountId ?? this.accountId,
+      variantKey: variantKey ?? this.variantKey,
+      name: name ?? this.name,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (profileId.present) {
+      map['profile_id'] = Variable<int>(profileId.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<int>(accountId.value);
+    }
+    if (variantKey.present) {
+      map['variant_key'] = Variable<String>(variantKey.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HiddenChannelsCompanion(')
+          ..write('profileId: $profileId, ')
+          ..write('accountId: $accountId, ')
+          ..write('variantKey: $variantKey, ')
+          ..write('name: $name, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RemindersTable extends Reminders
+    with TableInfo<$RemindersTable, ReminderRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RemindersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _profileIdMeta = const VerificationMeta(
+    'profileId',
+  );
+  @override
+  late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
+    'profile_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<int> accountId = GeneratedColumn<int>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _channelKeyMeta = const VerificationMeta(
+    'channelKey',
+  );
+  @override
+  late final GeneratedColumn<String> channelKey = GeneratedColumn<String>(
+    'channel_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _channelNameMeta = const VerificationMeta(
+    'channelName',
+  );
+  @override
+  late final GeneratedColumn<String> channelName = GeneratedColumn<String>(
+    'channel_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startAtMeta = const VerificationMeta(
+    'startAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startAt = GeneratedColumn<DateTime>(
+    'start_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endAtMeta = const VerificationMeta('endAt');
+  @override
+  late final GeneratedColumn<DateTime> endAt = GeneratedColumn<DateTime>(
+    'end_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    profileId,
+    accountId,
+    channelKey,
+    channelName,
+    title,
+    startAt,
+    endAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reminders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReminderRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('profile_id')) {
+      context.handle(
+        _profileIdMeta,
+        profileId.isAcceptableOrUnknown(data['profile_id']!, _profileIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_profileIdMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('channel_key')) {
+      context.handle(
+        _channelKeyMeta,
+        channelKey.isAcceptableOrUnknown(data['channel_key']!, _channelKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_channelKeyMeta);
+    }
+    if (data.containsKey('channel_name')) {
+      context.handle(
+        _channelNameMeta,
+        channelName.isAcceptableOrUnknown(
+          data['channel_name']!,
+          _channelNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_channelNameMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('start_at')) {
+      context.handle(
+        _startAtMeta,
+        startAt.isAcceptableOrUnknown(data['start_at']!, _startAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startAtMeta);
+    }
+    if (data.containsKey('end_at')) {
+      context.handle(
+        _endAtMeta,
+        endAt.isAcceptableOrUnknown(data['end_at']!, _endAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {profileId, accountId, channelKey, startAt},
+  ];
+  @override
+  ReminderRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReminderRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      profileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}profile_id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}account_id'],
+      )!,
+      channelKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}channel_key'],
+      )!,
+      channelName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}channel_name'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      startAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}start_at'],
+      )!,
+      endAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}end_at'],
+      )!,
+    );
+  }
+
+  @override
+  $RemindersTable createAlias(String alias) {
+    return $RemindersTable(attachedDatabase, alias);
+  }
+}
+
+class ReminderRow extends DataClass implements Insertable<ReminderRow> {
+  final int id;
+  final int profileId;
+  final int accountId;
+  final String channelKey;
+  final String channelName;
+  final String title;
+  final DateTime startAt;
+  final DateTime endAt;
+  const ReminderRow({
+    required this.id,
+    required this.profileId,
+    required this.accountId,
+    required this.channelKey,
+    required this.channelName,
+    required this.title,
+    required this.startAt,
+    required this.endAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['profile_id'] = Variable<int>(profileId);
+    map['account_id'] = Variable<int>(accountId);
+    map['channel_key'] = Variable<String>(channelKey);
+    map['channel_name'] = Variable<String>(channelName);
+    map['title'] = Variable<String>(title);
+    map['start_at'] = Variable<DateTime>(startAt);
+    map['end_at'] = Variable<DateTime>(endAt);
+    return map;
+  }
+
+  RemindersCompanion toCompanion(bool nullToAbsent) {
+    return RemindersCompanion(
+      id: Value(id),
+      profileId: Value(profileId),
+      accountId: Value(accountId),
+      channelKey: Value(channelKey),
+      channelName: Value(channelName),
+      title: Value(title),
+      startAt: Value(startAt),
+      endAt: Value(endAt),
+    );
+  }
+
+  factory ReminderRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReminderRow(
+      id: serializer.fromJson<int>(json['id']),
+      profileId: serializer.fromJson<int>(json['profileId']),
+      accountId: serializer.fromJson<int>(json['accountId']),
+      channelKey: serializer.fromJson<String>(json['channelKey']),
+      channelName: serializer.fromJson<String>(json['channelName']),
+      title: serializer.fromJson<String>(json['title']),
+      startAt: serializer.fromJson<DateTime>(json['startAt']),
+      endAt: serializer.fromJson<DateTime>(json['endAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'profileId': serializer.toJson<int>(profileId),
+      'accountId': serializer.toJson<int>(accountId),
+      'channelKey': serializer.toJson<String>(channelKey),
+      'channelName': serializer.toJson<String>(channelName),
+      'title': serializer.toJson<String>(title),
+      'startAt': serializer.toJson<DateTime>(startAt),
+      'endAt': serializer.toJson<DateTime>(endAt),
+    };
+  }
+
+  ReminderRow copyWith({
+    int? id,
+    int? profileId,
+    int? accountId,
+    String? channelKey,
+    String? channelName,
+    String? title,
+    DateTime? startAt,
+    DateTime? endAt,
+  }) => ReminderRow(
+    id: id ?? this.id,
+    profileId: profileId ?? this.profileId,
+    accountId: accountId ?? this.accountId,
+    channelKey: channelKey ?? this.channelKey,
+    channelName: channelName ?? this.channelName,
+    title: title ?? this.title,
+    startAt: startAt ?? this.startAt,
+    endAt: endAt ?? this.endAt,
+  );
+  ReminderRow copyWithCompanion(RemindersCompanion data) {
+    return ReminderRow(
+      id: data.id.present ? data.id.value : this.id,
+      profileId: data.profileId.present ? data.profileId.value : this.profileId,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      channelKey: data.channelKey.present
+          ? data.channelKey.value
+          : this.channelKey,
+      channelName: data.channelName.present
+          ? data.channelName.value
+          : this.channelName,
+      title: data.title.present ? data.title.value : this.title,
+      startAt: data.startAt.present ? data.startAt.value : this.startAt,
+      endAt: data.endAt.present ? data.endAt.value : this.endAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReminderRow(')
+          ..write('id: $id, ')
+          ..write('profileId: $profileId, ')
+          ..write('accountId: $accountId, ')
+          ..write('channelKey: $channelKey, ')
+          ..write('channelName: $channelName, ')
+          ..write('title: $title, ')
+          ..write('startAt: $startAt, ')
+          ..write('endAt: $endAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    profileId,
+    accountId,
+    channelKey,
+    channelName,
+    title,
+    startAt,
+    endAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReminderRow &&
+          other.id == this.id &&
+          other.profileId == this.profileId &&
+          other.accountId == this.accountId &&
+          other.channelKey == this.channelKey &&
+          other.channelName == this.channelName &&
+          other.title == this.title &&
+          other.startAt == this.startAt &&
+          other.endAt == this.endAt);
+}
+
+class RemindersCompanion extends UpdateCompanion<ReminderRow> {
+  final Value<int> id;
+  final Value<int> profileId;
+  final Value<int> accountId;
+  final Value<String> channelKey;
+  final Value<String> channelName;
+  final Value<String> title;
+  final Value<DateTime> startAt;
+  final Value<DateTime> endAt;
+  const RemindersCompanion({
+    this.id = const Value.absent(),
+    this.profileId = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.channelKey = const Value.absent(),
+    this.channelName = const Value.absent(),
+    this.title = const Value.absent(),
+    this.startAt = const Value.absent(),
+    this.endAt = const Value.absent(),
+  });
+  RemindersCompanion.insert({
+    this.id = const Value.absent(),
+    required int profileId,
+    required int accountId,
+    required String channelKey,
+    required String channelName,
+    required String title,
+    required DateTime startAt,
+    required DateTime endAt,
+  }) : profileId = Value(profileId),
+       accountId = Value(accountId),
+       channelKey = Value(channelKey),
+       channelName = Value(channelName),
+       title = Value(title),
+       startAt = Value(startAt),
+       endAt = Value(endAt);
+  static Insertable<ReminderRow> custom({
+    Expression<int>? id,
+    Expression<int>? profileId,
+    Expression<int>? accountId,
+    Expression<String>? channelKey,
+    Expression<String>? channelName,
+    Expression<String>? title,
+    Expression<DateTime>? startAt,
+    Expression<DateTime>? endAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (profileId != null) 'profile_id': profileId,
+      if (accountId != null) 'account_id': accountId,
+      if (channelKey != null) 'channel_key': channelKey,
+      if (channelName != null) 'channel_name': channelName,
+      if (title != null) 'title': title,
+      if (startAt != null) 'start_at': startAt,
+      if (endAt != null) 'end_at': endAt,
+    });
+  }
+
+  RemindersCompanion copyWith({
+    Value<int>? id,
+    Value<int>? profileId,
+    Value<int>? accountId,
+    Value<String>? channelKey,
+    Value<String>? channelName,
+    Value<String>? title,
+    Value<DateTime>? startAt,
+    Value<DateTime>? endAt,
+  }) {
+    return RemindersCompanion(
+      id: id ?? this.id,
+      profileId: profileId ?? this.profileId,
+      accountId: accountId ?? this.accountId,
+      channelKey: channelKey ?? this.channelKey,
+      channelName: channelName ?? this.channelName,
+      title: title ?? this.title,
+      startAt: startAt ?? this.startAt,
+      endAt: endAt ?? this.endAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (profileId.present) {
+      map['profile_id'] = Variable<int>(profileId.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<int>(accountId.value);
+    }
+    if (channelKey.present) {
+      map['channel_key'] = Variable<String>(channelKey.value);
+    }
+    if (channelName.present) {
+      map['channel_name'] = Variable<String>(channelName.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (startAt.present) {
+      map['start_at'] = Variable<DateTime>(startAt.value);
+    }
+    if (endAt.present) {
+      map['end_at'] = Variable<DateTime>(endAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RemindersCompanion(')
+          ..write('id: $id, ')
+          ..write('profileId: $profileId, ')
+          ..write('accountId: $accountId, ')
+          ..write('channelKey: $channelKey, ')
+          ..write('channelName: $channelName, ')
+          ..write('title: $title, ')
+          ..write('startAt: $startAt, ')
+          ..write('endAt: $endAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DownloadsTable extends Downloads
+    with TableInfo<$DownloadsTable, DownloadRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DownloadsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<int> accountId = GeneratedColumn<int>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<int> kind = GeneratedColumn<int>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stableKeyMeta = const VerificationMeta(
+    'stableKey',
+  );
+  @override
+  late final GeneratedColumn<String> stableKey = GeneratedColumn<String>(
+    'stable_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _imageMeta = const VerificationMeta('image');
+  @override
+  late final GeneratedColumn<String> image = GeneratedColumn<String>(
+    'image',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _seriesKeyMeta = const VerificationMeta(
+    'seriesKey',
+  );
+  @override
+  late final GeneratedColumn<String> seriesKey = GeneratedColumn<String>(
+    'series_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _seriesTitleMeta = const VerificationMeta(
+    'seriesTitle',
+  );
+  @override
+  late final GeneratedColumn<String> seriesTitle = GeneratedColumn<String>(
+    'series_title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _seasonMeta = const VerificationMeta('season');
+  @override
+  late final GeneratedColumn<int> season = GeneratedColumn<int>(
+    'season',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _episodeMeta = const VerificationMeta(
+    'episode',
+  );
+  @override
+  late final GeneratedColumn<int> episode = GeneratedColumn<int>(
+    'episode',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _extensionMeta = const VerificationMeta(
+    'extension',
+  );
+  @override
+  late final GeneratedColumn<String> extension = GeneratedColumn<String>(
+    'extension',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<int> status = GeneratedColumn<int>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _errorMeta = const VerificationMeta('error');
+  @override
+  late final GeneratedColumn<String> error = GeneratedColumn<String>(
+    'error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _receivedBytesMeta = const VerificationMeta(
+    'receivedBytes',
+  );
+  @override
+  late final GeneratedColumn<int> receivedBytes = GeneratedColumn<int>(
+    'received_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _totalBytesMeta = const VerificationMeta(
+    'totalBytes',
+  );
+  @override
+  late final GeneratedColumn<int> totalBytes = GeneratedColumn<int>(
+    'total_bytes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _addedAtMeta = const VerificationMeta(
+    'addedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> addedAt = GeneratedColumn<DateTime>(
+    'added_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    accountId,
+    kind,
+    stableKey,
+    title,
+    image,
+    categoryId,
+    seriesKey,
+    seriesTitle,
+    season,
+    episode,
+    extension,
+    status,
+    error,
+    fileName,
+    receivedBytes,
+    totalBytes,
+    addedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'downloads';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DownloadRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('stable_key')) {
+      context.handle(
+        _stableKeyMeta,
+        stableKey.isAcceptableOrUnknown(data['stable_key']!, _stableKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stableKeyMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('image')) {
+      context.handle(
+        _imageMeta,
+        image.isAcceptableOrUnknown(data['image']!, _imageMeta),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('series_key')) {
+      context.handle(
+        _seriesKeyMeta,
+        seriesKey.isAcceptableOrUnknown(data['series_key']!, _seriesKeyMeta),
+      );
+    }
+    if (data.containsKey('series_title')) {
+      context.handle(
+        _seriesTitleMeta,
+        seriesTitle.isAcceptableOrUnknown(
+          data['series_title']!,
+          _seriesTitleMeta,
+        ),
+      );
+    }
+    if (data.containsKey('season')) {
+      context.handle(
+        _seasonMeta,
+        season.isAcceptableOrUnknown(data['season']!, _seasonMeta),
+      );
+    }
+    if (data.containsKey('episode')) {
+      context.handle(
+        _episodeMeta,
+        episode.isAcceptableOrUnknown(data['episode']!, _episodeMeta),
+      );
+    }
+    if (data.containsKey('extension')) {
+      context.handle(
+        _extensionMeta,
+        extension.isAcceptableOrUnknown(data['extension']!, _extensionMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('error')) {
+      context.handle(
+        _errorMeta,
+        error.isAcceptableOrUnknown(data['error']!, _errorMeta),
+      );
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('received_bytes')) {
+      context.handle(
+        _receivedBytesMeta,
+        receivedBytes.isAcceptableOrUnknown(
+          data['received_bytes']!,
+          _receivedBytesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('total_bytes')) {
+      context.handle(
+        _totalBytesMeta,
+        totalBytes.isAcceptableOrUnknown(data['total_bytes']!, _totalBytesMeta),
+      );
+    }
+    if (data.containsKey('added_at')) {
+      context.handle(
+        _addedAtMeta,
+        addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {accountId, kind, stableKey},
+  ];
+  @override
+  DownloadRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DownloadRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}account_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}kind'],
+      )!,
+      stableKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stable_key'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      image: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image'],
+      ),
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      )!,
+      seriesKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}series_key'],
+      ),
+      seriesTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}series_title'],
+      ),
+      season: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}season'],
+      ),
+      episode: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}episode'],
+      ),
+      extension: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}extension'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}status'],
+      )!,
+      error: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}error'],
+      ),
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      receivedBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}received_bytes'],
+      )!,
+      totalBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_bytes'],
+      ),
+      addedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}added_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DownloadsTable createAlias(String alias) {
+    return $DownloadsTable(attachedDatabase, alias);
+  }
+}
+
+class DownloadRow extends DataClass implements Insertable<DownloadRow> {
+  final int id;
+  final int accountId;
+
+  /// ContentKind index: 1 movie, 3 episode.
+  final int kind;
+  final String stableKey;
+  final String title;
+  final String? image;
+
+  /// Category of the film or of the series, for parental control (PAR-03).
+  final String categoryId;
+  final String? seriesKey;
+  final String? seriesTitle;
+  final int? season;
+  final int? episode;
+  final String? extension;
+
+  /// DownloadStatus index.
+  final int status;
+
+  /// DownloadError name, when it failed.
+  final String? error;
+  final String fileName;
+  final int receivedBytes;
+  final int? totalBytes;
+  final DateTime addedAt;
+  const DownloadRow({
+    required this.id,
+    required this.accountId,
+    required this.kind,
+    required this.stableKey,
+    required this.title,
+    this.image,
+    required this.categoryId,
+    this.seriesKey,
+    this.seriesTitle,
+    this.season,
+    this.episode,
+    this.extension,
+    required this.status,
+    this.error,
+    required this.fileName,
+    required this.receivedBytes,
+    this.totalBytes,
+    required this.addedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['account_id'] = Variable<int>(accountId);
+    map['kind'] = Variable<int>(kind);
+    map['stable_key'] = Variable<String>(stableKey);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || image != null) {
+      map['image'] = Variable<String>(image);
+    }
+    map['category_id'] = Variable<String>(categoryId);
+    if (!nullToAbsent || seriesKey != null) {
+      map['series_key'] = Variable<String>(seriesKey);
+    }
+    if (!nullToAbsent || seriesTitle != null) {
+      map['series_title'] = Variable<String>(seriesTitle);
+    }
+    if (!nullToAbsent || season != null) {
+      map['season'] = Variable<int>(season);
+    }
+    if (!nullToAbsent || episode != null) {
+      map['episode'] = Variable<int>(episode);
+    }
+    if (!nullToAbsent || extension != null) {
+      map['extension'] = Variable<String>(extension);
+    }
+    map['status'] = Variable<int>(status);
+    if (!nullToAbsent || error != null) {
+      map['error'] = Variable<String>(error);
+    }
+    map['file_name'] = Variable<String>(fileName);
+    map['received_bytes'] = Variable<int>(receivedBytes);
+    if (!nullToAbsent || totalBytes != null) {
+      map['total_bytes'] = Variable<int>(totalBytes);
+    }
+    map['added_at'] = Variable<DateTime>(addedAt);
+    return map;
+  }
+
+  DownloadsCompanion toCompanion(bool nullToAbsent) {
+    return DownloadsCompanion(
+      id: Value(id),
+      accountId: Value(accountId),
+      kind: Value(kind),
+      stableKey: Value(stableKey),
+      title: Value(title),
+      image: image == null && nullToAbsent
+          ? const Value.absent()
+          : Value(image),
+      categoryId: Value(categoryId),
+      seriesKey: seriesKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seriesKey),
+      seriesTitle: seriesTitle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seriesTitle),
+      season: season == null && nullToAbsent
+          ? const Value.absent()
+          : Value(season),
+      episode: episode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(episode),
+      extension: extension == null && nullToAbsent
+          ? const Value.absent()
+          : Value(extension),
+      status: Value(status),
+      error: error == null && nullToAbsent
+          ? const Value.absent()
+          : Value(error),
+      fileName: Value(fileName),
+      receivedBytes: Value(receivedBytes),
+      totalBytes: totalBytes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalBytes),
+      addedAt: Value(addedAt),
+    );
+  }
+
+  factory DownloadRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DownloadRow(
+      id: serializer.fromJson<int>(json['id']),
+      accountId: serializer.fromJson<int>(json['accountId']),
+      kind: serializer.fromJson<int>(json['kind']),
+      stableKey: serializer.fromJson<String>(json['stableKey']),
+      title: serializer.fromJson<String>(json['title']),
+      image: serializer.fromJson<String?>(json['image']),
+      categoryId: serializer.fromJson<String>(json['categoryId']),
+      seriesKey: serializer.fromJson<String?>(json['seriesKey']),
+      seriesTitle: serializer.fromJson<String?>(json['seriesTitle']),
+      season: serializer.fromJson<int?>(json['season']),
+      episode: serializer.fromJson<int?>(json['episode']),
+      extension: serializer.fromJson<String?>(json['extension']),
+      status: serializer.fromJson<int>(json['status']),
+      error: serializer.fromJson<String?>(json['error']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      receivedBytes: serializer.fromJson<int>(json['receivedBytes']),
+      totalBytes: serializer.fromJson<int?>(json['totalBytes']),
+      addedAt: serializer.fromJson<DateTime>(json['addedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'accountId': serializer.toJson<int>(accountId),
+      'kind': serializer.toJson<int>(kind),
+      'stableKey': serializer.toJson<String>(stableKey),
+      'title': serializer.toJson<String>(title),
+      'image': serializer.toJson<String?>(image),
+      'categoryId': serializer.toJson<String>(categoryId),
+      'seriesKey': serializer.toJson<String?>(seriesKey),
+      'seriesTitle': serializer.toJson<String?>(seriesTitle),
+      'season': serializer.toJson<int?>(season),
+      'episode': serializer.toJson<int?>(episode),
+      'extension': serializer.toJson<String?>(extension),
+      'status': serializer.toJson<int>(status),
+      'error': serializer.toJson<String?>(error),
+      'fileName': serializer.toJson<String>(fileName),
+      'receivedBytes': serializer.toJson<int>(receivedBytes),
+      'totalBytes': serializer.toJson<int?>(totalBytes),
+      'addedAt': serializer.toJson<DateTime>(addedAt),
+    };
+  }
+
+  DownloadRow copyWith({
+    int? id,
+    int? accountId,
+    int? kind,
+    String? stableKey,
+    String? title,
+    Value<String?> image = const Value.absent(),
+    String? categoryId,
+    Value<String?> seriesKey = const Value.absent(),
+    Value<String?> seriesTitle = const Value.absent(),
+    Value<int?> season = const Value.absent(),
+    Value<int?> episode = const Value.absent(),
+    Value<String?> extension = const Value.absent(),
+    int? status,
+    Value<String?> error = const Value.absent(),
+    String? fileName,
+    int? receivedBytes,
+    Value<int?> totalBytes = const Value.absent(),
+    DateTime? addedAt,
+  }) => DownloadRow(
+    id: id ?? this.id,
+    accountId: accountId ?? this.accountId,
+    kind: kind ?? this.kind,
+    stableKey: stableKey ?? this.stableKey,
+    title: title ?? this.title,
+    image: image.present ? image.value : this.image,
+    categoryId: categoryId ?? this.categoryId,
+    seriesKey: seriesKey.present ? seriesKey.value : this.seriesKey,
+    seriesTitle: seriesTitle.present ? seriesTitle.value : this.seriesTitle,
+    season: season.present ? season.value : this.season,
+    episode: episode.present ? episode.value : this.episode,
+    extension: extension.present ? extension.value : this.extension,
+    status: status ?? this.status,
+    error: error.present ? error.value : this.error,
+    fileName: fileName ?? this.fileName,
+    receivedBytes: receivedBytes ?? this.receivedBytes,
+    totalBytes: totalBytes.present ? totalBytes.value : this.totalBytes,
+    addedAt: addedAt ?? this.addedAt,
+  );
+  DownloadRow copyWithCompanion(DownloadsCompanion data) {
+    return DownloadRow(
+      id: data.id.present ? data.id.value : this.id,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      stableKey: data.stableKey.present ? data.stableKey.value : this.stableKey,
+      title: data.title.present ? data.title.value : this.title,
+      image: data.image.present ? data.image.value : this.image,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      seriesKey: data.seriesKey.present ? data.seriesKey.value : this.seriesKey,
+      seriesTitle: data.seriesTitle.present
+          ? data.seriesTitle.value
+          : this.seriesTitle,
+      season: data.season.present ? data.season.value : this.season,
+      episode: data.episode.present ? data.episode.value : this.episode,
+      extension: data.extension.present ? data.extension.value : this.extension,
+      status: data.status.present ? data.status.value : this.status,
+      error: data.error.present ? data.error.value : this.error,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      receivedBytes: data.receivedBytes.present
+          ? data.receivedBytes.value
+          : this.receivedBytes,
+      totalBytes: data.totalBytes.present
+          ? data.totalBytes.value
+          : this.totalBytes,
+      addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadRow(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('kind: $kind, ')
+          ..write('stableKey: $stableKey, ')
+          ..write('title: $title, ')
+          ..write('image: $image, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('seriesKey: $seriesKey, ')
+          ..write('seriesTitle: $seriesTitle, ')
+          ..write('season: $season, ')
+          ..write('episode: $episode, ')
+          ..write('extension: $extension, ')
+          ..write('status: $status, ')
+          ..write('error: $error, ')
+          ..write('fileName: $fileName, ')
+          ..write('receivedBytes: $receivedBytes, ')
+          ..write('totalBytes: $totalBytes, ')
+          ..write('addedAt: $addedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    accountId,
+    kind,
+    stableKey,
+    title,
+    image,
+    categoryId,
+    seriesKey,
+    seriesTitle,
+    season,
+    episode,
+    extension,
+    status,
+    error,
+    fileName,
+    receivedBytes,
+    totalBytes,
+    addedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DownloadRow &&
+          other.id == this.id &&
+          other.accountId == this.accountId &&
+          other.kind == this.kind &&
+          other.stableKey == this.stableKey &&
+          other.title == this.title &&
+          other.image == this.image &&
+          other.categoryId == this.categoryId &&
+          other.seriesKey == this.seriesKey &&
+          other.seriesTitle == this.seriesTitle &&
+          other.season == this.season &&
+          other.episode == this.episode &&
+          other.extension == this.extension &&
+          other.status == this.status &&
+          other.error == this.error &&
+          other.fileName == this.fileName &&
+          other.receivedBytes == this.receivedBytes &&
+          other.totalBytes == this.totalBytes &&
+          other.addedAt == this.addedAt);
+}
+
+class DownloadsCompanion extends UpdateCompanion<DownloadRow> {
+  final Value<int> id;
+  final Value<int> accountId;
+  final Value<int> kind;
+  final Value<String> stableKey;
+  final Value<String> title;
+  final Value<String?> image;
+  final Value<String> categoryId;
+  final Value<String?> seriesKey;
+  final Value<String?> seriesTitle;
+  final Value<int?> season;
+  final Value<int?> episode;
+  final Value<String?> extension;
+  final Value<int> status;
+  final Value<String?> error;
+  final Value<String> fileName;
+  final Value<int> receivedBytes;
+  final Value<int?> totalBytes;
+  final Value<DateTime> addedAt;
+  const DownloadsCompanion({
+    this.id = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.stableKey = const Value.absent(),
+    this.title = const Value.absent(),
+    this.image = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.seriesKey = const Value.absent(),
+    this.seriesTitle = const Value.absent(),
+    this.season = const Value.absent(),
+    this.episode = const Value.absent(),
+    this.extension = const Value.absent(),
+    this.status = const Value.absent(),
+    this.error = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.receivedBytes = const Value.absent(),
+    this.totalBytes = const Value.absent(),
+    this.addedAt = const Value.absent(),
+  });
+  DownloadsCompanion.insert({
+    this.id = const Value.absent(),
+    required int accountId,
+    required int kind,
+    required String stableKey,
+    required String title,
+    this.image = const Value.absent(),
+    required String categoryId,
+    this.seriesKey = const Value.absent(),
+    this.seriesTitle = const Value.absent(),
+    this.season = const Value.absent(),
+    this.episode = const Value.absent(),
+    this.extension = const Value.absent(),
+    this.status = const Value.absent(),
+    this.error = const Value.absent(),
+    required String fileName,
+    this.receivedBytes = const Value.absent(),
+    this.totalBytes = const Value.absent(),
+    this.addedAt = const Value.absent(),
+  }) : accountId = Value(accountId),
+       kind = Value(kind),
+       stableKey = Value(stableKey),
+       title = Value(title),
+       categoryId = Value(categoryId),
+       fileName = Value(fileName);
+  static Insertable<DownloadRow> custom({
+    Expression<int>? id,
+    Expression<int>? accountId,
+    Expression<int>? kind,
+    Expression<String>? stableKey,
+    Expression<String>? title,
+    Expression<String>? image,
+    Expression<String>? categoryId,
+    Expression<String>? seriesKey,
+    Expression<String>? seriesTitle,
+    Expression<int>? season,
+    Expression<int>? episode,
+    Expression<String>? extension,
+    Expression<int>? status,
+    Expression<String>? error,
+    Expression<String>? fileName,
+    Expression<int>? receivedBytes,
+    Expression<int>? totalBytes,
+    Expression<DateTime>? addedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (accountId != null) 'account_id': accountId,
+      if (kind != null) 'kind': kind,
+      if (stableKey != null) 'stable_key': stableKey,
+      if (title != null) 'title': title,
+      if (image != null) 'image': image,
+      if (categoryId != null) 'category_id': categoryId,
+      if (seriesKey != null) 'series_key': seriesKey,
+      if (seriesTitle != null) 'series_title': seriesTitle,
+      if (season != null) 'season': season,
+      if (episode != null) 'episode': episode,
+      if (extension != null) 'extension': extension,
+      if (status != null) 'status': status,
+      if (error != null) 'error': error,
+      if (fileName != null) 'file_name': fileName,
+      if (receivedBytes != null) 'received_bytes': receivedBytes,
+      if (totalBytes != null) 'total_bytes': totalBytes,
+      if (addedAt != null) 'added_at': addedAt,
+    });
+  }
+
+  DownloadsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? accountId,
+    Value<int>? kind,
+    Value<String>? stableKey,
+    Value<String>? title,
+    Value<String?>? image,
+    Value<String>? categoryId,
+    Value<String?>? seriesKey,
+    Value<String?>? seriesTitle,
+    Value<int?>? season,
+    Value<int?>? episode,
+    Value<String?>? extension,
+    Value<int>? status,
+    Value<String?>? error,
+    Value<String>? fileName,
+    Value<int>? receivedBytes,
+    Value<int?>? totalBytes,
+    Value<DateTime>? addedAt,
+  }) {
+    return DownloadsCompanion(
+      id: id ?? this.id,
+      accountId: accountId ?? this.accountId,
+      kind: kind ?? this.kind,
+      stableKey: stableKey ?? this.stableKey,
+      title: title ?? this.title,
+      image: image ?? this.image,
+      categoryId: categoryId ?? this.categoryId,
+      seriesKey: seriesKey ?? this.seriesKey,
+      seriesTitle: seriesTitle ?? this.seriesTitle,
+      season: season ?? this.season,
+      episode: episode ?? this.episode,
+      extension: extension ?? this.extension,
+      status: status ?? this.status,
+      error: error ?? this.error,
+      fileName: fileName ?? this.fileName,
+      receivedBytes: receivedBytes ?? this.receivedBytes,
+      totalBytes: totalBytes ?? this.totalBytes,
+      addedAt: addedAt ?? this.addedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<int>(accountId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<int>(kind.value);
+    }
+    if (stableKey.present) {
+      map['stable_key'] = Variable<String>(stableKey.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (image.present) {
+      map['image'] = Variable<String>(image.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (seriesKey.present) {
+      map['series_key'] = Variable<String>(seriesKey.value);
+    }
+    if (seriesTitle.present) {
+      map['series_title'] = Variable<String>(seriesTitle.value);
+    }
+    if (season.present) {
+      map['season'] = Variable<int>(season.value);
+    }
+    if (episode.present) {
+      map['episode'] = Variable<int>(episode.value);
+    }
+    if (extension.present) {
+      map['extension'] = Variable<String>(extension.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<int>(status.value);
+    }
+    if (error.present) {
+      map['error'] = Variable<String>(error.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (receivedBytes.present) {
+      map['received_bytes'] = Variable<int>(receivedBytes.value);
+    }
+    if (totalBytes.present) {
+      map['total_bytes'] = Variable<int>(totalBytes.value);
+    }
+    if (addedAt.present) {
+      map['added_at'] = Variable<DateTime>(addedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadsCompanion(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('kind: $kind, ')
+          ..write('stableKey: $stableKey, ')
+          ..write('title: $title, ')
+          ..write('image: $image, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('seriesKey: $seriesKey, ')
+          ..write('seriesTitle: $seriesTitle, ')
+          ..write('season: $season, ')
+          ..write('episode: $episode, ')
+          ..write('extension: $extension, ')
+          ..write('status: $status, ')
+          ..write('error: $error, ')
+          ..write('fileName: $fileName, ')
+          ..write('receivedBytes: $receivedBytes, ')
+          ..write('totalBytes: $totalBytes, ')
+          ..write('addedAt: $addedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CategoriesTable extends Categories
     with TableInfo<$CategoriesTable, CategoryRow> {
   @override
@@ -6634,6 +8462,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $WatchProgressTable watchProgress = $WatchProgressTable(this);
   late final $CategoryPrefsTable categoryPrefs = $CategoryPrefsTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final $HiddenChannelsTable hiddenChannels = $HiddenChannelsTable(this);
+  late final $RemindersTable reminders = $RemindersTable(this);
+  late final $DownloadsTable downloads = $DownloadsTable(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $ChannelsTable channels = $ChannelsTable(this);
   late final $MoviesTable movies = $MoviesTable(this);
@@ -6678,6 +8509,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     watchProgress,
     categoryPrefs,
     settings,
+    hiddenChannels,
+    reminders,
+    downloads,
     categories,
     channels,
     movies,
@@ -8318,6 +10152,922 @@ typedef $$SettingsTableProcessedTableManager =
       $$SettingsTableUpdateCompanionBuilder,
       (SettingRow, BaseReferences<_$AppDatabase, $SettingsTable, SettingRow>),
       SettingRow,
+      PrefetchHooks Function()
+    >;
+typedef $$HiddenChannelsTableCreateCompanionBuilder =
+    HiddenChannelsCompanion Function({
+      required int profileId,
+      required int accountId,
+      required String variantKey,
+      required String name,
+      Value<int> rowid,
+    });
+typedef $$HiddenChannelsTableUpdateCompanionBuilder =
+    HiddenChannelsCompanion Function({
+      Value<int> profileId,
+      Value<int> accountId,
+      Value<String> variantKey,
+      Value<String> name,
+      Value<int> rowid,
+    });
+
+class $$HiddenChannelsTableFilterComposer
+    extends Composer<_$AppDatabase, $HiddenChannelsTable> {
+  $$HiddenChannelsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get profileId => $composableBuilder(
+    column: $table.profileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get variantKey => $composableBuilder(
+    column: $table.variantKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HiddenChannelsTableOrderingComposer
+    extends Composer<_$AppDatabase, $HiddenChannelsTable> {
+  $$HiddenChannelsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get profileId => $composableBuilder(
+    column: $table.profileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get variantKey => $composableBuilder(
+    column: $table.variantKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HiddenChannelsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HiddenChannelsTable> {
+  $$HiddenChannelsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get profileId =>
+      $composableBuilder(column: $table.profileId, builder: (column) => column);
+
+  GeneratedColumn<int> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get variantKey => $composableBuilder(
+    column: $table.variantKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+}
+
+class $$HiddenChannelsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HiddenChannelsTable,
+          HiddenChannelRow,
+          $$HiddenChannelsTableFilterComposer,
+          $$HiddenChannelsTableOrderingComposer,
+          $$HiddenChannelsTableAnnotationComposer,
+          $$HiddenChannelsTableCreateCompanionBuilder,
+          $$HiddenChannelsTableUpdateCompanionBuilder,
+          (
+            HiddenChannelRow,
+            BaseReferences<
+              _$AppDatabase,
+              $HiddenChannelsTable,
+              HiddenChannelRow
+            >,
+          ),
+          HiddenChannelRow,
+          PrefetchHooks Function()
+        > {
+  $$HiddenChannelsTableTableManager(
+    _$AppDatabase db,
+    $HiddenChannelsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HiddenChannelsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HiddenChannelsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HiddenChannelsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> profileId = const Value.absent(),
+                Value<int> accountId = const Value.absent(),
+                Value<String> variantKey = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HiddenChannelsCompanion(
+                profileId: profileId,
+                accountId: accountId,
+                variantKey: variantKey,
+                name: name,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int profileId,
+                required int accountId,
+                required String variantKey,
+                required String name,
+                Value<int> rowid = const Value.absent(),
+              }) => HiddenChannelsCompanion.insert(
+                profileId: profileId,
+                accountId: accountId,
+                variantKey: variantKey,
+                name: name,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$HiddenChannelsTable, HiddenChannelRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $HiddenChannelsTable,
+                    HiddenChannelRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HiddenChannelsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HiddenChannelsTable,
+      HiddenChannelRow,
+      $$HiddenChannelsTableFilterComposer,
+      $$HiddenChannelsTableOrderingComposer,
+      $$HiddenChannelsTableAnnotationComposer,
+      $$HiddenChannelsTableCreateCompanionBuilder,
+      $$HiddenChannelsTableUpdateCompanionBuilder,
+      (
+        HiddenChannelRow,
+        BaseReferences<_$AppDatabase, $HiddenChannelsTable, HiddenChannelRow>,
+      ),
+      HiddenChannelRow,
+      PrefetchHooks Function()
+    >;
+typedef $$RemindersTableCreateCompanionBuilder = RemindersCompanion Function({
+  Value<int> id,
+  required int profileId,
+  required int accountId,
+  required String channelKey,
+  required String channelName,
+  required String title,
+  required DateTime startAt,
+  required DateTime endAt,
+});
+typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
+  Value<int> id,
+  Value<int> profileId,
+  Value<int> accountId,
+  Value<String> channelKey,
+  Value<String> channelName,
+  Value<String> title,
+  Value<DateTime> startAt,
+  Value<DateTime> endAt,
+});
+
+class $$RemindersTableFilterComposer
+    extends Composer<_$AppDatabase, $RemindersTable> {
+  $$RemindersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get profileId => $composableBuilder(
+    column: $table.profileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get channelKey => $composableBuilder(
+    column: $table.channelKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get channelName => $composableBuilder(
+    column: $table.channelName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startAt => $composableBuilder(
+    column: $table.startAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endAt => $composableBuilder(
+    column: $table.endAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RemindersTableOrderingComposer
+    extends Composer<_$AppDatabase, $RemindersTable> {
+  $$RemindersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get profileId => $composableBuilder(
+    column: $table.profileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get channelKey => $composableBuilder(
+    column: $table.channelKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get channelName => $composableBuilder(
+    column: $table.channelName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startAt => $composableBuilder(
+    column: $table.startAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endAt => $composableBuilder(
+    column: $table.endAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RemindersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RemindersTable> {
+  $$RemindersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get profileId =>
+      $composableBuilder(column: $table.profileId, builder: (column) => column);
+
+  GeneratedColumn<int> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get channelKey => $composableBuilder(
+    column: $table.channelKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get channelName => $composableBuilder(
+    column: $table.channelName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startAt =>
+      $composableBuilder(column: $table.startAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endAt =>
+      $composableBuilder(column: $table.endAt, builder: (column) => column);
+}
+
+class $$RemindersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RemindersTable,
+          ReminderRow,
+          $$RemindersTableFilterComposer,
+          $$RemindersTableOrderingComposer,
+          $$RemindersTableAnnotationComposer,
+          $$RemindersTableCreateCompanionBuilder,
+          $$RemindersTableUpdateCompanionBuilder,
+          (
+            ReminderRow,
+            BaseReferences<_$AppDatabase, $RemindersTable, ReminderRow>,
+          ),
+          ReminderRow,
+          PrefetchHooks Function()
+        > {
+  $$RemindersTableTableManager(_$AppDatabase db, $RemindersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RemindersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RemindersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RemindersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> profileId = const Value.absent(),
+                Value<int> accountId = const Value.absent(),
+                Value<String> channelKey = const Value.absent(),
+                Value<String> channelName = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<DateTime> startAt = const Value.absent(),
+                Value<DateTime> endAt = const Value.absent(),
+              }) => RemindersCompanion(
+                id: id,
+                profileId: profileId,
+                accountId: accountId,
+                channelKey: channelKey,
+                channelName: channelName,
+                title: title,
+                startAt: startAt,
+                endAt: endAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int profileId,
+                required int accountId,
+                required String channelKey,
+                required String channelName,
+                required String title,
+                required DateTime startAt,
+                required DateTime endAt,
+              }) => RemindersCompanion.insert(
+                id: id,
+                profileId: profileId,
+                accountId: accountId,
+                channelKey: channelKey,
+                channelName: channelName,
+                title: title,
+                startAt: startAt,
+                endAt: endAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RemindersTable, ReminderRow>(table),
+                  BaseReferences<_$AppDatabase, $RemindersTable, ReminderRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RemindersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RemindersTable,
+      ReminderRow,
+      $$RemindersTableFilterComposer,
+      $$RemindersTableOrderingComposer,
+      $$RemindersTableAnnotationComposer,
+      $$RemindersTableCreateCompanionBuilder,
+      $$RemindersTableUpdateCompanionBuilder,
+      (
+        ReminderRow,
+        BaseReferences<_$AppDatabase, $RemindersTable, ReminderRow>,
+      ),
+      ReminderRow,
+      PrefetchHooks Function()
+    >;
+typedef $$DownloadsTableCreateCompanionBuilder = DownloadsCompanion Function({
+  Value<int> id,
+  required int accountId,
+  required int kind,
+  required String stableKey,
+  required String title,
+  Value<String?> image,
+  required String categoryId,
+  Value<String?> seriesKey,
+  Value<String?> seriesTitle,
+  Value<int?> season,
+  Value<int?> episode,
+  Value<String?> extension,
+  Value<int> status,
+  Value<String?> error,
+  required String fileName,
+  Value<int> receivedBytes,
+  Value<int?> totalBytes,
+  Value<DateTime> addedAt,
+});
+typedef $$DownloadsTableUpdateCompanionBuilder = DownloadsCompanion Function({
+  Value<int> id,
+  Value<int> accountId,
+  Value<int> kind,
+  Value<String> stableKey,
+  Value<String> title,
+  Value<String?> image,
+  Value<String> categoryId,
+  Value<String?> seriesKey,
+  Value<String?> seriesTitle,
+  Value<int?> season,
+  Value<int?> episode,
+  Value<String?> extension,
+  Value<int> status,
+  Value<String?> error,
+  Value<String> fileName,
+  Value<int> receivedBytes,
+  Value<int?> totalBytes,
+  Value<DateTime> addedAt,
+});
+
+class $$DownloadsTableFilterComposer
+    extends Composer<_$AppDatabase, $DownloadsTable> {
+  $$DownloadsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stableKey => $composableBuilder(
+    column: $table.stableKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get image => $composableBuilder(
+    column: $table.image,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get seriesKey => $composableBuilder(
+    column: $table.seriesKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get seriesTitle => $composableBuilder(
+    column: $table.seriesTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get season => $composableBuilder(
+    column: $table.season,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get episode => $composableBuilder(
+    column: $table.episode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get extension => $composableBuilder(
+    column: $table.extension,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get error => $composableBuilder(
+    column: $table.error,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get receivedBytes => $composableBuilder(
+    column: $table.receivedBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalBytes => $composableBuilder(
+    column: $table.totalBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DownloadsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DownloadsTable> {
+  $$DownloadsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stableKey => $composableBuilder(
+    column: $table.stableKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get image => $composableBuilder(
+    column: $table.image,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get seriesKey => $composableBuilder(
+    column: $table.seriesKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get seriesTitle => $composableBuilder(
+    column: $table.seriesTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get season => $composableBuilder(
+    column: $table.season,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get episode => $composableBuilder(
+    column: $table.episode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get extension => $composableBuilder(
+    column: $table.extension,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get error => $composableBuilder(
+    column: $table.error,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get receivedBytes => $composableBuilder(
+    column: $table.receivedBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalBytes => $composableBuilder(
+    column: $table.totalBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DownloadsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DownloadsTable> {
+  $$DownloadsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<int> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get stableKey =>
+      $composableBuilder(column: $table.stableKey, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get image =>
+      $composableBuilder(column: $table.image, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get seriesKey =>
+      $composableBuilder(column: $table.seriesKey, builder: (column) => column);
+
+  GeneratedColumn<String> get seriesTitle => $composableBuilder(
+    column: $table.seriesTitle,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get season =>
+      $composableBuilder(column: $table.season, builder: (column) => column);
+
+  GeneratedColumn<int> get episode =>
+      $composableBuilder(column: $table.episode, builder: (column) => column);
+
+  GeneratedColumn<String> get extension =>
+      $composableBuilder(column: $table.extension, builder: (column) => column);
+
+  GeneratedColumn<int> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get error =>
+      $composableBuilder(column: $table.error, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<int> get receivedBytes => $composableBuilder(
+    column: $table.receivedBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get totalBytes => $composableBuilder(
+    column: $table.totalBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get addedAt =>
+      $composableBuilder(column: $table.addedAt, builder: (column) => column);
+}
+
+class $$DownloadsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DownloadsTable,
+          DownloadRow,
+          $$DownloadsTableFilterComposer,
+          $$DownloadsTableOrderingComposer,
+          $$DownloadsTableAnnotationComposer,
+          $$DownloadsTableCreateCompanionBuilder,
+          $$DownloadsTableUpdateCompanionBuilder,
+          (
+            DownloadRow,
+            BaseReferences<_$AppDatabase, $DownloadsTable, DownloadRow>,
+          ),
+          DownloadRow,
+          PrefetchHooks Function()
+        > {
+  $$DownloadsTableTableManager(_$AppDatabase db, $DownloadsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DownloadsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DownloadsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DownloadsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> accountId = const Value.absent(),
+                Value<int> kind = const Value.absent(),
+                Value<String> stableKey = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> image = const Value.absent(),
+                Value<String> categoryId = const Value.absent(),
+                Value<String?> seriesKey = const Value.absent(),
+                Value<String?> seriesTitle = const Value.absent(),
+                Value<int?> season = const Value.absent(),
+                Value<int?> episode = const Value.absent(),
+                Value<String?> extension = const Value.absent(),
+                Value<int> status = const Value.absent(),
+                Value<String?> error = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<int> receivedBytes = const Value.absent(),
+                Value<int?> totalBytes = const Value.absent(),
+                Value<DateTime> addedAt = const Value.absent(),
+              }) => DownloadsCompanion(
+                id: id,
+                accountId: accountId,
+                kind: kind,
+                stableKey: stableKey,
+                title: title,
+                image: image,
+                categoryId: categoryId,
+                seriesKey: seriesKey,
+                seriesTitle: seriesTitle,
+                season: season,
+                episode: episode,
+                extension: extension,
+                status: status,
+                error: error,
+                fileName: fileName,
+                receivedBytes: receivedBytes,
+                totalBytes: totalBytes,
+                addedAt: addedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int accountId,
+                required int kind,
+                required String stableKey,
+                required String title,
+                Value<String?> image = const Value.absent(),
+                required String categoryId,
+                Value<String?> seriesKey = const Value.absent(),
+                Value<String?> seriesTitle = const Value.absent(),
+                Value<int?> season = const Value.absent(),
+                Value<int?> episode = const Value.absent(),
+                Value<String?> extension = const Value.absent(),
+                Value<int> status = const Value.absent(),
+                Value<String?> error = const Value.absent(),
+                required String fileName,
+                Value<int> receivedBytes = const Value.absent(),
+                Value<int?> totalBytes = const Value.absent(),
+                Value<DateTime> addedAt = const Value.absent(),
+              }) => DownloadsCompanion.insert(
+                id: id,
+                accountId: accountId,
+                kind: kind,
+                stableKey: stableKey,
+                title: title,
+                image: image,
+                categoryId: categoryId,
+                seriesKey: seriesKey,
+                seriesTitle: seriesTitle,
+                season: season,
+                episode: episode,
+                extension: extension,
+                status: status,
+                error: error,
+                fileName: fileName,
+                receivedBytes: receivedBytes,
+                totalBytes: totalBytes,
+                addedAt: addedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DownloadsTable, DownloadRow>(table),
+                  BaseReferences<_$AppDatabase, $DownloadsTable, DownloadRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DownloadsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DownloadsTable,
+      DownloadRow,
+      $$DownloadsTableFilterComposer,
+      $$DownloadsTableOrderingComposer,
+      $$DownloadsTableAnnotationComposer,
+      $$DownloadsTableCreateCompanionBuilder,
+      $$DownloadsTableUpdateCompanionBuilder,
+      (
+        DownloadRow,
+        BaseReferences<_$AppDatabase, $DownloadsTable, DownloadRow>,
+      ),
+      DownloadRow,
       PrefetchHooks Function()
     >;
 typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
@@ -10004,6 +12754,12 @@ class $AppDatabaseManager {
       $$CategoryPrefsTableTableManager(_db, _db.categoryPrefs);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
+  $$HiddenChannelsTableTableManager get hiddenChannels =>
+      $$HiddenChannelsTableTableManager(_db, _db.hiddenChannels);
+  $$RemindersTableTableManager get reminders =>
+      $$RemindersTableTableManager(_db, _db.reminders);
+  $$DownloadsTableTableManager get downloads =>
+      $$DownloadsTableTableManager(_db, _db.downloads);
   $$CategoriesTableTableManager get categories =>
       $$CategoriesTableTableManager(_db, _db.categories);
   $$ChannelsTableTableManager get channels =>

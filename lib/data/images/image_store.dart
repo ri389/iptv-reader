@@ -108,6 +108,31 @@ class ImageStore {
     return out.takeBytes();
   }
 
+  /// Bytes kept on the device (REG-05).
+  Future<int> size() async {
+    var total = 0;
+    await for (final f in await _files()) {
+      total += (await f.stat()).size;
+    }
+    return total;
+  }
+
+  Future<void> clear() async {
+    _missing.clear();
+    await for (final f in await _files()) {
+      try {
+        await f.delete();
+      } on FileSystemException {
+        // Being written: it is seen as recent anyway.
+      }
+    }
+  }
+
+  Future<Stream<File>> _files() async {
+    final dir = await _dir;
+    return dir == null ? const Stream.empty() : dir.list().where((f) => f is File).cast<File>();
+  }
+
   /// Deletes the images unseen for longest once the limit is passed.
   Future<void> trim(Directory dir) async {
     final files = <(File, FileStat)>[];

@@ -56,6 +56,21 @@ class _Flaky extends _Recorder {
   }
 }
 
+/// Stops in the middle of a list, without any network error.
+class _Cut extends _Recorder {
+  _Cut({required this.cuts});
+
+  int cuts;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (options.uri.queryParameters['action'] == 'get_live_streams' && cuts-- > 0) {
+      return ResponseBody.fromString('[{"stream_id": 10, "name": "Cha', 200);
+    }
+    return super.fetch(options, requestStream, cancelFuture);
+  }
+}
+
 void main() {
   const creds = XtreamCredentials(server: 'http://example.test', username: 'u', password: 'p');
 
@@ -94,6 +109,19 @@ void main() {
     expect(catalog.channels, hasLength(1));
     // Six lists, one of which needed three attempts.
     expect(rec.calls, 8);
+  });
+
+  test('a list that stops halfway without an error is asked again', () async {
+    XtreamClient client(int cuts) => XtreamClient(
+          creds,
+          dio: Dio()..httpClientAdapter = _Cut(cuts: cuts),
+          retryDelays: const [Duration.zero, Duration.zero],
+        );
+    expect((await client(2).fetchCatalog()).channels, hasLength(1));
+    await expectLater(
+      client(3).fetchCatalog(),
+      throwsA(isA<SourceFailure>().having((f) => f.kind, 'kind', SourceFailureKind.unreachable)),
+    );
   });
 
   test('fetchCatalog works when progress is reported to an object holding a timer', () async {

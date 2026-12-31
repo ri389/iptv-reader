@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/catalog/search.dart';
 import '../../ui/focus.dart';
 import '../../ui/layout.dart';
+import '../../ui/remote_field.dart';
 import '../../ui/widgets.dart';
 import '../parental/pin_dialogs.dart';
 
@@ -157,15 +158,18 @@ class _SideListState extends State<_SideList> {
       if (_filtering)
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 12, 8),
-          child: TextField(
-            controller: _filter,
-            autofocus: true,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              hintText: l.filterCategories,
-            ),
+          child: RemoteField(
+            builder: (node, _) => TextField(
+              focusNode: node,
+              controller: _filter,
+              autofocus: true,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                hintText: l.filterCategories,
+              ),
+          ),
           ),
         ),
       const Padding(padding: EdgeInsets.only(right: 12), child: Divider()),
@@ -380,20 +384,23 @@ class _CategoryPickerSheetState extends State<CategoryPickerSheet> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: TextField(
-              controller: _filter,
-              onChanged: (_) => _refilter(() {}),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: l.filterCategories,
-                suffixIcon: _filter.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: l.close,
-                        icon: const Icon(Icons.close),
-                        onPressed: () => _refilter(_filter.clear),
-                      ),
-              ),
+            child: RemoteField(
+              builder: (node, _) => TextField(
+                focusNode: node,
+                controller: _filter,
+                onChanged: (_) => _refilter(() {}),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: l.filterCategories,
+                  suffixIcon: _filter.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l.close,
+                          icon: const Icon(Icons.close),
+                          onPressed: () => _refilter(_filter.clear),
+                        ),
+                ),
+            ),
             ),
           ),
           if (_tags.length > 1)

@@ -25,7 +25,7 @@
   "errorInvalidCredentials": "Wrong username or password.",
   "errorUnreachable": "Server unreachable. Check the address and your connection.",
   "errorExpired": "This account has expired or is disabled.",
-  "errorInvalidList": "This address does not return a valid M3U list.",
+  "errorInvalidList": "The server did not return a valid list.",
   "errorTimeout": "The server takes too long to answer.",
   "errorUnknownCode": "An unexpected error occurred ({code}).",
   "@errorUnknownCode": {
@@ -231,22 +231,46 @@
   "linkActive": "Linked, syncs when the phone is on the same Wi-Fi",
   "linkRemove": "Unlink",
   "linkRemoveConfirm": "Unlink “{name}”? Data already shared stays on both devices.",
-  "@linkRemoveConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "@linkRemoveConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkStep1": "Open IPTV Reader on your phone, on the same Wi-Fi.",
   "linkStep2": "Go to Settings > Linked devices > Scan the QR code.",
   "linkStep3": "Point at this code: your accounts and favorites arrive here.",
   "linkFirewall": "If Windows asks for network access, choose Allow.",
   "linkValidFor": "Code valid for {time}",
-  "@linkValidFor": {"placeholders": {"time": {"type": "String"}}},
+  "@linkValidFor": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "linkExpired": "This code has expired.",
   "linkNewCode": "New code",
   "linkDone": "“{name}” is linked",
-  "@linkDone": {"placeholders": {"name": {"type": "String"}}},
+  "@linkDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkDoneDetail": "Channels are loading in the background.",
   "linkScanTitle": "Scan the QR code",
   "linkScanHint": "Point at the QR code shown by IPTV Reader on the PC or TV.",
   "linkConfirm": "Link “{name}”? Your IPTV accounts, passwords included, will be shared with this device.",
-  "@linkConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "@linkConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkConfirmAction": "Link",
   "linkInProgress": "Linking…",
   "linkErrorUnreachable": "Device not found. Check that both devices are on the same Wi-Fi and that the firewall allows IPTV Reader.",
@@ -275,7 +299,13 @@
   "seriesCategories": "Series categories",
   "liveCategories": "Channel categories",
   "episodeCount": "{count, plural, =1{1 episode} other{{count} episodes}}",
-  "@episodeCount": {"placeholders": {"count": {"type": "int"}}},
+  "@episodeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "multiView": "Multi-view",
   "addChannel": "Add a channel",
   "searchChannel": "Search for a channel",
@@ -286,5 +316,80 @@
   "lighterQuality": "Switch to a lighter quality",
   "multiLimit": "{count, plural, =1{Your subscription announces only one stream at a time. You can try to add more, but the provider may cut everything, including the current channel.} other{Your subscription announces {count} streams at a time. Beyond that, the provider may cut everything, including the current channels.}}",
   "tryAnyway": "Try anyway",
-  "@multiLimit": {"placeholders": {"count": {"type": "int"}}}
+  "@multiLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "download": "Download",
+  "downloads": "Downloads",
+  "downloadNotice": "You may only download what your provider allows you to keep. Files stay inside the app, to watch without a connection.",
+  "downloadAdded": "Added to downloads",
+  "downloadQueued": "Waiting",
+  "downloadHeld": "Resumes after the current video",
+  "downloadRunning": "Downloading…",
+  "downloadPercent": "Downloading {percent}%",
+  "downloadPaused": "Paused",
+  "downloadDone": "Downloaded",
+  "downloadRefused": "The provider refuses downloads.",
+  "downloadNoSpace": "Not enough space on the device.",
+  "downloadNotAFile": "This content cannot be downloaded.",
+  "downloadMissing": "File not found.",
+  "downloadCut": "Connection lost.",
+  "downloadPause": "Pause download",
+  "downloadResume": "Resume download",
+  "downloadCancel": "Cancel download",
+  "downloadDelete": "Delete file",
+  "downloadDeleteConfirm": "Delete “{title}” from this device?",
+  "emptyDownloads": "No downloads. Open a film or an episode to keep it on this device.",
+  "downloadUsed": "{used} used",
+  "downloadSpace": "{used} used, {free} free on the device",
+  "sizeGb": "{value} GB",
+  "sizeMb": "{value} MB",
+  "reminders": "Reminders",
+  "reminderSet": "Remind me",
+  "reminderRemove": "Remove reminder",
+  "reminderAdded": "You will be told when it starts",
+  "reminderRemoved": "Reminder removed",
+  "reminderNoNotification": "Reminder added, shown only while the app is open: notifications are off.",
+  "reminderDue": "“{title}” is starting",
+  "watch": "Watch",
+  "pip": "Picture in picture",
+  "pipLeave": "Back to the normal window",
+  "pipUnavailable": "Picture in picture is not available on this device.",
+  "record": "Record",
+  "recordStop": "Stop recording",
+  "recordSaved": "Recording: {path}",
+  "recordUnsupported": "This channel cannot be recorded.",
+  "recordCut": "The channel stopped, so did the recording.",
+  "recordDisk": "Cannot write to the recording folder.",
+  "recordFolder": "Recording folder",
+  "hideChannel": "Hide channel",
+  "channelHidden": "Channel hidden. To bring it back: Settings > Parental control.",
+  "hiddenChannels": "Hidden channels",
+  "noHiddenChannels": "No hidden channels",
+  "showAgain": "Show again",
+  "editAccountTitle": "Edit account",
+  "accountFromFile": "This list comes from a file on this device. Open the file again to refresh it.",
+  "fileOpening": "Adding the list…",
+  "fileAdded": "List added",
+  "alwaysOnTop": "Always on top",
+  "clearCache": "Clear image cache",
+  "cacheSize": "{size} used",
+  "cacheCleared": "Cache cleared",
+  "buffer": "Buffer",
+  "bufferNormal": "Normal",
+  "bufferLow": "Small, starts faster",
+  "bufferHigh": "Large, for an uneven connection",
+  "preferredAudio": "Preferred audio language",
+  "preferredSubtitles": "Preferred subtitles",
+  "languageOfStream": "As in the stream",
+  "tvPointer": "On-screen mouse",
+  "tvPointerHint": "The arrows of the remote move a pointer, OK clicks.",
+  "tvPointerStart": "Use an on-screen mouse",
+  "tvPointerStop": "Back to the arrows",
+  "tvPointerOn": "The arrows move the mouse, OK clicks, an edge scrolls.\nMenu key or mouse button to go back to the arrows.",
+  "catalogFailed": "The catalog could not be loaded."
 }

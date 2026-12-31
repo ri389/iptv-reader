@@ -8,33 +8,44 @@ import '../../data/kinds.dart';
 import '../../ui/focus.dart';
 import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
+import '../downloads/downloads_tab.dart';
 import '../home/home_screen.dart';
+import '../live/channel_sheet.dart';
 import '../live/live_screen.dart';
 import '../player/play_request.dart';
 import '../player/player_screen.dart';
 import '../vod/vod_browser.dart';
 
-final _historyProvider = StreamProvider.autoDispose<List<ProgressRow>>(
+final _allHistoryProvider = StreamProvider.autoDispose<List<ProgressRow>>(
   (ref) => ref.watch(databaseProvider).watchHistory(ref.watch(activeProfileIdProvider)),
 );
 
+final _historyProvider = FutureProvider.autoDispose.family<List<ProgressRow>, int>((ref, accountId) async {
+  final rows = await ref.watch(_allHistoryProvider.future);
+  return visibleEntries(ref, accountId, rows.where((r) => r.accountId == accountId).toList());
+});
+
 final _favoriteItemsProvider = FutureProvider.autoDispose.family<List<VodItem>, int>((ref, accountId) async {
+  // PAR-03: locked films and series stay out until the PIN is entered.
+  final movies = ref.watch(excludedCategoriesProvider((accountId: accountId, kind: ContentKind.movie)));
+  final series = ref.watch(excludedCategoriesProvider((accountId: accountId, kind: ContentKind.series)));
   final favs = await ref.watch(favoritesProvider(accountId).future);
+  if (movies == null || series == null) return const [];
   final db = ref.watch(databaseProvider);
   final out = <VodItem>[];
   for (final f in favs) {
     if (f.kind == ContentKind.movie.index) {
       final m = await db.movieByKey(accountId, f.stableKey);
-      if (m != null) out.add(VodItem.movie(m));
+      if (m != null && !movies.contains(m.categoryId)) out.add(VodItem.movie(m));
     } else if (f.kind == ContentKind.series.index) {
       final s = await db.seriesByKey(accountId, f.stableKey);
-      if (s != null) out.add(VodItem.series(s));
+      if (s != null && !series.contains(s.categoryId)) out.add(VodItem.series(s));
     }
   }
   return out;
 });
 
-/// Favorites by type (FAV-02) and history by date (HIS-01, HIS-02).
+/// Favorites by type (FAV-02), history by date (HIS-01, HIS-02) and downloads.
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key, required this.account});
 
@@ -43,15 +54,16 @@ class LibraryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final tabs = TabBar(tabs: [Tab(text: l.favorites), Tab(text: l.history)]);
+    final tabs = TabBar(tabs: [Tab(text: l.favorites), Tab(text: l.history), Tab(text: l.downloads)]);
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         // The menu already names the section on phones.
         appBar: isWide(context) ? AppBar(title: Text(l.favoritesAndHistory), bottom: tabs) : tabs,
         body: TabBarView(children: [
           _FavoritesTab(account: account),
           _HistoryTab(account: account),
+          DownloadsTab(account: account),
         ]),
       ),
     );
@@ -84,7 +96,7 @@ class _FavoritesTab extends ConsumerWidget {
           favorite: true,
           autofocus: i == 0,
           onPressed: () => openPlayer(c, LivePlayRequest(account, channels: channels, index: i)),
-          onLongPress: () => toggleFavorite(ref, account.id, ContentKind.live, channels[i].externalId),
+          onLongPress: () => showChannelSheet(c, channels[i]),
         ),
       ),
       for (final (title, list) in [(l.movies, movies), (l.series, series)])
@@ -111,7 +123,7 @@ class _HistoryTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final rows = (ref.watch(_historyProvider).value ?? const []).where((r) => r.accountId == account.id).toList();
+    final rows = ref.watch(_historyProvider(account.id)).value ?? const [];
     if (rows.isEmpty) return EmptyState(message: l.emptyHistory, icon: Icons.history);
     final date = DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag()).add_Hm();
     final db = ref.read(databaseProvider);

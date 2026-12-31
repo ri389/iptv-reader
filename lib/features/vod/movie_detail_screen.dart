@@ -9,7 +9,9 @@ import '../../data/kinds.dart';
 import '../../ui/focus.dart';
 import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
+import '../downloads/download_actions.dart';
 import '../player/inline_player.dart';
+import '../player/mobile_data.dart';
 import '../player/play_request.dart';
 import '../player/player_screen.dart';
 
@@ -48,12 +50,13 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
     super.dispose();
   }
 
-  void _play({Duration? start}) {
+  Future<void> _play({Duration? start}) async {
     final request = MoviePlayRequest(account, movie: movie, start: start);
     if (ref.read(isTvProvider)) {
-      openPlayer(context, request);
+      await openPlayer(context, request);
       return;
     }
+    if (!await confirmMobileData(context, request: request) || !mounted) return;
     setState(() => _playing = request);
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
@@ -202,6 +205,7 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
                                           onPressed: () =>
                                               toggleFavorite(ref, account.id, ContentKind.movie, movie.externalId),
                                         ),
+                                        MovieDownloadButton(account: account, movie: movie),
                                         TvButton(
                                           label: progress?.watched ?? false ? l.markUnwatched : l.markWatched,
                                           icon: progress?.watched ?? false ? Icons.visibility_off : Icons.visibility,

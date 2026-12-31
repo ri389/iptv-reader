@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../data/catalog/search.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
+import '../../ui/remote_field.dart';
 import '../../ui/widgets.dart';
 import '../live/live_screen.dart';
 import 'play_request.dart';
@@ -73,7 +74,10 @@ class _ChannelPickerState extends ConsumerState<_ChannelPicker> {
     final excluded = ref.read(excludedCategoriesProvider((accountId: account.id, kind: ContentKind.live)));
     if (excluded == null) return;
     final list = await ref.read(databaseProvider).searchChannels(account.id, query, excluded, limit: 80);
-    if (mounted && query == _query && account == _account) setState(() => _found = groupVariants(list));
+    if (mounted && query == _query && account == _account) {
+      final hidden = ref.read(hiddenKeysProvider(account.id));
+      setState(() => _found = groupVariants([for (final c in list) if (!hidden.contains(c.variantKey)) c]));
+    }
   }
 
   void _choose(List<ChannelRow> list, int i) =>
@@ -89,6 +93,7 @@ class _ChannelPickerState extends ConsumerState<_ChannelPicker> {
     final l = context.l10n;
     final scope = (accountId: _account.id, kind: ContentKind.live);
     ref.watch(excludedCategoriesProvider(scope));
+    ref.watch(hiddenKeysProvider(_account.id));
     final favorites = ref.watch(favoriteChannelsProvider(_account.id)).value ?? const <ChannelRow>[];
     final categories = [
       for (final c in ref.watch(visibleCategoriesProvider(scope)).value ?? const [])
@@ -118,14 +123,17 @@ class _ChannelPickerState extends ConsumerState<_ChannelPicker> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: TextField(
-                          onChanged: _search,
-                          textInputAction: TextInputAction.search,
-                          decoration: InputDecoration(
-                            hintText: l.searchChannel,
-                            prefixIcon: const Icon(Icons.search_rounded),
-                            isDense: true,
-                          ),
+                        child: RemoteField(
+                          builder: (node, _) => TextField(
+                            focusNode: node,
+                            onChanged: _search,
+                            textInputAction: TextInputAction.search,
+                            decoration: InputDecoration(
+                              hintText: l.searchChannel,
+                              prefixIcon: const Icon(Icons.search_rounded),
+                              isDense: true,
+                            ),
+                        ),
                         ),
                       ),
                       IconButton(

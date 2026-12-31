@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opliplayer/data/accounts/credentials_store.dart';
+import 'package:opliplayer/data/accounts/url_vault.dart';
 import 'package:opliplayer/data/db/database.dart';
 import 'package:opliplayer/data/sources/models.dart';
 import 'package:opliplayer/data/sync/catalog_writer.dart';
@@ -38,7 +40,7 @@ void main() {
   });
 
   test('first import writes channels, search names and adult flags', () async {
-    await CatalogWriter(db, chunkSize: 2).write(accountId, _catalog(['TF1 HD', 'France 2', 'TF1 SD']));
+    await CatalogWriter(db, vault: UrlVault(MemoryCredentialsStore()), chunkSize: 2).write(accountId, _catalog(['TF1 HD', 'France 2', 'TF1 SD']));
     final channels = await db.channelsIn(accountId, '1');
     expect(channels.map((c) => c.name), ['TF1 HD', 'France 2', 'TF1 SD']);
     expect(channels.first.searchName, 'tf1 hd');
@@ -49,7 +51,7 @@ void main() {
   });
 
   test('refresh replaces the catalog and keeps favorites and progress (SYN-06)', () async {
-    await CatalogWriter(db).write(accountId, _catalog(['A', 'B']));
+    await CatalogWriter(db, vault: UrlVault(MemoryCredentialsStore())).write(accountId, _catalog(['A', 'B']));
     await db.toggleFavorite(defaultProfileId, accountId, ContentKind.live, 'id0');
     await db.saveProgress(WatchProgressCompanion.insert(
       profileId: defaultProfileId,
@@ -61,7 +63,7 @@ void main() {
       updatedAt: DateTime.now(),
     ));
 
-    await CatalogWriter(db).write(accountId, _catalog(['A renamed', 'B', 'C'], category: 'Info'));
+    await CatalogWriter(db, vault: UrlVault(MemoryCredentialsStore())).write(accountId, _catalog(['A renamed', 'B', 'C'], category: 'Info'));
 
     final channels = await db.channelsIn(accountId, '1');
     expect(channels.map((c) => c.name), ['A renamed', 'B', 'C']);
@@ -75,7 +77,7 @@ void main() {
   });
 
   test('search ignores accents and excludes locked categories', () async {
-    await CatalogWriter(db).write(accountId, _catalog(['Canal+']));
+    await CatalogWriter(db, vault: UrlVault(MemoryCredentialsStore())).write(accountId, _catalog(['Canal+']));
     expect((await db.searchMovies(accountId, 'amel', {})).single.title, 'Amélie');
     expect(await db.searchMovies(accountId, 'amel', {'5'}), isEmpty);
     expect(await db.searchChannels(accountId, '100%', {}), isEmpty);
@@ -88,7 +90,7 @@ void main() {
   });
 
   test('deleting an account removes its catalog and usage (CPT-06)', () async {
-    await CatalogWriter(db).write(accountId, _catalog(['A']));
+    await CatalogWriter(db, vault: UrlVault(MemoryCredentialsStore())).write(accountId, _catalog(['A']));
     await db.toggleFavorite(defaultProfileId, accountId, ContentKind.live, 'id0');
     await db.deleteAccount(accountId);
     expect(await db.catalogSize(accountId), 0);
@@ -105,7 +107,7 @@ void main() {
       ],
     );
     final sw = Stopwatch()..start();
-    await CatalogWriter(db).write(accountId, big);
+    await CatalogWriter(db, vault: UrlVault(MemoryCredentialsStore())).write(accountId, big);
     sw.stop();
     expect(await db.catalogSize(accountId), 50000);
     expect(sw.elapsed, lessThan(const Duration(seconds: 60)));

@@ -57,7 +57,7 @@ class SyncService {
     _emit(SyncProgress(accountId: accountId, progress: 0));
     try {
       final catalog = await _fetch(account, (p) => _emit(SyncProgress(accountId: accountId, progress: p * 0.5)));
-      await CatalogWriter(db).write(
+      await CatalogWriter(db, vault: accounts.vault).write(
         accountId,
         catalog,
         onProgress: (p) => _emit(SyncProgress(accountId: accountId, progress: 0.5 + p * 0.5)),
@@ -100,7 +100,7 @@ class SyncService {
     final creds = await accounts.credentials(account);
     final url = creds?.m3uUrl;
     if (url == null) {
-      // Imported file: nothing to download again.
+      // Nothing says where the list came from.
       throw const SourceFailure(SourceFailureKind.invalidList, 'local playlist');
     }
     return M3uSource(url, userAgent: account.userAgent).fetchCatalog(onProgress: onProgress);
@@ -117,6 +117,8 @@ class SyncService {
     if (hours <= 0) return;
     final now = DateTime.now();
     for (final a in await db.allAccounts()) {
+      // A list opened from a file only changes when the user does so.
+      if (await accounts.isLocalFile(a)) continue;
       final last = a.lastSyncAt;
       if (last == null || now.difference(last) >= Duration(hours: hours)) {
         unawaited(sync(a.id));

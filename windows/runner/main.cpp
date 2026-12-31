@@ -5,6 +5,32 @@
 #include "flutter_window.h"
 #include "utils.h"
 
+namespace {
+
+// A second start, for instance by opening a playlist, goes to the window that
+// is already there: two of them would share one database (PLT-08).
+bool HandOver(const std::vector<std::string>& arguments) {
+  HWND window = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"IPTV Reader");
+  if (!window) {
+    return false;
+  }
+  if (::IsIconic(window)) {
+    ::ShowWindow(window, SW_RESTORE);
+  }
+  ::SetForegroundWindow(window);
+  if (!arguments.empty()) {
+    COPYDATASTRUCT data{};
+    data.dwData = FlutterWindow::kOpenFile;
+    data.cbData = static_cast<DWORD>(arguments[0].size());
+    data.lpData = const_cast<char*>(arguments[0].data());
+    ::SendMessageTimeoutW(window, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(&data),
+                          SMTO_ABORTIFHUNG, 5000, nullptr);
+  }
+  return true;
+}
+
+}  // namespace
+
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
   // Attach to console when present (e.g., 'flutter run') or create a
@@ -21,6 +47,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
+
+  if (HandOver(command_line_arguments)) {
+    ::CoUninitialize();
+    return EXIT_SUCCESS;
+  }
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 

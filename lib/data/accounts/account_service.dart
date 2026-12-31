@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
+import 'package:path/path.dart' as p;
 
 import '../db/database.dart';
 import '../errors.dart';
@@ -8,6 +9,7 @@ import '../sources/models.dart';
 import '../sources/xtream_client.dart';
 import '../sync/catalog_writer.dart';
 import 'credentials_store.dart';
+import 'url_vault.dart';
 
 /// Adds, edits and removes accounts, and hands out authenticated clients.
 class AccountService {
@@ -15,6 +17,7 @@ class AccountService {
 
   final AppDatabase db;
   final CredentialsStore store;
+  late final vault = UrlVault(store);
 
   /// Lets tests inject a fake HTTP layer.
   final Dio Function()? dioFactory;
@@ -66,11 +69,23 @@ class AccountService {
         AccountCredentials(m3uUrl: trimmed), userAgent, onProgress);
   }
 
-  /// Imports a local playlist file (CPT-03).
-  Future<int> addM3uContent({required String name, required String content, void Function(double)? onProgress}) async {
-    final catalog = await M3uSource.parseContent(content);
-    return _saveM3u(name, catalog, const AccountCredentials(), null, onProgress);
+  /// Adds the playlist file [path] of this device, or reads it again when it
+  /// was added before (PLT-08).
+  Future<int> addM3uFile(String path, {void Function(double)? onProgress}) async {
+    final url = Uri.file(path).toString();
+    for (final a in await db.allAccounts()) {
+      if ((await credentials(a))?.m3uUrl != url) continue;
+      final catalog = await M3uSource(url).fetchCatalog();
+      await _writeM3u(a.id, catalog, onProgress);
+      return a.id;
+    }
+    final catalog = await M3uSource(url).fetchCatalog();
+    return _saveM3u(p.basenameWithoutExtension(path), catalog, AccountCredentials(m3uUrl: url), null, onProgress);
   }
+
+  /// The list is a file of this device: it means nothing to another one.
+  Future<bool> isLocalFile(AccountRow a) async =>
+      a.kind == AccountKind.m3u.index && ((await credentials(a))?.m3uUrl?.startsWith('file:') ?? true);
 
   Future<int> _saveM3u(String name, SourceCatalog catalog, AccountCredentials creds, String? userAgent,
       void Function(double)? onProgress) async {
@@ -82,12 +97,21 @@ class AccountService {
       userAgent: Value(userAgent),
       epgUrl: Value(catalog.epgUrl),
     ));
-    await CatalogWriter(db).write(id, catalog, onProgress: (p) => onProgress?.call(0.5 + p * 0.5));
+    await _writeM3u(id, catalog, onProgress);
+    return id;
+  }
+
+  Future<void> _writeM3u(int id, SourceCatalog catalog, void Function(double)? onProgress) async {
+    await CatalogWriter(db, vault: vault).write(id, catalog, onProgress: (p) => onProgress?.call(0.5 + p * 0.5));
     await db.updateAccount(
       id,
-      AccountsCompanion(lastSyncAt: Value(DateTime.now()), lastSkipped: Value(catalog.skippedEntries)),
+      AccountsCompanion(
+        lastSyncAt: Value(DateTime.now()),
+        lastSyncError: const Value(null),
+        lastSkipped: Value(catalog.skippedEntries),
+        epgUrl: Value(catalog.epgUrl),
+      ),
     );
-    return id;
   }
 
   /// Saves an account received from a linked device. That device already
@@ -113,29 +137,52 @@ class AccountService {
 
   Future<void> rename(int id, String name) => db.updateAccount(id, AccountsCompanion(name: Value(name.trim())));
 
-  Future<void> setUserAgent(int id, String? userAgent) => db.updateAccount(
-      id, AccountsCompanion(userAgent: Value(userAgent == null || userAgent.trim().isEmpty ? null : userAgent.trim())));
-
-  /// Changes Xtream credentials after checking them.
-  Future<void> updateXtreamCredentials(AccountRow account,
-      {required String server, required String username, required String password}) async {
+  /// Changes Xtream credentials after checking them (CPT-06). Favorites and
+  /// history stay: they belong to the account, not to its password.
+  Future<void> updateXtream(AccountRow account,
+      {required String name,
+      required String server,
+      required String username,
+      required String password,
+      String? userAgent}) async {
     final creds = XtreamCredentials(
         server: XtreamCredentials.normalizeServer(server), username: username.trim(), password: password.trim());
-    final status = await XtreamClient(creds, dio: dioFactory?.call(), userAgent: account.userAgent).authenticate();
+    final status = await XtreamClient(creds, dio: dioFactory?.call(), userAgent: userAgent).authenticate();
     await store.save(AccountCredentials(username: creds.username, password: creds.password), ref: account.credentialsRef);
     await db.updateAccount(
       account.id,
       AccountsCompanion(
+        name: name.trim().isEmpty ? const Value.absent() : Value(name.trim()),
         server: Value(creds.server),
+        userAgent: Value(userAgent),
         expiresAt: Value(status.expiresAt),
         maxConnections: Value(status.maxConnections),
+        activeConnections: Value(status.activeConnections),
         status: Value(status.status),
       ),
     );
   }
 
-  Future<void> updateM3uUrl(AccountRow account, String url) =>
-      store.save(AccountCredentials(m3uUrl: url.trim()), ref: account.credentialsRef);
+  /// Changes the link of an M3U account once the new list was read.
+  Future<void> updateM3u(AccountRow account,
+      {required String name, required String url, String? userAgent, void Function(double)? onProgress}) async {
+    final trimmed = url.trim();
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || !(uri.isScheme('http') || uri.isScheme('https') || uri.isScheme('file'))) {
+      throw const SourceFailure(SourceFailureKind.invalidList, 'not an http(s) url');
+    }
+    final catalog = await M3uSource(trimmed, dio: dioFactory?.call(), userAgent: userAgent)
+        .fetchCatalog(onProgress: (p) => onProgress?.call(p * 0.5));
+    await store.save(AccountCredentials(m3uUrl: trimmed), ref: account.credentialsRef);
+    await db.updateAccount(
+      account.id,
+      AccountsCompanion(
+        name: name.trim().isEmpty ? const Value.absent() : Value(name.trim()),
+        userAgent: Value(userAgent),
+      ),
+    );
+    await _writeM3u(account.id, catalog, onProgress);
+  }
 
   /// Deletes the account, its catalog and its secrets (CPT-06).
   Future<void> delete(AccountRow account) async {

@@ -6,6 +6,7 @@ import '../../data/db/database.dart';
 import '../../data/kinds.dart';
 import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
+import '../common/catalog_empty.dart';
 import '../common/category_browser.dart';
 import 'movie_detail_screen.dart';
 import 'series_detail_screen.dart';
@@ -111,7 +112,7 @@ class _VodBrowserState extends ConsumerState<VodBrowser> {
               count: counts[c.category.externalId],
             ),
         ];
-        if (entries.isEmpty) return EmptyState(message: l.catalogLoading, icon: Icons.movie_outlined);
+        if (entries.isEmpty) return CatalogEmpty(account: widget.account, icon: Icons.movie_outlined);
         final selected = defaultCategory(entries, _category);
         final Widget grid;
         if (selected == null) {

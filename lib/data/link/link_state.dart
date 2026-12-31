@@ -25,8 +25,8 @@ class LinkState {
   static String? fingerprint(AccountRow a, AccountCredentials? c) {
     final id = a.kind == AccountKind.xtream.index
         ? (c?.username == null ? null : 'x|${a.server}|${c!.username}')
-        : (c?.m3uUrl == null ? null : 'm|${c!.m3uUrl}');
-    // A playlist imported from a file has no address to share.
+        : (c?.m3uUrl?.startsWith('http') ?? false ? 'm|${c!.m3uUrl}' : null);
+    // A playlist read from a file has no address to share.
     return id == null ? null : sha256.convert(utf8.encode(id)).toString().substring(0, 32);
   }
 

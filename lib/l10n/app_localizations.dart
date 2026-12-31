@@ -248,7 +248,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorInvalidList.
   ///
   /// In fr, this message translates to:
-  /// **'Cette adresse ne renvoie pas une liste M3U valide.'**
+  /// **'Le serveur n’a pas renvoyé une liste valide.'**
   String get errorInvalidList;
 
   /// No description provided for @errorTimeout.
@@ -1612,6 +1612,420 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Essayer quand même'**
   String get tryAnyway;
+
+  /// No description provided for @download.
+  ///
+  /// In fr, this message translates to:
+  /// **'Télécharger'**
+  String get download;
+
+  /// No description provided for @downloads.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargements'**
+  String get downloads;
+
+  /// No description provided for @downloadNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous ne pouvez télécharger que ce que votre fournisseur vous autorise à conserver. Les fichiers restent dans l’application, pour les regarder sans connexion.'**
+  String get downloadNotice;
+
+  /// No description provided for @downloadAdded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouté aux téléchargements'**
+  String get downloadAdded;
+
+  /// No description provided for @downloadQueued.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente'**
+  String get downloadQueued;
+
+  /// No description provided for @downloadHeld.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprend après la lecture en cours'**
+  String get downloadHeld;
+
+  /// No description provided for @downloadRunning.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargement…'**
+  String get downloadRunning;
+
+  /// No description provided for @downloadPercent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargement {percent} %'**
+  String downloadPercent(int percent);
+
+  /// No description provided for @downloadPaused.
+  ///
+  /// In fr, this message translates to:
+  /// **'En pause'**
+  String get downloadPaused;
+
+  /// No description provided for @downloadDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargé'**
+  String get downloadDone;
+
+  /// No description provided for @downloadRefused.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le fournisseur refuse le téléchargement.'**
+  String get downloadRefused;
+
+  /// No description provided for @downloadNoSpace.
+  ///
+  /// In fr, this message translates to:
+  /// **'Espace insuffisant sur l’appareil.'**
+  String get downloadNoSpace;
+
+  /// No description provided for @downloadNotAFile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce contenu ne peut pas être téléchargé.'**
+  String get downloadNotAFile;
+
+  /// No description provided for @downloadMissing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichier introuvable.'**
+  String get downloadMissing;
+
+  /// No description provided for @downloadCut.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion interrompue.'**
+  String get downloadCut;
+
+  /// No description provided for @downloadPause.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettre en pause'**
+  String get downloadPause;
+
+  /// No description provided for @downloadResume.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprendre le téléchargement'**
+  String get downloadResume;
+
+  /// No description provided for @downloadCancel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler le téléchargement'**
+  String get downloadCancel;
+
+  /// No description provided for @downloadDelete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer le fichier'**
+  String get downloadDelete;
+
+  /// No description provided for @downloadDeleteConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer « {title} » de cet appareil ?'**
+  String downloadDeleteConfirm(String title);
+
+  /// No description provided for @emptyDownloads.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun téléchargement. Ouvrez un film ou un épisode pour le garder sur cet appareil.'**
+  String get emptyDownloads;
+
+  /// No description provided for @downloadUsed.
+  ///
+  /// In fr, this message translates to:
+  /// **'{used} utilisés'**
+  String downloadUsed(String used);
+
+  /// No description provided for @downloadSpace.
+  ///
+  /// In fr, this message translates to:
+  /// **'{used} utilisés, {free} libres sur l’appareil'**
+  String downloadSpace(String used, String free);
+
+  /// No description provided for @sizeGb.
+  ///
+  /// In fr, this message translates to:
+  /// **'{value} Go'**
+  String sizeGb(double value);
+
+  /// No description provided for @sizeMb.
+  ///
+  /// In fr, this message translates to:
+  /// **'{value} Mo'**
+  String sizeMb(int value);
+
+  /// No description provided for @reminders.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappels'**
+  String get reminders;
+
+  /// No description provided for @reminderSet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Me le rappeler'**
+  String get reminderSet;
+
+  /// No description provided for @reminderRemove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer le rappel'**
+  String get reminderRemove;
+
+  /// No description provided for @reminderAdded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous serez prévenu au début du programme'**
+  String get reminderAdded;
+
+  /// No description provided for @reminderRemoved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappel retiré'**
+  String get reminderRemoved;
+
+  /// No description provided for @reminderNoNotification.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappel ajouté, visible seulement si l’application est ouverte : les notifications sont désactivées.'**
+  String get reminderNoNotification;
+
+  /// No description provided for @reminderDue.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {title} » commence'**
+  String reminderDue(String title);
+
+  /// No description provided for @watch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Regarder'**
+  String get watch;
+
+  /// No description provided for @pip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Image dans l’image'**
+  String get pip;
+
+  /// No description provided for @pipLeave.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir à la fenêtre normale'**
+  String get pipLeave;
+
+  /// No description provided for @pipUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’image dans l’image n’est pas disponible sur cet appareil.'**
+  String get pipUnavailable;
+
+  /// No description provided for @record.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get record;
+
+  /// No description provided for @recordStop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arrêter l’enregistrement'**
+  String get recordStop;
+
+  /// No description provided for @recordSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrement : {path}'**
+  String recordSaved(String path);
+
+  /// No description provided for @recordUnsupported.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette chaîne ne peut pas être enregistrée.'**
+  String get recordUnsupported;
+
+  /// No description provided for @recordCut.
+  ///
+  /// In fr, this message translates to:
+  /// **'La chaîne s’est interrompue, l’enregistrement est arrêté.'**
+  String get recordCut;
+
+  /// No description provided for @recordDisk.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d’écrire dans le dossier d’enregistrement.'**
+  String get recordDisk;
+
+  /// No description provided for @recordFolder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dossier des enregistrements'**
+  String get recordFolder;
+
+  /// No description provided for @hideChannel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Masquer la chaîne'**
+  String get hideChannel;
+
+  /// No description provided for @channelHidden.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaîne masquée. Pour la retrouver : Réglages > Contrôle parental.'**
+  String get channelHidden;
+
+  /// No description provided for @hiddenChannels.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaînes masquées'**
+  String get hiddenChannels;
+
+  /// No description provided for @noHiddenChannels.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune chaîne masquée'**
+  String get noHiddenChannels;
+
+  /// No description provided for @showAgain.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réafficher'**
+  String get showAgain;
+
+  /// No description provided for @editAccountTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le compte'**
+  String get editAccountTitle;
+
+  /// No description provided for @accountFromFile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette liste vient d’un fichier de cet appareil. Ouvrez de nouveau le fichier pour l’actualiser.'**
+  String get accountFromFile;
+
+  /// No description provided for @fileOpening.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajout de la liste…'**
+  String get fileOpening;
+
+  /// No description provided for @fileAdded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Liste ajoutée'**
+  String get fileAdded;
+
+  /// No description provided for @alwaysOnTop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toujours au premier plan'**
+  String get alwaysOnTop;
+
+  /// No description provided for @clearCache.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vider le cache des images'**
+  String get clearCache;
+
+  /// No description provided for @cacheSize.
+  ///
+  /// In fr, this message translates to:
+  /// **'{size} utilisés'**
+  String cacheSize(String size);
+
+  /// No description provided for @cacheCleared.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cache vidé'**
+  String get cacheCleared;
+
+  /// No description provided for @buffer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mémoire tampon'**
+  String get buffer;
+
+  /// No description provided for @bufferNormal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Normale'**
+  String get bufferNormal;
+
+  /// No description provided for @bufferLow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réduite, démarre plus vite'**
+  String get bufferLow;
+
+  /// No description provided for @bufferHigh.
+  ///
+  /// In fr, this message translates to:
+  /// **'Grande, pour une connexion irrégulière'**
+  String get bufferHigh;
+
+  /// No description provided for @preferredAudio.
+  ///
+  /// In fr, this message translates to:
+  /// **'Langue audio préférée'**
+  String get preferredAudio;
+
+  /// No description provided for @preferredSubtitles.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sous-titres préférés'**
+  String get preferredSubtitles;
+
+  /// No description provided for @languageOfStream.
+  ///
+  /// In fr, this message translates to:
+  /// **'Celle du flux'**
+  String get languageOfStream;
+
+  /// No description provided for @tvPointer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Souris à l’écran'**
+  String get tvPointer;
+
+  /// No description provided for @tvPointerHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les flèches de la télécommande déplacent un pointeur, OK clique.'**
+  String get tvPointerHint;
+
+  /// No description provided for @tvPointerStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utiliser une souris à l’écran'**
+  String get tvPointerStart;
+
+  /// No description provided for @tvPointerStop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir aux flèches'**
+  String get tvPointerStop;
+
+  /// No description provided for @tvPointerOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les flèches déplacent la souris, OK clique, un bord fait défiler.\nTouche Menu ou bouton souris pour revenir aux flèches.'**
+  String get tvPointerOn;
+
+  /// No description provided for @catalogFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le catalogue n’a pas pu être chargé.'**
+  String get catalogFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -93,8 +93,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get errorExpired => 'Ce compte a expiré ou est désactivé.';
 
   @override
-  String get errorInvalidList =>
-      'Cette adresse ne renvoie pas une liste M3U valide.';
+  String get errorInvalidList => 'Le serveur n’a pas renvoyé une liste valide.';
 
   @override
   String get errorTimeout => 'Le serveur met trop de temps à répondre.';
@@ -912,4 +911,246 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tryAnyway => 'Essayer quand même';
+
+  @override
+  String get download => 'Télécharger';
+
+  @override
+  String get downloads => 'Téléchargements';
+
+  @override
+  String get downloadNotice =>
+      'Vous ne pouvez télécharger que ce que votre fournisseur vous autorise à conserver. Les fichiers restent dans l’application, pour les regarder sans connexion.';
+
+  @override
+  String get downloadAdded => 'Ajouté aux téléchargements';
+
+  @override
+  String get downloadQueued => 'En attente';
+
+  @override
+  String get downloadHeld => 'Reprend après la lecture en cours';
+
+  @override
+  String get downloadRunning => 'Téléchargement…';
+
+  @override
+  String downloadPercent(int percent) {
+    return 'Téléchargement $percent %';
+  }
+
+  @override
+  String get downloadPaused => 'En pause';
+
+  @override
+  String get downloadDone => 'Téléchargé';
+
+  @override
+  String get downloadRefused => 'Le fournisseur refuse le téléchargement.';
+
+  @override
+  String get downloadNoSpace => 'Espace insuffisant sur l’appareil.';
+
+  @override
+  String get downloadNotAFile => 'Ce contenu ne peut pas être téléchargé.';
+
+  @override
+  String get downloadMissing => 'Fichier introuvable.';
+
+  @override
+  String get downloadCut => 'Connexion interrompue.';
+
+  @override
+  String get downloadPause => 'Mettre en pause';
+
+  @override
+  String get downloadResume => 'Reprendre le téléchargement';
+
+  @override
+  String get downloadCancel => 'Annuler le téléchargement';
+
+  @override
+  String get downloadDelete => 'Supprimer le fichier';
+
+  @override
+  String downloadDeleteConfirm(String title) {
+    return 'Supprimer « $title » de cet appareil ?';
+  }
+
+  @override
+  String get emptyDownloads =>
+      'Aucun téléchargement. Ouvrez un film ou un épisode pour le garder sur cet appareil.';
+
+  @override
+  String downloadUsed(String used) {
+    return '$used utilisés';
+  }
+
+  @override
+  String downloadSpace(String used, String free) {
+    return '$used utilisés, $free libres sur l’appareil';
+  }
+
+  @override
+  String sizeGb(double value) {
+    final intl.NumberFormat valueNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String valueString = valueNumberFormat.format(value);
+
+    return '$valueString Go';
+  }
+
+  @override
+  String sizeMb(int value) {
+    return '$value Mo';
+  }
+
+  @override
+  String get reminders => 'Rappels';
+
+  @override
+  String get reminderSet => 'Me le rappeler';
+
+  @override
+  String get reminderRemove => 'Retirer le rappel';
+
+  @override
+  String get reminderAdded => 'Vous serez prévenu au début du programme';
+
+  @override
+  String get reminderRemoved => 'Rappel retiré';
+
+  @override
+  String get reminderNoNotification =>
+      'Rappel ajouté, visible seulement si l’application est ouverte : les notifications sont désactivées.';
+
+  @override
+  String reminderDue(String title) {
+    return '« $title » commence';
+  }
+
+  @override
+  String get watch => 'Regarder';
+
+  @override
+  String get pip => 'Image dans l’image';
+
+  @override
+  String get pipLeave => 'Revenir à la fenêtre normale';
+
+  @override
+  String get pipUnavailable =>
+      'L’image dans l’image n’est pas disponible sur cet appareil.';
+
+  @override
+  String get record => 'Enregistrer';
+
+  @override
+  String get recordStop => 'Arrêter l’enregistrement';
+
+  @override
+  String recordSaved(String path) {
+    return 'Enregistrement : $path';
+  }
+
+  @override
+  String get recordUnsupported => 'Cette chaîne ne peut pas être enregistrée.';
+
+  @override
+  String get recordCut =>
+      'La chaîne s’est interrompue, l’enregistrement est arrêté.';
+
+  @override
+  String get recordDisk =>
+      'Impossible d’écrire dans le dossier d’enregistrement.';
+
+  @override
+  String get recordFolder => 'Dossier des enregistrements';
+
+  @override
+  String get hideChannel => 'Masquer la chaîne';
+
+  @override
+  String get channelHidden =>
+      'Chaîne masquée. Pour la retrouver : Réglages > Contrôle parental.';
+
+  @override
+  String get hiddenChannels => 'Chaînes masquées';
+
+  @override
+  String get noHiddenChannels => 'Aucune chaîne masquée';
+
+  @override
+  String get showAgain => 'Réafficher';
+
+  @override
+  String get editAccountTitle => 'Modifier le compte';
+
+  @override
+  String get accountFromFile =>
+      'Cette liste vient d’un fichier de cet appareil. Ouvrez de nouveau le fichier pour l’actualiser.';
+
+  @override
+  String get fileOpening => 'Ajout de la liste…';
+
+  @override
+  String get fileAdded => 'Liste ajoutée';
+
+  @override
+  String get alwaysOnTop => 'Toujours au premier plan';
+
+  @override
+  String get clearCache => 'Vider le cache des images';
+
+  @override
+  String cacheSize(String size) {
+    return '$size utilisés';
+  }
+
+  @override
+  String get cacheCleared => 'Cache vidé';
+
+  @override
+  String get buffer => 'Mémoire tampon';
+
+  @override
+  String get bufferNormal => 'Normale';
+
+  @override
+  String get bufferLow => 'Réduite, démarre plus vite';
+
+  @override
+  String get bufferHigh => 'Grande, pour une connexion irrégulière';
+
+  @override
+  String get preferredAudio => 'Langue audio préférée';
+
+  @override
+  String get preferredSubtitles => 'Sous-titres préférés';
+
+  @override
+  String get languageOfStream => 'Celle du flux';
+
+  @override
+  String get tvPointer => 'Souris à l’écran';
+
+  @override
+  String get tvPointerHint =>
+      'Les flèches de la télécommande déplacent un pointeur, OK clique.';
+
+  @override
+  String get tvPointerStart => 'Utiliser une souris à l’écran';
+
+  @override
+  String get tvPointerStop => 'Revenir aux flèches';
+
+  @override
+  String get tvPointerOn =>
+      'Les flèches déplacent la souris, OK clique, un bord fait défiler.\nTouche Menu ou bouton souris pour revenir aux flèches.';
+
+  @override
+  String get catalogFailed => 'Le catalogue n’a pas pu être chargé.';
 }

@@ -190,7 +190,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       AppTab.live: (Icons.live_tv_outlined, Icons.live_tv_rounded, l.navLive),
       AppTab.movies: (Icons.movie_outlined, Icons.movie_rounded, l.navMovies),
       AppTab.series: (Icons.video_library_outlined, Icons.video_library_rounded, l.navSeries),
-      AppTab.library: (Icons.favorite_outline_rounded, Icons.favorite_rounded, wide ? l.favoritesAndHistory : l.favorites),
+      AppTab.library: (Icons.favorite_outline_rounded, Icons.favorite_rounded, wide && !ref.watch(isTvProvider) ? l.favoritesAndHistory : l.favorites),
       AppTab.settings: (Icons.settings_outlined, Icons.settings_rounded, l.navSettings),
     };
 

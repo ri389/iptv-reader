@@ -47,6 +47,8 @@ class ProfileService {
       await (db.delete(db.favorites)..where((t) => t.profileId.equals(id))).go();
       await (db.delete(db.watchProgress)..where((t) => t.profileId.equals(id))).go();
       await (db.delete(db.categoryPrefs)..where((t) => t.profileId.equals(id))).go();
+      await (db.delete(db.hiddenChannels)..where((t) => t.profileId.equals(id))).go();
+      await (db.delete(db.reminders)..where((t) => t.profileId.equals(id))).go();
       await (db.delete(db.settings)..where((t) => t.profileId.equals(id))).go();
       await (db.delete(db.profiles)..where((t) => t.id.equals(id))).go();
     });

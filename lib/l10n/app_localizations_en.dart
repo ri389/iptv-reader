@@ -91,8 +91,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorExpired => 'This account has expired or is disabled.';
 
   @override
-  String get errorInvalidList =>
-      'This address does not return a valid M3U list.';
+  String get errorInvalidList => 'The server did not return a valid list.';
 
   @override
   String get errorTimeout => 'The server takes too long to answer.';
@@ -903,4 +902,244 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tryAnyway => 'Try anyway';
+
+  @override
+  String get download => 'Download';
+
+  @override
+  String get downloads => 'Downloads';
+
+  @override
+  String get downloadNotice =>
+      'You may only download what your provider allows you to keep. Files stay inside the app, to watch without a connection.';
+
+  @override
+  String get downloadAdded => 'Added to downloads';
+
+  @override
+  String get downloadQueued => 'Waiting';
+
+  @override
+  String get downloadHeld => 'Resumes after the current video';
+
+  @override
+  String get downloadRunning => 'Downloading…';
+
+  @override
+  String downloadPercent(int percent) {
+    return 'Downloading $percent%';
+  }
+
+  @override
+  String get downloadPaused => 'Paused';
+
+  @override
+  String get downloadDone => 'Downloaded';
+
+  @override
+  String get downloadRefused => 'The provider refuses downloads.';
+
+  @override
+  String get downloadNoSpace => 'Not enough space on the device.';
+
+  @override
+  String get downloadNotAFile => 'This content cannot be downloaded.';
+
+  @override
+  String get downloadMissing => 'File not found.';
+
+  @override
+  String get downloadCut => 'Connection lost.';
+
+  @override
+  String get downloadPause => 'Pause download';
+
+  @override
+  String get downloadResume => 'Resume download';
+
+  @override
+  String get downloadCancel => 'Cancel download';
+
+  @override
+  String get downloadDelete => 'Delete file';
+
+  @override
+  String downloadDeleteConfirm(String title) {
+    return 'Delete “$title” from this device?';
+  }
+
+  @override
+  String get emptyDownloads =>
+      'No downloads. Open a film or an episode to keep it on this device.';
+
+  @override
+  String downloadUsed(String used) {
+    return '$used used';
+  }
+
+  @override
+  String downloadSpace(String used, String free) {
+    return '$used used, $free free on the device';
+  }
+
+  @override
+  String sizeGb(double value) {
+    final intl.NumberFormat valueNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String valueString = valueNumberFormat.format(value);
+
+    return '$valueString GB';
+  }
+
+  @override
+  String sizeMb(int value) {
+    return '$value MB';
+  }
+
+  @override
+  String get reminders => 'Reminders';
+
+  @override
+  String get reminderSet => 'Remind me';
+
+  @override
+  String get reminderRemove => 'Remove reminder';
+
+  @override
+  String get reminderAdded => 'You will be told when it starts';
+
+  @override
+  String get reminderRemoved => 'Reminder removed';
+
+  @override
+  String get reminderNoNotification =>
+      'Reminder added, shown only while the app is open: notifications are off.';
+
+  @override
+  String reminderDue(String title) {
+    return '“$title” is starting';
+  }
+
+  @override
+  String get watch => 'Watch';
+
+  @override
+  String get pip => 'Picture in picture';
+
+  @override
+  String get pipLeave => 'Back to the normal window';
+
+  @override
+  String get pipUnavailable =>
+      'Picture in picture is not available on this device.';
+
+  @override
+  String get record => 'Record';
+
+  @override
+  String get recordStop => 'Stop recording';
+
+  @override
+  String recordSaved(String path) {
+    return 'Recording: $path';
+  }
+
+  @override
+  String get recordUnsupported => 'This channel cannot be recorded.';
+
+  @override
+  String get recordCut => 'The channel stopped, so did the recording.';
+
+  @override
+  String get recordDisk => 'Cannot write to the recording folder.';
+
+  @override
+  String get recordFolder => 'Recording folder';
+
+  @override
+  String get hideChannel => 'Hide channel';
+
+  @override
+  String get channelHidden =>
+      'Channel hidden. To bring it back: Settings > Parental control.';
+
+  @override
+  String get hiddenChannels => 'Hidden channels';
+
+  @override
+  String get noHiddenChannels => 'No hidden channels';
+
+  @override
+  String get showAgain => 'Show again';
+
+  @override
+  String get editAccountTitle => 'Edit account';
+
+  @override
+  String get accountFromFile =>
+      'This list comes from a file on this device. Open the file again to refresh it.';
+
+  @override
+  String get fileOpening => 'Adding the list…';
+
+  @override
+  String get fileAdded => 'List added';
+
+  @override
+  String get alwaysOnTop => 'Always on top';
+
+  @override
+  String get clearCache => 'Clear image cache';
+
+  @override
+  String cacheSize(String size) {
+    return '$size used';
+  }
+
+  @override
+  String get cacheCleared => 'Cache cleared';
+
+  @override
+  String get buffer => 'Buffer';
+
+  @override
+  String get bufferNormal => 'Normal';
+
+  @override
+  String get bufferLow => 'Small, starts faster';
+
+  @override
+  String get bufferHigh => 'Large, for an uneven connection';
+
+  @override
+  String get preferredAudio => 'Preferred audio language';
+
+  @override
+  String get preferredSubtitles => 'Preferred subtitles';
+
+  @override
+  String get languageOfStream => 'As in the stream';
+
+  @override
+  String get tvPointer => 'On-screen mouse';
+
+  @override
+  String get tvPointerHint =>
+      'The arrows of the remote move a pointer, OK clicks.';
+
+  @override
+  String get tvPointerStart => 'Use an on-screen mouse';
+
+  @override
+  String get tvPointerStop => 'Back to the arrows';
+
+  @override
+  String get tvPointerOn =>
+      'The arrows move the mouse, OK clicks, an edge scrolls.\nMenu key or mouse button to go back to the arrows.';
+
+  @override
+  String get catalogFailed => 'The catalog could not be loaded.';
 }

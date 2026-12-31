@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:isolate';
 
 import 'package:dio/dio.dart';
@@ -7,7 +8,8 @@ import 'm3u_parser.dart';
 import 'models.dart';
 import '../errors.dart';
 
-/// Downloads an M3U or M3U8 playlist over HTTP(S) and parses it (CPT-02).
+/// Reads an M3U or M3U8 playlist, over HTTP(S) or from a file of this device,
+/// and parses it (CPT-02, PLT-08).
 class M3uSource {
   M3uSource(this.url, {Dio? dio, String? userAgent})
       : _dio = dio ??
@@ -24,6 +26,13 @@ class M3uSource {
   final Dio _dio;
 
   Future<String> download({void Function(double)? onProgress, CancelToken? cancel}) async {
+    if (url.startsWith('file:')) {
+      try {
+        return utf8.decode(await File.fromUri(Uri.parse(url)).readAsBytes(), allowMalformed: true);
+      } on FileSystemException {
+        throw const SourceFailure(SourceFailureKind.unreachable, 'file');
+      }
+    }
     try {
       final res = await _dio.get<List<int>>(
         url,

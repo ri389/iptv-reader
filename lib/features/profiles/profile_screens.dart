@@ -5,6 +5,7 @@ import '../../app/providers.dart';
 import '../../data/db/database.dart';
 import '../../data/profiles/profile_service.dart';
 import '../../ui/focus.dart';
+import '../../ui/remote_field.dart';
 import '../../ui/widgets.dart';
 import '../parental/pin_dialogs.dart';
 
@@ -185,7 +186,9 @@ class _ProfileDialogState extends ConsumerState<_ProfileDialog> {
     final l = context.l10n;
     final p = widget.profile!;
     if (!await confirmDialog(context, message: l.deleteProfileConfirm(p.name), confirmLabel: l.delete)) return;
-    await ref.read(profileServiceProvider).delete(p.id);
+    final profiles = ref.read(profileServiceProvider);
+    await ref.read(reminderServiceProvider).removeAll(profileId: p.id);
+    await profiles.delete(p.id);
     if (mounted) Navigator.pop(context);
   }
 
@@ -201,12 +204,16 @@ class _ProfileDialogState extends ConsumerState<_ProfileDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
-              controller: _name,
+            RemoteField(
               autofocus: true,
-              decoration: InputDecoration(labelText: l.profileName),
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _save(),
+              builder: (node, autofocus) => TextField(
+                focusNode: node,
+                controller: _name,
+                autofocus: autofocus,
+                decoration: InputDecoration(labelText: l.profileName),
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _save(),
+            ),
             ),
             const SizedBox(height: 20),
             FocusTraversalGroup(

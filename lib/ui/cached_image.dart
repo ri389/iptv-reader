@@ -9,7 +9,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../data/images/image_store.dart';
 
-final _store = ImageStore(
+/// Posters and logos kept on the device.
+final imageStore = ImageStore(
   directory: () async => Directory(p.join((await getApplicationCacheDirectory()).path, 'images')),
 );
 
@@ -33,10 +34,10 @@ class CachedImage extends ImageProvider<CachedImage> {
     try {
       Uint8List bytes;
       try {
-        bytes = await _store.load(url);
+        bytes = await imageStore.load(url);
       } on HttpException {
         if (fallback == null || fallback == url) rethrow;
-        bytes = await _store.load(fallback!);
+        bytes = await imageStore.load(fallback!);
       }
       return await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
     } catch (_) {

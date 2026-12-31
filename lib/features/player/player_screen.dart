@@ -9,24 +9,33 @@ import 'package:media_kit_video/media_kit_video.dart';
 import '../../app/providers.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
+import '../../data/playback_settings.dart';
+import '../../data/recording/live_recorder.dart';
 import '../../l10n/app_localizations.dart';
 import '../../platform/platform_bridge.dart';
 import '../../ui/focus.dart';
+import '../../ui/layout.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../live/programme_sheet.dart';
+import 'mobile_data.dart';
 import 'multi_view_screen.dart';
 import 'phone_orientation.dart';
+import 'pip_screen.dart';
 import 'play_request.dart';
 import 'player_session.dart';
 
-Future<void> openPlayer(BuildContext context, PlayRequest request) => Navigator.of(context, rootNavigator: true).push(
-  PageRouteBuilder<void>(
-    pageBuilder: (_, _, _) => PlayerScreen(request: request),
-    transitionDuration: const Duration(milliseconds: 150),
-    transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
-  ),
-);
+Future<void> openPlayer(BuildContext context, PlayRequest request) async {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  if (!await confirmMobileData(context, request: request)) return;
+  await navigator.push(
+    PageRouteBuilder<void>(
+      pageBuilder: (_, _, _) => PlayerScreen(request: request),
+      transitionDuration: const Duration(milliseconds: 150),
+      transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
+    ),
+  );
+}
 
 /// Shows the video of [session], already playing in a page, on the whole
 /// screen. Completes when the user comes back to the page.
@@ -39,16 +48,20 @@ Future<void> openFullscreen(BuildContext context, PlayerSession session) =>
       ),
     );
 
-PlayerSession createSession(WidgetRef ref, PlayRequest request, {bool secondary = false}) => PlayerSession(
-  request: request,
-  db: ref.read(databaseProvider),
-  content: ref.read(contentServiceProvider),
-  profileId: ref.read(activeProfileIdProvider),
-  hardwareDecoding: ref.read(hardwareDecodingProvider).value ?? true,
-  dataSaver: ref.read(dataSaverProvider).value ?? false,
-  secondary: secondary,
-  onActive: ref.read(syncServiceProvider).setPlaying,
-);
+PlayerSession createSession(WidgetRef ref, PlayRequest request, {bool secondary = false}) {
+  final (sync, downloads) = (ref.read(syncServiceProvider), ref.read(downloadServiceProvider));
+  return PlayerSession(
+    request: request,
+    db: ref.read(databaseProvider),
+    content: ref.read(contentServiceProvider),
+    profileId: ref.read(activeProfileIdProvider),
+    hardwareDecoding: ref.read(hardwareDecodingProvider).value ?? true,
+    dataSaver: ref.read(dataSaverProvider).value ?? false,
+    buffer: ref.read(bufferModeProvider).value ?? BufferMode.normal,
+    secondary: secondary,
+    onActive: (active) => streamActivity(sync, downloads, active),
+  );
+}
 
 /// The player on the whole window. It owns its session, or borrows the one of
 /// the page it was opened from.
@@ -123,7 +136,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     }
   }
 
-  /// The video is shown by the multi-view screen opened above.
+  /// The video is shown by a screen opened above: multi-view, small window.
   bool _multi = false;
 
   Future<void> _openMulti() async {
@@ -131,6 +144,24 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     setState(() => _multi = true);
     await openMultiView(context, _session, fromPage: false);
     if (mounted) setState(() => _multi = false);
+  }
+
+  Future<void> _openPip() async {
+    if (_multi) return;
+    setState(() => _multi = true);
+    final full = _native;
+    if (full) await defaultExitNativeFullscreen();
+    if (!mounted) return;
+    final close = await openPip(context, _session);
+    if (!mounted) return;
+    if (full && !close) await defaultEnterNativeFullscreen();
+    if (!mounted) return;
+    if (close && !_shared) return Navigator.of(context).pop();
+    setState(() => _multi = false);
+    if (close) {
+      ref.read(playerSlotProvider).close?.call();
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -144,6 +175,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             fullscreen: _shared || _native,
             onToggleFullscreen: _shared || Platform.isWindows ? _toggleFullscreen : null,
             onMultiView: _openMulti,
+            onPip: _openPip,
             onClose: () => Navigator.of(context).maybePop(),
           ),
   );
@@ -158,6 +190,7 @@ class PlayerSurface extends ConsumerStatefulWidget {
     required this.fullscreen,
     required this.onToggleFullscreen,
     required this.onMultiView,
+    required this.onPip,
     required this.onClose,
   });
 
@@ -166,6 +199,7 @@ class PlayerSurface extends ConsumerStatefulWidget {
   final bool fullscreen;
   final VoidCallback? onToggleFullscreen;
   final VoidCallback onMultiView;
+  final VoidCallback onPip;
   final VoidCallback onClose;
 
   @override
@@ -187,12 +221,19 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
   double? _volumeDragStart;
   double _width = 0;
 
+  /// Shown while the left half is dragged (LEC-09).
+  double? _brightness;
+  bool _brightnessChanged = false;
+  bool _dimming = false;
+  late final StreamSubscription<RecordingEnd> _recordings;
+
   static final _mouse = Platform.isWindows;
 
   @override
   void initState() {
     super.initState();
     _session.addListener(_onSession);
+    _recordings = _session.recordings.listen(_onRecordingEnd);
     _showControls();
   }
 
@@ -200,6 +241,8 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
   void dispose() {
     _noticeTimer?.cancel();
     _hideTimer?.cancel();
+    unawaited(_recordings.cancel());
+    if (_brightnessChanged) unawaited(PlatformBridge.setBrightness(null));
     _select.dispose();
     _session.removeListener(_onSession);
     _rootFocus.dispose();
@@ -208,6 +251,45 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
 
   void _onSession() {
     if (mounted) setState(() {});
+  }
+
+  void _onRecordingEnd(RecordingEnd end) {
+    if (!mounted) return;
+    final l = context.l10n;
+    showMessage(
+      context,
+      [
+        if (end.error != null)
+          switch (end.error!) {
+            RecordingError.unsupported => l.recordUnsupported,
+            RecordingError.network => l.recordCut,
+            RecordingError.disk => l.recordDisk,
+          },
+        if (end.file != null) l.recordSaved(end.file!.path),
+      ].join(' '),
+    );
+  }
+
+  Future<void> _toggleRecording() async {
+    if (_session.recorder != null) return _session.stopRecording();
+    final folder = await ref.read(recordFolderProvider.future);
+    await _session.startRecording(folder);
+  }
+
+  Future<void> _startDimming() async {
+    _dimming = true;
+    final v = await PlatformBridge.brightness();
+    if (mounted && _dimming) setState(() => _brightness = v);
+  }
+
+  void _dim(double dy) {
+    final v = _brightness;
+    if (v == null) return;
+    // Never fully dark: the way back would not be visible.
+    final next = (v - dy * 0.004).clamp(0.02, 1.0);
+    _brightnessChanged = true;
+    setState(() => _brightness = next);
+    unawaited(PlatformBridge.setBrightness(next));
   }
 
   /// LEC-07: controls hide after 4 s and come back on the first action.
@@ -361,7 +443,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
     final ch = _session.channel;
     if (ch == null) return;
     _hideTimer?.cancel();
-    await showProgrammeSheet(context, channelName: splitDisplayName(ch.name).title, programmes: _session.programmes);
+    await showProgrammeSheet(context, account: _session.request.account, channel: ch, programmes: _session.programmes);
     _rootFocus.requestFocus();
     _showControls();
   }
@@ -374,7 +456,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
       constraints: const BoxConstraints(maxWidth: 640),
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => _OptionsSheet(session: _session, onMultiView: widget.onMultiView),
+      builder: (_) => _OptionsSheet(session: _session, onMultiView: widget.onMultiView, onPip: widget.onPip),
     );
     // The multi-view screen may have taken the place of this one.
     if (!mounted) return;
@@ -451,6 +533,8 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
       fullscreen: widget.fullscreen,
       onToggleFullscreen: widget.onToggleFullscreen,
       onMultiView: widget.onMultiView,
+      onPip: widget.onPip,
+      onRecord: s.isLive && Platform.isWindows ? _toggleRecording : null,
       onClose: widget.onClose,
       onChannels: _openChannelList,
       onProgramme: _openProgramme,
@@ -493,20 +577,29 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
                       if (v.abs() > 300) unawaited(s.zap(v < 0 ? 1 : -1));
                     }
                   : null,
-              // LEC-09: volume on the right half. Inside a page the same
+              // LEC-09: volume on the right half, brightness on the left one
+              // of a phone. Inside a page the same
               // gesture scrolls the page.
               onVerticalDragStart: widget.embedded
                   ? null
-                  : (d) => _volumeDragStart = d.localPosition.dx > _width / 2 ? s.player.state.volume : null,
+                  : (d) {
+                      final right = d.localPosition.dx > _width / 2;
+                      _volumeDragStart = right ? s.player.state.volume : null;
+                      if (!right && Platform.isAndroid) unawaited(_startDimming());
+                    },
               onVerticalDragUpdate: widget.embedded
                   ? null
                   : (d) {
-                      if (_volumeDragStart == null) return;
+                      if (_volumeDragStart == null) return _dim(d.delta.dy);
                       final v = (s.player.state.volume - d.delta.dy * 0.5).clamp(0.0, 100.0);
                       unawaited(s.player.setVolume(v));
                       setState(() {});
                     },
-              onVerticalDragEnd: widget.embedded ? null : (_) => setState(() => _volumeDragStart = null),
+              onVerticalDragEnd: widget.embedded ? null : (_) => setState(() {
+                      _volumeDragStart = null;
+                      _brightness = null;
+                      _dimming = false;
+                    }),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -516,11 +609,23 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
                     _Pill(text: l.reconnecting(s.reconnectAttempt, PlayerSession.maxReconnects)),
                   if (_volumeDragStart != null)
                     _Pill(text: '🔊 ${s.player.state.volume.round()} %', alignment: Alignment.centerRight),
+                  if (_brightness != null)
+                    _Pill(text: '☀ ${(_brightness! * 100).round()} %', alignment: Alignment.centerLeft),
                   AnimatedOpacity(
                     opacity: _controls && s.error == null ? 1 : 0,
                     duration: const Duration(milliseconds: 200),
                     child: IgnorePointer(ignoring: !_controls || s.error != null, child: bar),
                   ),
+                  if (s.recorder != null && !_controls)
+                    IgnorePointer(
+                      child: Align(
+                        alignment: Alignment.topRight,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: _RecordingTime(recorder: s.recorder!),
+                        ),
+                      ),
+                    ),
                   if (_aspectNotice && s.error == null)
                     IgnorePointer(child: _Pill(text: aspectLabel(l, s.aspect))),
                   if (s.error != null) _ErrorPanel(session: s, onClose: widget.onClose),
@@ -605,6 +710,60 @@ class _Gradient extends StatelessWidget {
   );
 }
 
+/// Red dot and time since the recording began.
+class _RecordingTime extends StatelessWidget {
+  const _RecordingTime({required this.recorder});
+
+  final LiveRecorder recorder;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<void>(
+    stream: Stream<void>.periodic(const Duration(seconds: 1)),
+    builder: (context, _) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.fiber_manual_record_rounded, color: _recordRed, size: 18),
+        const SizedBox(width: 6),
+        Text(formatClock(DateTime.now().difference(recorder.startedAt)), style: _clockStyle),
+      ],
+    ),
+  );
+}
+
+const _recordRed = Color(0xFFFF4B55);
+
+/// Starts and stops a recording (ENR-01).
+class _RecordButton extends StatelessWidget {
+  const _RecordButton({required this.session, required this.onPressed});
+
+  final PlayerSession session;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final recorder = session.recorder;
+    if (recorder == null) {
+      return _PointerButton(
+        icon: Icons.radio_button_checked_rounded,
+        tooltip: l.record,
+        size: 26,
+        onPressed: session.opening || session.error != null ? null : onPressed,
+      );
+    }
+    return Tooltip(
+      message: l.recordStop,
+      child: ExcludeFocus(
+        child: TextButton(
+          style: TextButton.styleFrom(backgroundColor: Colors.black54, minimumSize: const Size(48, 40)),
+          onPressed: onPressed,
+          child: _RecordingTime(recorder: recorder),
+        ),
+      ),
+    );
+  }
+}
+
 /// Everything drawn over the video. The remote drives the player with its
 /// keys, so nothing here takes the focus.
 class _Controls extends StatelessWidget {
@@ -614,6 +773,8 @@ class _Controls extends StatelessWidget {
     required this.fullscreen,
     required this.onToggleFullscreen,
     required this.onMultiView,
+    required this.onPip,
+    required this.onRecord,
     required this.onClose,
     required this.onChannels,
     required this.onProgramme,
@@ -627,6 +788,8 @@ class _Controls extends StatelessWidget {
   final bool fullscreen;
   final VoidCallback? onToggleFullscreen;
   final VoidCallback onMultiView;
+  final VoidCallback onPip;
+  final VoidCallback? onRecord;
   final VoidCallback onClose;
   final VoidCallback onChannels;
   final VoidCallback onProgramme;
@@ -685,6 +848,13 @@ class _Controls extends StatelessWidget {
                             onPressed: session.previousChannel,
                           ),
                       ],
+                      if (onRecord != null) _RecordButton(session: session, onPressed: onRecord!),
+                      _PointerButton(
+                        icon: Icons.picture_in_picture_alt_rounded,
+                        tooltip: l.pip,
+                        size: 26,
+                        onPressed: onPip,
+                      ),
                       _PointerButton(icon: Icons.grid_view_rounded, tooltip: l.multiView, size: 26, onPressed: onMultiView),
                       _PointerButton(icon: Icons.open_in_new_rounded, tooltip: l.openExternal, onPressed: onExternal),
                     ],
@@ -1311,10 +1481,11 @@ class _ChannelListPanel extends ConsumerWidget {
 
 /// Long press on OK: favorite, audio, subtitles, aspect ratio (LEC-03, LEC-04).
 class _OptionsSheet extends ConsumerWidget {
-  const _OptionsSheet({required this.session, required this.onMultiView});
+  const _OptionsSheet({required this.session, required this.onMultiView, required this.onPip});
 
   final PlayerSession session;
   final VoidCallback onMultiView;
+  final VoidCallback onPip;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1352,6 +1523,14 @@ class _OptionsSheet extends ConsumerWidget {
               onTap: () {
                 Navigator.pop(context);
                 onMultiView();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.picture_in_picture_alt_rounded),
+              title: Text(l.pip),
+              onTap: () {
+                Navigator.pop(context);
+                onPip();
               },
             ),
             if (audio.length > 1) ...[

@@ -8,20 +8,26 @@ import '../../data/kinds.dart';
 import '../../ui/focus.dart';
 import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
+import '../common/catalog_empty.dart';
 import '../common/category_browser.dart';
 import '../player/inline_player.dart';
+import '../player/mobile_data.dart';
 import '../player/play_request.dart';
 import '../player/player_screen.dart';
+import 'channel_sheet.dart';
+import 'programme_sheet.dart';
 
 const favoritesCategoryKey = '__favorites__';
 
 /// Channels of a category with SD/HD/FHD/4K variants folded into one entry,
 /// best quality first (DIR-09).
 final liveChannelsProvider = StreamProvider.autoDispose.family<List<ChannelRow>, ({int accountId, String categoryId})>(
-  (ref, arg) => ref
-      .watch(databaseProvider)
-      .watchChannelsIn(arg.accountId, arg.categoryId)
-      .map((list) => groupVariants(list, light: ref.watch(dataSaverProvider).value ?? false)),
+  (ref, arg) {
+    final hidden = ref.watch(hiddenKeysProvider(arg.accountId));
+    final light = ref.watch(dataSaverProvider).value ?? false;
+    return ref.watch(databaseProvider).watchChannelsIn(arg.accountId, arg.categoryId).map(
+        (list) => groupVariants([for (final c in list) if (!hidden.contains(c.variantKey)) c], light: light));
+  },
 );
 
 /// [light] keeps the smallest quality of each channel instead of the best.
@@ -46,13 +52,14 @@ List<ChannelRow> groupVariants(List<ChannelRow> channels, {bool light = false}) 
 final favoriteChannelsProvider = FutureProvider.autoDispose.family<List<ChannelRow>, int>((ref, accountId) async {
   // PAR-03: favorites in a locked category stay out until the PIN is entered.
   final excluded = ref.watch(excludedCategoriesProvider((accountId: accountId, kind: ContentKind.live)));
+  final hidden = ref.watch(hiddenKeysProvider(accountId));
   final favs = await ref.watch(favoritesProvider(accountId).future);
   if (excluded == null) return const [];
   final db = ref.watch(databaseProvider);
   final out = <ChannelRow>[];
   for (final f in favs.where((f) => f.kind == ContentKind.live.index)) {
     final ch = await db.channelByKey(accountId, f.stableKey);
-    if (ch != null && !excluded.contains(ch.categoryId)) out.add(ch);
+    if (ch != null && !excluded.contains(ch.categoryId) && !hidden.contains(ch.variantKey)) out.add(ch);
   }
   return out;
 });
@@ -106,7 +113,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
               count: counts[c.category.externalId],
             ),
         ];
-        if (entries.isEmpty) return EmptyState(message: l.catalogLoading, icon: Icons.live_tv);
+        if (entries.isEmpty) return CatalogEmpty(account: widget.account, icon: Icons.live_tv);
         final selected = defaultCategory(entries, _category);
         return CategoryBrowser(
           sideTitle: l.liveCategories,
@@ -141,20 +148,19 @@ class _ChannelPaneState extends ConsumerState<_ChannelPane> {
 
   ChannelRow? get _channel => _playing?.channels[_playing!.index];
 
-  void _play(List<ChannelRow> list, int index) {
+  Future<void> _play(List<ChannelRow> list, int index) async {
     final request = LivePlayRequest(widget.account, channels: list, index: index);
     if (ref.read(isTvProvider)) {
-      openPlayer(context, request);
+      await openPlayer(context, request);
     } else if (_channel?.id == list[index].id) {
       // Choosing the channel already playing enlarges it.
-      _player.currentState?.goFullscreen();
-    } else {
+      await _player.currentState?.goFullscreen();
+    } else if (await confirmMobileData(context, request: request) && mounted) {
       setState(() => _playing = request);
     }
   }
 
   Widget _list(BuildContext context, List<ChannelRow> list, {required bool columns}) {
-    final l = context.l10n;
     final account = widget.account;
     final favKeys = ref.watch(favoriteKeysProvider(account.id));
     return FocusTraversalGroup(
@@ -177,10 +183,7 @@ class _ChannelPaneState extends ConsumerState<_ChannelPane> {
             favorite: favKeys.contains(favoriteKey(ContentKind.live, ch.externalId)),
             playing: ch.id == _channel?.id,
             onPressed: () => _play(list, i),
-            onLongPress: () async {
-              final added = await toggleFavorite(ref, account.id, ContentKind.live, ch.externalId);
-              if (context.mounted) showMessage(context, added ? l.favoriteAdded : l.favoriteRemoved);
-            },
+            onLongPress: () => showChannelSheet(context, ch),
           );
         },
       ),
@@ -241,6 +244,7 @@ class _Schedule extends ConsumerWidget {
     final theme = Theme.of(context);
     final now = DateTime.now();
     final all = ref.watch(channelProgrammesProvider((account: account, channel: channel))).value ?? const [];
+    final reminders = ref.watch(reminderKeysProvider);
     final upcoming = all.where((p) => p.end.isAfter(now)).take(8).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(l.programmeInfo, style: theme.textTheme.titleLarge),
@@ -249,7 +253,7 @@ class _Schedule extends ConsumerWidget {
         Text(l.noEpg, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
       for (final p in upcoming)
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
+          padding: const EdgeInsets.symmetric(vertical: 1),
           child: Row(children: [
             SizedBox(
               width: 64,
@@ -267,6 +271,17 @@ class _Schedule extends ConsumerWidget {
                 style: p.isOnAt(now) ? theme.textTheme.titleSmall : theme.textTheme.bodyMedium,
               ),
             ),
+            if (p.start.isAfter(now))
+              () {
+                final reminded = reminders.contains(reminderKey(channel.accountId, channel.externalId, p.start));
+                return IconButton(
+                  tooltip: reminded ? l.reminderRemove : l.reminderSet,
+                  icon: ReminderIcon(reminded: reminded),
+                  onPressed: () => toggleReminder(context, ref, channel, p),
+                );
+              }()
+            else
+              const SizedBox(height: 40),
           ]),
         ),
     ]);

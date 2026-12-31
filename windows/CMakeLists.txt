@@ -57,6 +57,14 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# The Windows 10 SDK that comes with Visual Studio 2019 still uses the
+# coroutines from before C++20, and its headers do not compile as C++20.
+if(MSVC_VERSION LESS 1930)
+  set_target_properties(flutter_local_notifications_windows PROPERTIES
+    COMPILE_FEATURES cxx_std_17 CXX_STANDARD 17)
+  target_compile_options(flutter_local_notifications_windows PRIVATE /await)
+endif()
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can

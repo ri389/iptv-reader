@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
+import '../../ui/tv_pointer_button.dart';
 import '../../ui/widgets.dart';
 import '../accounts/add_account_screen.dart';
 
@@ -54,6 +55,7 @@ class TopBar extends ConsumerWidget {
                 ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5))
                 : const Icon(Icons.refresh_rounded),
           ),
+        if (ref.watch(isTvProvider)) const TvPointerButton(),
       ]),
     );
   }
@@ -66,7 +68,7 @@ class _AccountMenu extends ConsumerWidget {
   final AccountRow? account;
 
   static String _kind(BuildContext context, AccountRow a) =>
-      a.kind == AccountKind.xtream.index ? 'Xtream' : context.l10n.tabM3u;
+      a.kind == AccountKind.xtream.index ? 'Xtream' : 'M3U';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

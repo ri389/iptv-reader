@@ -116,14 +116,23 @@ class XtreamClient {
   Future<String> _getAgain(Map<String, String> params, CancelToken? cancel) async {
     for (final delay in retryDelays) {
       try {
-        return await _getRaw(params, cancel: cancel);
+        return _whole(await _getRaw(params, cancel: cancel));
       } on SourceFailure catch (f) {
         final passing = f.kind == SourceFailureKind.timeout || f.kind == SourceFailureKind.unreachable;
         if (!passing || (cancel?.isCancelled ?? false)) rethrow;
         await Future<void>.delayed(delay);
       }
     }
-    return _getRaw(params, cancel: cancel);
+    return _whole(await _getRaw(params, cancel: cancel));
+  }
+
+  /// A server that does not announce the length can stop in the middle of a
+  /// list without any error: only the missing end shows it.
+  static String _whole(String body) {
+    final text = body.trim();
+    final cut = (text.startsWith('[') && !text.endsWith(']')) || (text.startsWith('{') && !text.endsWith('}'));
+    if (cut) throw const SourceFailure(SourceFailureKind.unreachable, 'The list was cut on the way');
+    return body;
   }
 
   Future<Object?> _get(Map<String, String> params, {CancelToken? cancel}) async =>

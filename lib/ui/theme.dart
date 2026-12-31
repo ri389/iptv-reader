@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'focus.dart';
+
 const _seed = Color(0xFF3D7BFF);
 
 /// Focus rings, progress bars and other thin blue details.
@@ -67,11 +69,22 @@ ThemeData buildTheme(Brightness brightness, {required bool tv}) {
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: c, width: width),
       );
+  // ERG-01: the button under the remote or the keyboard has a ring, not only
+  // the faint veil of Material.
+  WidgetStateProperty<BorderSide?> ring(Color color, [BorderSide? rest]) => WidgetStateProperty.resolveWith(
+      (s) => s.contains(WidgetState.focused) && showFocusRing ? BorderSide(color: color, width: 3) : rest);
+  final veil = WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.focused) && showFocusRing
+      ? accent.withValues(alpha: 0.45)
+      : s.contains(WidgetState.pressed)
+          ? scheme.onSurface.withValues(alpha: 0.12)
+          : s.contains(WidgetState.hovered)
+              ? scheme.onSurface.withValues(alpha: 0.08)
+              : null);
   return base.copyWith(
     textTheme: text,
     scaffoldBackgroundColor: scheme.surface,
     visualDensity: tv ? VisualDensity.standard : VisualDensity.adaptivePlatformDensity,
-    focusColor: accent.withValues(alpha: 0.25),
+    focusColor: accent.withValues(alpha: tv ? 0.38 : 0.25),
     // ERG-06: modals darken the background.
     dialogTheme: DialogThemeData(
       barrierColor: Colors.black.withValues(alpha: 0.7),
@@ -79,6 +92,7 @@ ThemeData buildTheme(Brightness brightness, {required bool tv}) {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       titleTextStyle: text.titleLarge?.copyWith(color: scheme.onSurface),
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: scheme.surfaceContainerLow,
@@ -121,21 +135,23 @@ ThemeData buildTheme(Brightness brightness, {required bool tv}) {
         foregroundColor: Colors.white,
         shape: rounded,
         textStyle: text.labelLarge,
-      ),
+      ).copyWith(side: ring(brightness == Brightness.dark ? Colors.white : const Color(0xFF0D2D6B))),
     ),
+    textButtonTheme: TextButtonThemeData(style: ButtonStyle(side: ring(accent))),
+    iconButtonTheme: IconButtonThemeData(style: ButtonStyle(side: ring(accent))),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         backgroundColor: scheme.surfaceContainerHigh,
         foregroundColor: scheme.onSurface,
-        side: BorderSide(color: scheme.outlineVariant),
         shape: rounded,
         textStyle: text.labelLarge,
-      ),
+      ).copyWith(side: ring(accent, BorderSide(color: scheme.outlineVariant))),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         shape: WidgetStatePropertyAll(rounded),
         side: WidgetStatePropertyAll(BorderSide(color: scheme.outlineVariant)),
+        overlayColor: veil,
       ),
     ),
     cardTheme: CardThemeData(color: scheme.surfaceContainer, surfaceTintColor: Colors.transparent, elevation: 0),
@@ -161,11 +177,14 @@ ThemeData buildTheme(Brightness brightness, {required bool tv}) {
       indicatorColor: accent,
       dividerColor: scheme.outlineVariant,
       labelStyle: text.titleSmall,
+      overlayColor: veil,
       unselectedLabelStyle: text.titleSmall,
     ),
     chipTheme: ChipThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      side: BorderSide(color: scheme.outlineVariant),
+      side: WidgetStateBorderSide.resolveWith((s) => s.contains(WidgetState.focused) && showFocusRing
+          ? const BorderSide(color: accent, width: 3)
+          : BorderSide(color: scheme.outlineVariant)),
       backgroundColor: scheme.surfaceContainerHigh,
       selectedColor: scheme.secondaryContainer,
       labelStyle: text.labelLarge?.copyWith(color: scheme.onSurface),

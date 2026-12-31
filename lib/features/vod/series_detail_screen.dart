@@ -10,7 +10,9 @@ import '../../l10n/app_localizations.dart';
 import '../../ui/focus.dart';
 import '../../ui/layout.dart';
 import '../../ui/widgets.dart';
+import '../downloads/download_actions.dart';
 import '../player/inline_player.dart';
+import '../player/mobile_data.dart';
 import '../player/play_request.dart';
 import '../player/player_screen.dart';
 
@@ -69,7 +71,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
     super.dispose();
   }
 
-  void _play(SeriesDetails d, int index, {Duration? start}) {
+  Future<void> _play(SeriesDetails d, int index, {Duration? start}) async {
     final request = EpisodePlayRequest(
       widget.account,
       series: widget.series,
@@ -78,15 +80,59 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
       start: start,
     );
     if (ref.read(isTvProvider)) {
-      openPlayer(context, request);
+      await openPlayer(context, request);
       return;
     }
+    if (!await confirmMobileData(context, request: request) || !mounted) return;
     setState(() {
       _playing = request;
       _season = d.episodes[index].season;
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
+
+  /// Long press on an episode: watched, download.
+  Future<void> _episodeMenu(EpisodeItem e, ProgressRow? p) => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    constraints: const BoxConstraints(maxWidth: 640),
+    builder: (_) => Consumer(
+      builder: (c, sheet, _) {
+        final l = c.l10n;
+        final d = sheet.watch(
+          downloadOfProvider((accountId: widget.account.id, kind: ContentKind.episode, key: e.key)),
+        );
+        final watched = p?.watched ?? false;
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                autofocus: true,
+                leading: Icon(watched ? Icons.visibility_off : Icons.visibility),
+                title: Text(watched ? l.markUnwatched : l.markWatched),
+                onTap: () {
+                  Navigator.pop(c);
+                  _toggleWatched(e, p);
+                },
+              ),
+              if (d == null)
+                ListTile(
+                  leading: const Icon(Icons.download_rounded),
+                  title: Text(l.download),
+                  onTap: () {
+                    Navigator.pop(c);
+                    downloadEpisode(context, ref, widget.account, widget.series, e);
+                  },
+                )
+              else
+                ...downloadTiles(c, ref, d),
+            ],
+          ),
+        );
+      },
+    ),
+  );
 
   Future<void> _toggleWatched(EpisodeItem e, ProgressRow? p) {
     final watched = !(p?.watched ?? false);
@@ -276,8 +322,19 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                             Widget item(BuildContext context, int i) {
                               final (index, e) = episodes[i];
                               final p = progress[e.key];
+                              final download = ref.watch(
+                                downloadOfProvider((
+                                  accountId: widget.account.id,
+                                  kind: ContentKind.episode,
+                                  key: e.key,
+                                )),
+                              );
                               return _EpisodeCard(
                                 episode: e,
+                                download: download,
+                                onDownload: () => download == null
+                                    ? downloadEpisode(context, ref, widget.account, s, e)
+                                    : showDownloadSheet(context, download),
                                 series: s,
                                 progress: p,
                                 grid: _grid && wide,
@@ -290,7 +347,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                                       ? Duration(milliseconds: p.positionMs)
                                       : null,
                                 ),
-                                onLongPress: () => _toggleWatched(e, p),
+                                onLongPress: () => _episodeMenu(e, p),
                               );
                             }
 
@@ -441,9 +498,13 @@ class _EpisodeCard extends StatelessWidget {
     required this.playing,
     required this.onPressed,
     required this.onLongPress,
+    required this.download,
+    required this.onDownload,
   });
 
   final EpisodeItem episode;
+  final DownloadRow? download;
+  final VoidCallback onDownload;
   final SeriesRow series;
   final ProgressRow? progress;
   final bool grid;
@@ -540,6 +601,14 @@ class _EpisodeCard extends StatelessWidget {
                   ),
                   SizedBox(width: wide ? 16 : 12),
                   Expanded(child: text),
+                  // The remote finds it with a long press on OK.
+                  ExcludeFocus(
+                    child: IconButton(
+                      tooltip: download == null ? l.download : downloadLabel(l, download!, null),
+                      icon: Icon(downloadIcon(download), color: download == null ? scheme.onSurfaceVariant : scheme.primary),
+                      onPressed: onDownload,
+                    ),
+                  ),
                 ],
               ),
       ),

@@ -5,12 +5,16 @@ Lecteur IPTV (comptes Xtream Codes et listes M3U) écrit en Flutter.
 Plateformes ciblées pour le moment : **Android (téléphone et Android TV)** et **Windows**.
 iPhone et iPad sont reportés à plus tard.
 
+La version V1 couvre le direct avec son guide et ses rappels, les films et les séries, les téléchargements hors ligne,
+l'enregistrement du direct (Windows), la fenêtre flottante, les profils, le contrôle parental, le multi-écran et la
+liaison par QR code entre appareils.
+
 Le cahier des charges complet est dans [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGES.md).
 
 ## Prérequis
 
 - Flutter 3.50 (canal stable)
-- Android SDK 36, NDK 28.2, JDK 17 ou plus récent
+- Android SDK 37, NDK 28.2, JDK 17 ou plus récent
 - Visual Studio avec la charge « Développement Desktop en C++ » pour Windows
 
 ## Commandes
@@ -21,6 +25,16 @@ flutter test
 flutter run -d windows
 flutter run -d <id-appareil-android>
 ```
+
+Après une modification des tables (`lib/data/db/tables.dart`) ou des textes (`lib/l10n/*.arb`), regénérer le code :
+
+```sh
+dart run build_runner build
+flutter gen-l10n
+```
+
+À chaque push, GitHub Actions lance l'analyse, les tests (80 % de couverture au moins sur les analyseurs M3U et Xtream)
+et les compilations Android, Windows et du site : [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ## Installateur Windows
 

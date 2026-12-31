@@ -215,9 +215,6 @@ class TvButton extends StatelessWidget {
     final style = ButtonStyle(
       minimumSize: const WidgetStatePropertyAll(Size(48, 48)), // ERG-02
       padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 14)),
-      side: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.focused) && showFocusRing ? const BorderSide(color: accent, width: 3) : null,
-      ),
     );
     final child = icon == null
         ? Text(label)

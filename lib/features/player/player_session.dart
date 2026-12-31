@@ -1,16 +1,21 @@
 import 'dart:async';
+import 'dart:io' show File;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart' show TargetPlatform, debugPrint, defaultTargetPlatform, kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:path/path.dart' as p;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../data/catalog/content_service.dart';
 import '../../data/catalog/display_name.dart';
+import '../../data/catalog/languages.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
+import '../../data/playback_settings.dart';
+import '../../data/recording/live_recorder.dart';
 import 'aspect.dart';
 import 'play_request.dart';
 import 'sound_turn.dart';
@@ -25,6 +30,10 @@ ChannelRow? lighterVariant(ChannelRow current, List<ChannelRow> variants) {
   ]..sort((a, b) => a.qualityRank.compareTo(b.qualityRank));
   return below.firstOrNull;
 }
+
+/// A recording that ended: where it is, if anything was written, and what
+/// stopped it when nobody asked.
+typedef RecordingEnd = ({File? file, RecordingError? error});
 
 enum PlaybackError { streamDead, accessDenied, tooManyConnections, noNetwork }
 
@@ -58,6 +67,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     required this.profileId,
     required bool hardwareDecoding,
     this.dataSaver = false,
+    this.buffer = BufferMode.normal,
     this.secondary = false,
     this.onActive,
   }) : player = Player(
@@ -67,7 +77,6 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
            logLevel: MPVLogLevel.warn,
          ),
        ) {
-    onActive?.call(true);
     controller = VideoController(
       player,
       configuration: VideoControllerConfiguration(enableHardwareAcceleration: hardwareDecoding),
@@ -110,7 +119,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     await native.setProperty('network-timeout', '20');
     // More ahead, less behind, for the same memory: that is up to two minutes
     // of video in store at 6 Mb/s.
-    await native.setProperty('demuxer-max-bytes', '${(secondary ? 24 : 96) * 1024 * 1024}');
+    await native.setProperty('demuxer-max-bytes', '${(secondary ? 24 : _ahead) * 1024 * 1024}');
     await native.setProperty('demuxer-max-back-bytes', '${(secondary ? 4 : 32) * 1024 * 1024}');
     // Streams that offer several qualities: mpv takes the heaviest.
     if (dataSaver) await native.setProperty('hls-bitrate', '1500000');
@@ -120,6 +129,12 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     // Silent until its turn comes, see [takeSound].
     if (_oneSound) await native.setProperty('ao', 'null');
   }();
+
+  int get _ahead => switch (buffer) {
+    BufferMode.low => 32,
+    BufferMode.normal => 96,
+    BufferMode.high => 192,
+  };
 
   static final _oneSound = defaultTargetPlatform == TargetPlatform.android;
   static final _sound = SoundTurn();
@@ -146,7 +161,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
   /// network. The more often it runs dry, the more is gathered: one longer
   /// wait is better than a cut every other second.
   static const _patience = [2, 5, 10, 15];
-  late int _patienceLevel = dataSaver ? 1 : 0;
+  late int _patienceLevel = dataSaver || buffer == BufferMode.high ? 1 : 0;
 
   Future<void> _applyPatience() async {
     final native = player.platform;
@@ -158,6 +173,8 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
   /// Slow connection: prefers light streams and gathers more before starting.
   final bool dataSaver;
 
+  final BufferMode buffer;
+
   /// One of several videos on screen: keeps less in memory.
   final bool secondary;
 
@@ -167,8 +184,17 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
   int _cuts = 0;
   static const maxCutsBeyondLimit = 3;
 
-  /// Told when a player opens and closes.
-  final void Function(bool active)? onActive;
+  /// Told when a stream of the account opens and closes. Opening waits for it:
+  /// the connection may have to be freed first.
+  final Future<void> Function(bool active)? onActive;
+  bool _online = false;
+
+  Future<void> _setOnline(bool on) async {
+    if (_online == on) return;
+    _online = on;
+    await onActive?.call(on);
+  }
+
   final AppDatabase db;
   final ContentService content;
   final int profileId;
@@ -264,6 +290,8 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
       // Close the previous stream first: accounts limit connections (LEC-21).
       await player.stop();
       if (stale()) return;
+      await _setOnline(!stream.local || _recorder != null);
+      if (stale()) return;
       await player.open(Media(stream.url, httpHeaders: stream.headers, start: resumeAt));
       if (stale()) return;
       _afterOpen();
@@ -277,13 +305,85 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     }
   }
 
-  Future<PlayableStream> _resolve() {
+  Future<PlayableStream> _resolve({bool remote = false}) async {
     final r = _request;
+    final recorder = _recorder;
+    if (recorder != null && !remote) return PlayableStream(recorder.url, local: true);
     return switch (r) {
       LivePlayRequest() => content.channelStream(r.account, r.channels[r.index]),
-      MoviePlayRequest() => content.movieStream(r.account, r.movie),
-      EpisodePlayRequest() => content.episodeStream(r.account, r.episode),
+      MoviePlayRequest() => content.movieStream(r.account, r.movie, remote: remote),
+      EpisodePlayRequest() => content.episodeStream(r.account, r.episode, remote: remote),
     };
+  }
+
+  // ---- recording (ENR-01) -------------------------------------------------------------
+
+  LiveRecorder? _recorder;
+  LiveRecorder? get recorder => _recorder;
+  final _recordings = StreamController<RecordingEnd>.broadcast();
+
+  /// Recordings that ended, for the screen to tell.
+  Stream<RecordingEnd> get recordings => _recordings.stream;
+
+  /// Records the channel being watched into [folder]. The channel is then
+  /// received by the recorder, which hands it to the player.
+  Future<void> startRecording(String folder) async {
+    final ch = channel;
+    if (ch == null || _recorder != null || opening) return;
+    final generation = ++_generation;
+    bool stale() => _disposed || generation != _generation;
+    for (final t in [_retryTimer, _stallTimer]) {
+      t?.cancel();
+    }
+    reconnectAttempt = 0;
+    error = null;
+    opening = true;
+    notifyListeners();
+    RecordingError? failure;
+    try {
+      final stream = await content.channelStream(_request.account, ch);
+      // The account may allow a single connection.
+      await player.stop();
+      if (stale()) return;
+      late final LiveRecorder recorder;
+      recorder = LiveRecorder(
+        stream: stream,
+        file: File(p.join(folder, recordingFileName(splitDisplayName(ch.name).title, DateTime.now()))),
+        onEnded: (e) => unawaited(_recorderEnded(recorder, e)),
+      );
+      await recorder.start();
+      if (stale()) return await recorder.stop();
+      _recorder = recorder;
+    } on RecordingFailure catch (f) {
+      failure = f.error;
+    } catch (_) {
+      failure = RecordingError.network;
+    }
+    if (stale()) return;
+    if (failure != null) _recordings.add((file: null, error: failure));
+    await _open();
+  }
+
+  Future<void> _recorderEnded(LiveRecorder recorder, RecordingError e) async {
+    if (!identical(_recorder, recorder)) return;
+    await _dropRecorder(error: e);
+    if (!_disposed && !_suspended) await _open();
+  }
+
+  Future<void> stopRecording() async {
+    if (_recorder == null) return;
+    await player.stop();
+    await _dropRecorder();
+    if (!_disposed) await _open();
+  }
+
+  /// Ends the recording, if there is one, and says so.
+  Future<void> _dropRecorder({RecordingError? error}) async {
+    final recorder = _recorder;
+    if (recorder == null) return;
+    _recorder = null;
+    await recorder.stop();
+    if (!_recordings.isClosed) _recordings.add((file: recorder.bytes > 0 ? recorder.file : null, error: error));
   }
 
   void _afterOpen() {
@@ -467,7 +567,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     _request = LivePlayRequest(r.account, channels: list, index: r.index);
     variants = const [];
     reconnectAttempt = 0;
-    return _open();
+    return _dropRecorder().then((_) => _open());
   }
 
   // ---- live zapping (DIR-03, DIR-05) ------------------------------------------------
@@ -487,6 +587,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     _request = LivePlayRequest(r.account, channels: r.channels, index: index);
     reconnectAttempt = 0;
     variants = const [];
+    await _dropRecorder();
     await _open();
   }
 
@@ -559,28 +660,29 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
   }
 
   Future<void> _applyPreferredLanguages(Tracks tracks) async {
-    final audio = await db.setting('audioLang', profileId: profileId);
-    final subs = await db.setting('subtitleLang', profileId: profileId);
+    final audio = normalizeLanguage(await db.setting('audioLang', profileId: profileId));
+    final subs = normalizeLanguage(await db.setting('subtitleLang', profileId: profileId));
     if (audio != null) {
-      final match = tracks.audio.where((t) => t.language == audio).firstOrNull;
+      final match = tracks.audio.where((t) => normalizeLanguage(t.language ?? t.title) == audio).firstOrNull;
       if (match != null) await player.setAudioTrack(match);
     }
     if (subs == 'off') {
       await player.setSubtitleTrack(SubtitleTrack.no());
     } else if (subs != null) {
-      final match = tracks.subtitle.where((t) => t.language == subs).firstOrNull;
+      final match = tracks.subtitle.where((t) => normalizeLanguage(t.language ?? t.title) == subs).firstOrNull;
       if (match != null) await player.setSubtitleTrack(match);
     }
   }
 
   Future<void> selectAudio(AudioTrack t) async {
     await player.setAudioTrack(t);
-    if (t.language != null) await db.setSetting('audioLang', t.language, profileId: profileId);
+    final language = normalizeLanguage(t.language);
+    if (language != null) await db.setSetting('audioLang', language, profileId: profileId);
   }
 
   Future<void> selectSubtitle(SubtitleTrack t) async {
     await player.setSubtitleTrack(t);
-    await db.setSetting('subtitleLang', t.id == 'no' ? 'off' : t.language, profileId: profileId);
+    await db.setSetting('subtitleLang', t.id == 'no' ? 'off' : normalizeLanguage(t.language), profileId: profileId);
   }
 
   // ---- progress and next episode (FIL-03, FIL-05, SER-04, FIA-05) ------------------------
@@ -678,10 +780,12 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     _resetDry();
     notifyListeners();
     await save;
+    await _dropRecorder();
     await _open(resumeAt: _startPosition());
   }
 
-  Future<PlayableStream> currentStream() => _resolve();
+  /// For another player, which cannot read the files of this app.
+  Future<PlayableStream> currentStream() => _resolve(remote: true);
 
   bool get closed => _disposed;
 
@@ -699,7 +803,10 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     }
     nextEpisodeCountdown = null;
     await saveProgress();
-    if (!_disposed && _suspended) await player.stop();
+    await _dropRecorder();
+    if (_disposed || !_suspended) return;
+    await player.stop();
+    if (_suspended) await _setOnline(false);
   }
 
   // ---- teardown ------------------------------------------------------------------------
@@ -723,13 +830,15 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     }
     await save;
     _keepAwake(false);
+    await _dropRecorder();
+    await _recordings.close();
     await _sound.leave(this);
     await player.dispose();
+    await _setOnline(false);
   }
 
   @override
   void dispose() {
-    onActive?.call(false);
     unawaited(close());
     super.dispose();
   }

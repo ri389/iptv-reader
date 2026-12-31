@@ -17,6 +17,9 @@ const defaultProfileId = 1;
   WatchProgress,
   CategoryPrefs,
   Settings,
+  HiddenChannels,
+  Reminders,
+  Downloads,
   Categories,
   Channels,
   Movies,
@@ -30,7 +33,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'opliplayer'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -40,7 +43,13 @@ class AppDatabase extends _$AppDatabase {
         },
         // FIA-06: future schema versions add steps here; usage tables are
         // never dropped, catalog tables may be rebuilt.
-        onUpgrade: (m, from, to) async {},
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(hiddenChannels);
+            await m.createTable(reminders);
+            await m.createTable(downloads);
+          }
+        },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = OFF');
           await customStatement('PRAGMA journal_mode = WAL');
@@ -68,6 +77,9 @@ class AppDatabase extends _$AppDatabase {
         await (delete(favorites)..where((t) => t.accountId.equals(id))).go();
         await (delete(watchProgress)..where((t) => t.accountId.equals(id))).go();
         await (delete(categoryPrefs)..where((t) => t.accountId.equals(id))).go();
+        await (delete(hiddenChannels)..where((t) => t.accountId.equals(id))).go();
+        await (delete(reminders)..where((t) => t.accountId.equals(id))).go();
+        await (delete(downloads)..where((t) => t.accountId.equals(id))).go();
         await (delete(accounts)..where((a) => a.id.equals(id))).go();
       });
 
@@ -114,6 +126,47 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  // ---- hidden channels (DIR-08) ---------------------------------------------------
+
+  Stream<List<HiddenChannelRow>> watchHiddenChannels(int profileId) => (select(hiddenChannels)
+        ..where((h) => h.profileId.equals(profileId))
+        ..orderBy([(h) => OrderingTerm.asc(h.name)]))
+      .watch();
+
+  Future<void> hideChannel(int profileId, ChannelRow c) =>
+      into(hiddenChannels).insertOnConflictUpdate(HiddenChannelsCompanion.insert(
+        profileId: profileId,
+        accountId: c.accountId,
+        variantKey: c.variantKey,
+        name: c.name,
+      ));
+
+  Future<void> showChannel(HiddenChannelRow h) => delete(hiddenChannels).delete(h);
+
+  // ---- reminders (EPG-08) -----------------------------------------------------------
+
+  Stream<List<ReminderRow>> watchReminders() =>
+      (select(reminders)..orderBy([(r) => OrderingTerm.asc(r.startAt)])).watch();
+
+  Future<ReminderRow> insertReminder(RemindersCompanion row) => into(reminders).insertReturning(row);
+
+  Future<void> deleteReminder(int id) => (delete(reminders)..where((r) => r.id.equals(id))).go();
+
+  // ---- downloads (TEL-01..03) ---------------------------------------------------------
+
+  Stream<List<DownloadRow>> watchDownloads() =>
+      (select(downloads)..orderBy([(d) => OrderingTerm.asc(d.addedAt), (d) => OrderingTerm.asc(d.id)])).watch();
+
+  Future<List<DownloadRow>> allDownloads() =>
+      (select(downloads)..orderBy([(d) => OrderingTerm.asc(d.addedAt), (d) => OrderingTerm.asc(d.id)])).get();
+
+  Future<DownloadRow?> downloadOf(int accountId, ContentKind kind, String key) => (select(downloads)
+        ..where((d) => d.accountId.equals(accountId) & d.kind.equals(kind.index) & d.stableKey.equals(key)))
+      .getSingleOrNull();
+
+  Future<void> updateDownload(int id, DownloadsCompanion row) =>
+      (update(downloads)..where((d) => d.id.equals(id))).write(row);
+
   // ---- categories and parental prefs -------------------------------------------
 
   Stream<List<CategoryPrefRow>> watchCategoryPrefs(int profileId) =>
@@ -159,18 +212,40 @@ class AppDatabase extends _$AppDatabase {
 
   /// How many entries each category holds. Channel qualities folded into one
   /// entry on screen count once.
-  Future<Map<String, int>> categoryCounts(int accountId, ContentKind kind) async {
+  Future<Map<String, int>> categoryCounts(int accountId, ContentKind kind, {Set<String> hidden = const {}}) async {
     final (TableInfo table, String what) = switch (kind) {
       ContentKind.live => (channels, 'COUNT(DISTINCT variant_key)'),
       ContentKind.movie => (movies, 'COUNT(*)'),
       _ => (seriesItems, 'COUNT(*)'),
     };
+    final shown = hidden.isEmpty || kind != ContentKind.live
+        ? ''
+        : 'AND variant_key NOT IN (${List.filled(hidden.length, '?').join(',')})';
     final rows = await customSelect(
-      'SELECT category_id AS c, $what AS n FROM ${table.actualTableName} WHERE account_id = ? GROUP BY category_id',
-      variables: [Variable(accountId)],
+      'SELECT category_id AS c, $what AS n FROM ${table.actualTableName} WHERE account_id = ? $shown GROUP BY category_id',
+      variables: [Variable(accountId), if (shown.isNotEmpty) for (final h in hidden) Variable(h)],
       readsFrom: {table},
     ).get();
     return {for (final r in rows) r.read<String>('c'): r.read<int>('n')};
+  }
+
+  /// Category of each entry of the catalog among [keys]; those the provider
+  /// removed are absent.
+  Future<Map<String, String>> categoriesOf(int accountId, ContentKind kind, Iterable<String> keys) async {
+    if (keys.isEmpty) return const {};
+    final TableInfo table = switch (kind) {
+      ContentKind.live => channels,
+      ContentKind.movie => movies,
+      _ => seriesItems,
+    };
+    final wanted = keys.toSet();
+    final rows = await customSelect(
+      'SELECT external_id AS k, category_id AS c FROM ${table.actualTableName} '
+      'WHERE account_id = ? AND external_id IN (${List.filled(wanted.length, '?').join(',')})',
+      variables: [Variable(accountId), for (final k in wanted) Variable(k)],
+      readsFrom: {table},
+    ).get();
+    return {for (final r in rows) r.read<String>('k'): r.read<String>('c')};
   }
 
   // ---- channels -------------------------------------------------------------------
@@ -226,6 +301,11 @@ class AppDatabase extends _$AppDatabase {
         ..where((e) => e.accountId.equals(accountId) & e.seriesId.equals(seriesId))
         ..orderBy([(e) => OrderingTerm.asc(e.season), (e) => OrderingTerm.asc(e.number)]))
       .get();
+
+  Future<EpisodeRow?> episodeByKey(int accountId, String externalId) => (select(episodes)
+        ..where((e) => e.accountId.equals(accountId) & e.externalId.equals(externalId))
+        ..limit(1))
+      .getSingleOrNull();
 
   /// Most recently added films (ACC-04).
   Future<List<MovieRow>> recentMovies(int accountId, {int limit = 20}) => (select(movies)

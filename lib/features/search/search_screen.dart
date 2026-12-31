@@ -5,6 +5,7 @@ import '../../app/providers.dart';
 import '../../data/db/database.dart';
 import '../../data/kinds.dart';
 import '../../ui/widgets.dart';
+import '../live/channel_sheet.dart';
 import '../live/live_screen.dart';
 import '../player/play_request.dart';
 import '../player/player_screen.dart';
@@ -21,11 +22,15 @@ final _searchProvider = FutureProvider.autoDispose.family<_Results, ({int accoun
     final exLive = excluded(ContentKind.live);
     final exMovie = arg.channelsOnly ? null : excluded(ContentKind.movie);
     final exSeries = arg.channelsOnly ? null : excluded(ContentKind.series);
+    final hidden = ref.watch(hiddenKeysProvider(arg.accountId));
     final limit = arg.channelsOnly ? 200 : 40;
     return (
       channels: exLive == null
           ? <ChannelRow>[]
-          : await db.searchChannels(arg.accountId, arg.query, exLive, limit: limit),
+          : [
+              for (final c in await db.searchChannels(arg.accountId, arg.query, exLive, limit: limit))
+                if (!hidden.contains(c.variantKey)) c,
+            ],
       movies: exMovie == null ? <MovieRow>[] : await db.searchMovies(arg.accountId, arg.query, exMovie),
       series: exSeries == null ? <SeriesRow>[] : await db.searchSeries(arg.accountId, arg.query, exSeries),
     );
@@ -77,7 +82,7 @@ class SearchResults extends ConsumerWidget {
                               favorite: favKeys.contains(favoriteKey(ContentKind.live, ch.externalId)),
                               onPressed: () =>
                                   openPlayer(context, LivePlayRequest(account, channels: r.channels, index: i)),
-                              onLongPress: () => toggleFavorite(ref, account.id, ContentKind.live, ch.externalId),
+                              onLongPress: () => showChannelSheet(context, ch),
                             ),
                           ),
                         ),

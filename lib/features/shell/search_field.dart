@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../ui/layout.dart';
+import '../../ui/remote_field.dart';
 import '../../ui/widgets.dart';
 
 /// Search shared by every section, at the top of the screen. It covers the
@@ -67,58 +68,61 @@ class _SearchFieldState extends ConsumerState<SearchField> {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): _clear},
       child: ListenableBuilder(
         listenable: widget.controller,
-        builder: (context, _) => TextField(
-          controller: widget.controller,
+        builder: (context, _) => RemoteField(
           focusNode: widget.focusNode,
-          onChanged: _onChanged,
-          onSubmitted: widget.onQuery,
-          // On a phone, touching the results puts the keyboard away.
-          onTapOutside: wide ? null : (_) => widget.focusNode.unfocus(),
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(vertical: 14),
-            hintText: scope == null ? l.searchHint : l.navSearch,
-            prefixIcon: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Icon(Icons.search, size: 22),
-                ),
-                if (scope != null)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: InputChip(
-                      label: Text(scope),
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      // The cross alone is too small for a finger.
-                      onPressed: wide ? null : widget.onRemoveScope,
-                      onDeleted: widget.onRemoveScope,
-                      deleteIcon: const Icon(Icons.close, size: 16),
-                      deleteButtonTooltipMessage: l.everywhere,
-                    ),
+          builder: (node, _) => TextField(
+            focusNode: node,
+            controller: widget.controller,
+            onChanged: _onChanged,
+            onSubmitted: widget.onQuery,
+            // On a phone, touching the results puts the keyboard away.
+            onTapOutside: wide ? null : (_) => widget.focusNode.unfocus(),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 14),
+              hintText: scope == null ? l.searchHint : l.navSearch,
+              prefixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Icon(Icons.search, size: 22),
                   ),
-              ],
-            ),
-            suffixIcon: widget.controller.text.isNotEmpty
-                ? IconButton(tooltip: l.close, icon: const Icon(Icons.close, size: 20), onPressed: _clear)
-                : keyboard
-                ? Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(7),
-                        border: Border.all(color: theme.colorScheme.outlineVariant),
+                  if (scope != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: InputChip(
+                        label: Text(scope),
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        // The cross alone is too small for a finger.
+                        onPressed: wide ? null : widget.onRemoveScope,
+                        onDeleted: widget.onRemoveScope,
+                        deleteIcon: const Icon(Icons.close, size: 16),
+                        deleteButtonTooltipMessage: l.everywhere,
                       ),
-                      child: Text('Ctrl+K', style: theme.textTheme.labelMedium),
                     ),
-                  )
-                : null,
-            suffixIconConstraints: const BoxConstraints(minHeight: 40),
-          ),
+                ],
+              ),
+              suffixIcon: widget.controller.text.isNotEmpty
+                  ? IconButton(tooltip: l.close, icon: const Icon(Icons.close, size: 20), onPressed: _clear)
+                  : keyboard
+                  ? Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(7),
+                          border: Border.all(color: theme.colorScheme.outlineVariant),
+                        ),
+                        child: Text('Ctrl+K', style: theme.textTheme.labelMedium),
+                      ),
+                    )
+                  : null,
+              suffixIconConstraints: const BoxConstraints(minHeight: 40),
+            ),
+        ),
         ),
       ),
     );

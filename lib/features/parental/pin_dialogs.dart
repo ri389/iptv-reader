@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../data/parental/pin_service.dart';
+import '../../ui/remote_field.dart';
 import '../../ui/widgets.dart';
 
 final pinServiceProvider = Provider<PinService>(
@@ -217,7 +218,16 @@ class _CheckPinDialogState extends ConsumerState<_CheckPinDialog> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(l.forgotPinHelp),
           const SizedBox(height: 12),
-          TextField(controller: controller, autofocus: true, obscureText: true, onSubmitted: (v) => Navigator.pop(c, v)),
+          RemoteField(
+            autofocus: true,
+            builder: (node, autofocus) => TextField(
+              focusNode: node,
+              controller: controller,
+              autofocus: autofocus,
+              obscureText: true,
+              onSubmitted: (v) => Navigator.pop(c, v),
+            ),
+          ),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),

@@ -5,19 +5,25 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../data/accounts/xtream_link.dart';
+import '../../data/db/database.dart';
 import '../../data/errors.dart';
+import '../../data/kinds.dart';
 import '../../ui/app_logo.dart';
 import '../../ui/focus.dart';
+import '../../ui/remote_field.dart';
+import '../../ui/tv_pointer_button.dart';
 import '../../ui/widgets.dart';
 import '../link/link_screens.dart';
 
 enum _Mode { xtream, m3u }
 
 /// Welcome and add-account screen (CPT-01, CPT-02, CPT-04, CPT-09, SEC-03).
+/// With [edit], changes an account that exists (CPT-06).
 class AddAccountScreen extends ConsumerStatefulWidget {
-  const AddAccountScreen({super.key, this.firstRun = false});
+  const AddAccountScreen({super.key, this.firstRun = false, this.edit});
 
   final bool firstRun;
+  final AccountRow? edit;
 
   @override
   ConsumerState<AddAccountScreen> createState() => _AddAccountScreenState();
@@ -38,6 +44,10 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
   String? _error;
   bool _obscure = true;
   bool _dismissedXtreamHint = false;
+  AccountRow? get _edited => widget.edit;
+
+  /// The list is a file of this device: only its name can change.
+  bool _fromFile = false;
 
   @override
   void initState() {
@@ -45,6 +55,26 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
     for (final c in [_server, _url]) {
       c.addListener(() => setState(() {}));
     }
+    final a = _edited;
+    if (a == null) return;
+    _mode = a.kind == AccountKind.xtream.index ? _Mode.xtream : _Mode.m3u;
+    _name.text = a.name;
+    _server.text = a.server ?? '';
+    _agent.text = a.userAgent ?? '';
+    unawaited(_fill(a));
+  }
+
+  Future<void> _fill(AccountRow a) async {
+    final service = ref.read(accountServiceProvider);
+    final c = await service.credentials(a);
+    final file = await service.isLocalFile(a);
+    if (!mounted) return;
+    setState(() {
+      _user.text = c?.username ?? '';
+      _pass.text = c?.password ?? '';
+      _url.text = file ? '' : c?.m3uUrl ?? '';
+      _fromFile = file;
+    });
   }
 
   @override
@@ -81,6 +111,24 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
     final service = ref.read(accountServiceProvider);
     final agent = _agent.text.trim().isEmpty ? null : _agent.text.trim();
     try {
+      final edited = _edited;
+      if (edited != null) {
+        if (_fromFile) {
+          if (_name.text.trim().isNotEmpty) await service.rename(edited.id, _name.text);
+        } else if (_mode == _Mode.xtream) {
+          await service.updateXtream(edited,
+              name: _name.text, server: _server.text, username: _user.text, password: _pass.text, userAgent: agent);
+          ref.read(contentServiceProvider).clearCaches();
+          unawaited(ref.read(syncServiceProvider).sync(edited.id));
+        } else {
+          await service.updateM3u(edited, name: _name.text, url: _url.text, userAgent: agent, onProgress: (p) {
+            if (mounted) setState(() => _progress = p);
+          });
+          ref.read(contentServiceProvider).clearCaches();
+        }
+        if (mounted) Navigator.of(context).pop();
+        return;
+      }
       final int id;
       if (_mode == _Mode.xtream) {
         id = await service.addXtream(
@@ -117,11 +165,11 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    final xtreamHint = _dismissedXtreamHint ? null : _xtreamInM3u;
+    final xtreamHint = _dismissedXtreamHint || _edited != null ? null : _xtreamInM3u;
     String? required(String? v) => v == null || v.trim().isEmpty ? l.fieldRequired : null;
 
     return Scaffold(
-      appBar: widget.firstRun ? null : AppBar(title: Text(l.addAccountTitle)),
+      appBar: widget.firstRun ? null : AppBar(title: Text(_edited == null ? l.addAccountTitle : l.editAccountTitle)),
       body: SafeArea(
         child: Center(
           // The scroll view spans the window so its scrollbar sits on the edge.
@@ -144,76 +192,102 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                           Text(l.welcomeSubtitle, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
                           const SizedBox(height: 24),
                         ],
-                        OutlinedButton.icon(
-                          onPressed: _busy ? null : () => openLinkScreen(context, ref),
-                          icon: const Icon(Icons.qr_code_scanner),
-                          label: Text(ref.watch(isLinkHostProvider) ? l.linkWithPhone : l.linkScan),
-                          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
-                        ),
-                        const SizedBox(height: 20),
-                        SegmentedButton<_Mode>(
-                          segments: [
-                            ButtonSegment(value: _Mode.xtream, label: Text(l.tabXtream), icon: const Icon(Icons.dns_outlined)),
-                            ButtonSegment(value: _Mode.m3u, label: Text(l.tabM3u), icon: const Icon(Icons.link)),
+                        if (_edited == null) ...[
+                          OutlinedButton.icon(
+                            // On a TV, the easiest way in is already selected.
+                            autofocus: widget.firstRun && ref.watch(isTvProvider),
+                            onPressed: _busy ? null : () => openLinkScreen(context, ref),
+                            icon: const Icon(Icons.qr_code_scanner),
+                            label: Text(ref.watch(isLinkHostProvider) ? l.linkWithPhone : l.linkScan),
+                            style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+                          ),
+                          if (widget.firstRun && ref.watch(isTvProvider)) ...[
+                            const SizedBox(height: 8),
+                            const TvPointerButton(labelled: true),
                           ],
-                          selected: {_mode},
-                          onSelectionChanged: _busy ? null : (s) => setState(() => _mode = s.first),
-                        ),
-                        const SizedBox(height: 20),
-                        TextFormField(
-                          controller: _name,
-                          enabled: !_busy,
-                          decoration: InputDecoration(labelText: l.fieldAccountName),
-                          textInputAction: TextInputAction.next,
+                          const SizedBox(height: 20),
+                          SegmentedButton<_Mode>(
+                            segments: [
+                              ButtonSegment(value: _Mode.xtream, label: Text(l.tabXtream), icon: const Icon(Icons.dns_outlined)),
+                              ButtonSegment(value: _Mode.m3u, label: Text(l.tabM3u), icon: const Icon(Icons.link)),
+                            ],
+                            selected: {_mode},
+                            onSelectionChanged: _busy ? null : (s) => setState(() => _mode = s.first),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                        RemoteField(
+                          builder: (node, autofocus) => TextFormField(
+                            focusNode: node,
+                            controller: _name,
+                            enabled: !_busy,
+                            decoration: InputDecoration(labelText: l.fieldAccountName),
+                            textInputAction: TextInputAction.next,
+                          ),
                         ),
                         const SizedBox(height: 16),
-                        if (_mode == _Mode.xtream) ...[
-                          TextFormField(
-                            controller: _server,
-                            enabled: !_busy,
+                        if (_fromFile)
+                          Text(l.accountFromFile, style: theme.textTheme.bodyMedium)
+                        else if (_mode == _Mode.xtream) ...[
+                          RemoteField(
                             autofocus: !widget.firstRun,
-                            keyboardType: TextInputType.url,
-                            autocorrect: false,
-                            decoration: InputDecoration(labelText: l.fieldServer, hintText: l.fieldServerHint),
-                            validator: required,
-                            textInputAction: TextInputAction.next,
-                          ),
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            controller: _user,
-                            enabled: !_busy,
-                            autocorrect: false,
-                            decoration: InputDecoration(labelText: l.fieldUsername),
-                            validator: required,
-                            textInputAction: TextInputAction.next,
-                          ),
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            controller: _pass,
-                            enabled: !_busy,
-                            obscureText: _obscure,
-                            autocorrect: false,
-                            decoration: InputDecoration(
-                              labelText: l.fieldPassword,
-                              suffixIcon: IconButton(
-                                tooltip: l.fieldPassword,
-                                icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
-                                onPressed: () => setState(() => _obscure = !_obscure),
-                              ),
+                            builder: (node, autofocus) => TextFormField(
+                              focusNode: node,
+                              autofocus: autofocus,
+                              controller: _server,
+                              enabled: !_busy,
+                              keyboardType: TextInputType.url,
+                              autocorrect: false,
+                              decoration: InputDecoration(labelText: l.fieldServer, hintText: l.fieldServerHint),
+                              validator: required,
+                              textInputAction: TextInputAction.next,
                             ),
-                            validator: required,
-                            onFieldSubmitted: (_) => _submit(),
+                          ),
+                          const SizedBox(height: 16),
+                          RemoteField(
+                            builder: (node, autofocus) => TextFormField(
+                              focusNode: node,
+                              controller: _user,
+                              enabled: !_busy,
+                              autocorrect: false,
+                              decoration: InputDecoration(labelText: l.fieldUsername),
+                              validator: required,
+                              textInputAction: TextInputAction.next,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          RemoteField(
+                            builder: (node, autofocus) => TextFormField(
+                              focusNode: node,
+                              controller: _pass,
+                              enabled: !_busy,
+                              obscureText: _obscure,
+                              autocorrect: false,
+                              decoration: InputDecoration(
+                                labelText: l.fieldPassword,
+                                suffixIcon: IconButton(
+                                  tooltip: l.fieldPassword,
+                                  icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                                  onPressed: () => setState(() => _obscure = !_obscure),
+                                ),
+                              ),
+                              validator: required,
+                              onFieldSubmitted: (_) => _submit(),
+                            ),
                           ),
                         ] else ...[
-                          TextFormField(
-                            controller: _url,
-                            enabled: !_busy,
-                            keyboardType: TextInputType.url,
-                            autocorrect: false,
-                            maxLines: 3,
-                            minLines: 1,
-                            decoration: InputDecoration(labelText: l.fieldM3uUrl),
-                            validator: required,
+                          RemoteField(
+                            builder: (node, autofocus) => TextFormField(
+                              focusNode: node,
+                              controller: _url,
+                              enabled: !_busy,
+                              keyboardType: TextInputType.url,
+                              autocorrect: false,
+                              maxLines: 3,
+                              minLines: 1,
+                              decoration: InputDecoration(labelText: l.fieldM3uUrl),
+                              validator: required,
+                            ),
                           ),
                           if (xtreamHint != null) ...[
                             const SizedBox(height: 12),
@@ -237,19 +311,23 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                           ],
                         ],
                         const SizedBox(height: 16),
-                        ExpansionTile(
-                          title: Text(l.fieldUserAgent),
-                          tilePadding: EdgeInsets.zero,
-                          children: [
-                            TextFormField(
-                              controller: _agent,
-                              enabled: !_busy,
-                              autocorrect: false,
-                              decoration: InputDecoration(labelText: l.fieldUserAgent),
-                            ),
-                          ],
-                        ),
-                        if (_isHttp) ...[
+                        if (!_fromFile)
+                          ExpansionTile(
+                            title: Text(l.fieldUserAgent),
+                            tilePadding: EdgeInsets.zero,
+                            children: [
+                              RemoteField(
+                                builder: (node, autofocus) => TextFormField(
+                                  focusNode: node,
+                                  controller: _agent,
+                                  enabled: !_busy,
+                                  autocorrect: false,
+                                  decoration: InputDecoration(labelText: l.fieldUserAgent),
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (_isHttp && !_fromFile) ...[
                           const SizedBox(height: 8),
                           Row(children: [
                             Icon(Icons.lock_open, color: theme.colorScheme.tertiary, size: 20),
@@ -272,7 +350,12 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                             Text(_progress == null ? l.checking : l.importing((_progress! * 100).round())),
                           ])
                         else
-                          TvButton(label: l.connect, primary: true, icon: Icons.login, onPressed: _submit),
+                          TvButton(
+                            label: _edited == null ? l.connect : l.save,
+                            primary: true,
+                            icon: _edited == null ? Icons.login : Icons.check_rounded,
+                            onPressed: _submit,
+                          ),
                         const SizedBox(height: 24),
                         Text(l.legalNotice, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
                       ],

@@ -32,7 +32,7 @@
   "errorInvalidCredentials": "Identifiant ou mot de passe incorrect.",
   "errorUnreachable": "Serveur injoignable. Vérifiez l’adresse et votre connexion.",
   "errorExpired": "Ce compte a expiré ou est désactivé.",
-  "errorInvalidList": "Cette adresse ne renvoie pas une liste M3U valide.",
+  "errorInvalidList": "Le serveur n’a pas renvoyé une liste valide.",
   "errorTimeout": "Le serveur met trop de temps à répondre.",
   "errorUnknownCode": "Une erreur inattendue est survenue ({code}).",
   "@errorUnknownCode": {
@@ -428,22 +428,46 @@
   "linkActive": "Lié, se synchronise quand le téléphone est sur le même Wi-Fi",
   "linkRemove": "Délier",
   "linkRemoveConfirm": "Délier « {name} » ? Les données déjà partagées restent sur les deux appareils.",
-  "@linkRemoveConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "@linkRemoveConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkStep1": "Ouvrez IPTV Reader sur votre téléphone, connecté au même Wi-Fi.",
   "linkStep2": "Allez dans Réglages > Appareils liés > Scanner le QR code.",
   "linkStep3": "Visez ce code : vos comptes et favoris arrivent ici.",
   "linkFirewall": "Si Windows demande une autorisation réseau, choisissez Autoriser.",
   "linkValidFor": "Code valable encore {time}",
-  "@linkValidFor": {"placeholders": {"time": {"type": "String"}}},
+  "@linkValidFor": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "linkExpired": "Ce code a expiré.",
   "linkNewCode": "Nouveau code",
   "linkDone": "« {name} » est lié",
-  "@linkDone": {"placeholders": {"name": {"type": "String"}}},
+  "@linkDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkDoneDetail": "Les chaînes se chargent en arrière-plan.",
   "linkScanTitle": "Scanner le QR code",
   "linkScanHint": "Visez le QR code affiché par IPTV Reader sur le PC ou la télé.",
   "linkConfirm": "Lier « {name} » ? Vos comptes IPTV, avec leurs mots de passe, seront partagés avec cet appareil.",
-  "@linkConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "@linkConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkConfirmAction": "Lier",
   "linkInProgress": "Liaison en cours…",
   "linkErrorUnreachable": "Appareil introuvable. Vérifiez que les deux appareils sont sur le même Wi-Fi et que le pare-feu autorise IPTV Reader.",
@@ -472,7 +496,13 @@
   "seriesCategories": "Catégories de séries",
   "liveCategories": "Catégories de chaînes",
   "episodeCount": "{count, plural, =1{1 épisode} other{{count} épisodes}}",
-  "@episodeCount": {"placeholders": {"count": {"type": "int"}}},
+  "@episodeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "multiView": "Multi-écran",
   "addChannel": "Ajouter une chaîne",
   "searchChannel": "Rechercher une chaîne",
@@ -483,5 +513,150 @@
   "lighterQuality": "Passer en qualité légère",
   "multiLimit": "{count, plural, =1{Votre abonnement annonce une seule lecture à la fois. Vous pouvez essayer d’en ajouter, mais le fournisseur risque de tout couper, y compris la chaîne en cours.} other{Votre abonnement annonce {count} lectures à la fois. Au-delà, le fournisseur risque de tout couper, y compris les chaînes en cours.}}",
   "tryAnyway": "Essayer quand même",
-  "@multiLimit": {"placeholders": {"count": {"type": "int"}}}
+  "@multiLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "download": "Télécharger",
+  "downloads": "Téléchargements",
+  "downloadNotice": "Vous ne pouvez télécharger que ce que votre fournisseur vous autorise à conserver. Les fichiers restent dans l’application, pour les regarder sans connexion.",
+  "downloadAdded": "Ajouté aux téléchargements",
+  "downloadQueued": "En attente",
+  "downloadHeld": "Reprend après la lecture en cours",
+  "downloadRunning": "Téléchargement…",
+  "downloadPercent": "Téléchargement {percent} %",
+  "@downloadPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadPaused": "En pause",
+  "downloadDone": "Téléchargé",
+  "downloadRefused": "Le fournisseur refuse le téléchargement.",
+  "downloadNoSpace": "Espace insuffisant sur l’appareil.",
+  "downloadNotAFile": "Ce contenu ne peut pas être téléchargé.",
+  "downloadMissing": "Fichier introuvable.",
+  "downloadCut": "Connexion interrompue.",
+  "downloadPause": "Mettre en pause",
+  "downloadResume": "Reprendre le téléchargement",
+  "downloadCancel": "Annuler le téléchargement",
+  "downloadDelete": "Supprimer le fichier",
+  "downloadDeleteConfirm": "Supprimer « {title} » de cet appareil ?",
+  "@downloadDeleteConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "emptyDownloads": "Aucun téléchargement. Ouvrez un film ou un épisode pour le garder sur cet appareil.",
+  "downloadUsed": "{used} utilisés",
+  "@downloadUsed": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadSpace": "{used} utilisés, {free} libres sur l’appareil",
+  "@downloadSpace": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeGb": "{value} Go",
+  "@sizeGb": {
+    "placeholders": {
+      "value": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        }
+      }
+    }
+  },
+  "sizeMb": "{value} Mo",
+  "@sizeMb": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "reminders": "Rappels",
+  "reminderSet": "Me le rappeler",
+  "reminderRemove": "Retirer le rappel",
+  "reminderAdded": "Vous serez prévenu au début du programme",
+  "reminderRemoved": "Rappel retiré",
+  "reminderNoNotification": "Rappel ajouté, visible seulement si l’application est ouverte : les notifications sont désactivées.",
+  "reminderDue": "« {title} » commence",
+  "@reminderDue": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "watch": "Regarder",
+  "pip": "Image dans l’image",
+  "pipLeave": "Revenir à la fenêtre normale",
+  "pipUnavailable": "L’image dans l’image n’est pas disponible sur cet appareil.",
+  "record": "Enregistrer",
+  "recordStop": "Arrêter l’enregistrement",
+  "recordSaved": "Enregistrement : {path}",
+  "@recordSaved": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "recordUnsupported": "Cette chaîne ne peut pas être enregistrée.",
+  "recordCut": "La chaîne s’est interrompue, l’enregistrement est arrêté.",
+  "recordDisk": "Impossible d’écrire dans le dossier d’enregistrement.",
+  "recordFolder": "Dossier des enregistrements",
+  "hideChannel": "Masquer la chaîne",
+  "channelHidden": "Chaîne masquée. Pour la retrouver : Réglages > Contrôle parental.",
+  "hiddenChannels": "Chaînes masquées",
+  "noHiddenChannels": "Aucune chaîne masquée",
+  "showAgain": "Réafficher",
+  "editAccountTitle": "Modifier le compte",
+  "accountFromFile": "Cette liste vient d’un fichier de cet appareil. Ouvrez de nouveau le fichier pour l’actualiser.",
+  "fileOpening": "Ajout de la liste…",
+  "fileAdded": "Liste ajoutée",
+  "alwaysOnTop": "Toujours au premier plan",
+  "clearCache": "Vider le cache des images",
+  "cacheSize": "{size} utilisés",
+  "@cacheSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheCleared": "Cache vidé",
+  "buffer": "Mémoire tampon",
+  "bufferNormal": "Normale",
+  "bufferLow": "Réduite, démarre plus vite",
+  "bufferHigh": "Grande, pour une connexion irrégulière",
+  "preferredAudio": "Langue audio préférée",
+  "preferredSubtitles": "Sous-titres préférés",
+  "languageOfStream": "Celle du flux",
+  "tvPointer": "Souris à l’écran",
+  "tvPointerHint": "Les flèches de la télécommande déplacent un pointeur, OK clique.",
+  "tvPointerStart": "Utiliser une souris à l’écran",
+  "tvPointerStop": "Revenir aux flèches",
+  "tvPointerOn": "Les flèches déplacent la souris, OK clique, un bord fait défiler.\nTouche Menu ou bouton souris pour revenir aux flèches.",
+  "catalogFailed": "Le catalogue n’a pas pu être chargé."
 }

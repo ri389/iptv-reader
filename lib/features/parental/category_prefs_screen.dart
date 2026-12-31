@@ -17,15 +17,48 @@ class CategoryPrefsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l.manageCategories),
-          bottom: TabBar(tabs: [Tab(text: l.channels), Tab(text: l.movies), Tab(text: l.series)]),
+          bottom: TabBar(
+            isScrollable: MediaQuery.sizeOf(context).width < 600,
+            tabAlignment: MediaQuery.sizeOf(context).width < 600 ? TabAlignment.start : null,
+            tabs: [Tab(text: l.channels), Tab(text: l.movies), Tab(text: l.series), Tab(text: l.hiddenChannels)],
+          ),
         ),
         body: TabBarView(children: [
           for (final k in [ContentKind.live, ContentKind.movie, ContentKind.series]) _KindList(account: account, kind: k),
+          _HiddenChannels(account: account),
         ]),
+      ),
+    );
+  }
+}
+
+/// Channels hidden one by one, to bring back (DIR-08).
+class _HiddenChannels extends ConsumerWidget {
+  const _HiddenChannels({required this.account});
+
+  final AccountRow account;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final rows = [
+      for (final h in ref.watch(hiddenChannelsProvider).value ?? const <HiddenChannelRow>[])
+        if (h.accountId == account.id) h,
+    ];
+    if (rows.isEmpty) return EmptyState(message: l.noHiddenChannels, icon: Icons.visibility_outlined);
+    return ListView.builder(
+      itemCount: rows.length,
+      itemBuilder: (_, i) => ListTile(
+        leading: const Icon(Icons.live_tv_outlined),
+        title: Text(splitDisplayName(rows[i].name).title),
+        trailing: TextButton(
+          onPressed: () => ref.read(databaseProvider).showChannel(rows[i]),
+          child: Text(l.showAgain),
+        ),
       ),
     );
   }

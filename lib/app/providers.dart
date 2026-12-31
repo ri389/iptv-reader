@@ -1,19 +1,27 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../data/accounts/account_service.dart';
 import '../data/accounts/credentials_store.dart';
 import '../data/catalog/content_service.dart';
 import '../data/db/database.dart';
+import '../data/downloads/download_service.dart';
 import '../data/kinds.dart';
 import '../data/link/link_service.dart';
 import '../data/link/link_state.dart';
 import '../data/link/link_store.dart';
+import '../data/playback_settings.dart';
 import '../data/profiles/profile_service.dart';
+import '../data/reminders/reminder_service.dart';
 import '../data/sync/sync_service.dart';
+import '../l10n/app_localizations.dart';
+import '../platform/notifications.dart';
 import '../platform/platform_bridge.dart';
 
 /// Overridden in `main` with the opened database.
@@ -34,6 +42,88 @@ final syncServiceProvider = Provider<SyncService>((ref) {
 final contentServiceProvider = Provider<ContentService>(
   (ref) => ContentService(ref.watch(databaseProvider), ref.watch(accountServiceProvider)),
 );
+
+/// Texts for what is shown outside the screens, such as notifications.
+AppLocalizations currentTexts(Ref ref) => lookupAppLocalizations(basicLocaleListResolution(
+      [ref.read(localeProvider).value ?? PlatformDispatcher.instance.locale],
+      AppLocalizations.supportedLocales,
+    ));
+
+final downloadServiceProvider = Provider<DownloadService>((ref) {
+  final content = ref.watch(contentServiceProvider);
+  final s = DownloadService(
+    ref.watch(databaseProvider),
+    content,
+    // On Windows, not the roaming folder: it may be copied over a network.
+    directory: () async => Directory(p.join(
+        (Platform.isWindows ? await getApplicationCacheDirectory() : await getApplicationSupportDirectory()).path,
+        'downloads')),
+    freeSpace: PlatformBridge.freeSpace,
+    onActivity: (d) => unawaited(d == null
+        ? PlatformBridge.downloadsDone()
+        : PlatformBridge.downloading(
+            title: d.title,
+            percent: d.fraction == null ? null : (d.fraction! * 100).floor(),
+            channel: currentTexts(ref).downloads,
+          )),
+  );
+  content.localFile = s.localFile;
+  ref.onDispose(s.dispose);
+  return s;
+});
+
+final downloadsProvider = StreamProvider<List<DownloadRow>>((ref) => ref.watch(databaseProvider).watchDownloads());
+
+final downloadProgressProvider = StreamProvider<DownloadProgress?>((ref) async* {
+  final s = ref.watch(downloadServiceProvider);
+  yield s.current;
+  yield* s.progress;
+});
+
+final downloadOfProvider = Provider.family<DownloadRow?, ({int accountId, ContentKind kind, String key})>((ref, arg) =>
+    ref
+        .watch(downloadsProvider)
+        .value
+        ?.where((d) => d.accountId == arg.accountId && d.kind == arg.kind.index && d.stableKey == arg.key)
+        .firstOrNull);
+
+final notifierProvider = Provider<SystemNotifier>((ref) => SystemNotifier(() => currentTexts(ref)));
+
+final reminderServiceProvider = Provider<ReminderService>((ref) {
+  final s = ReminderService(ref.watch(databaseProvider), ref.watch(notifierProvider));
+  ref.onDispose(s.dispose);
+  return s;
+});
+
+final remindersProvider = StreamProvider<List<ReminderRow>>((ref) => ref.watch(databaseProvider).watchReminders());
+
+/// Programmes the current profile wants to be reminded of.
+final reminderKeysProvider = Provider<Set<String>>((ref) {
+  final profile = ref.watch(activeProfileIdProvider);
+  return {
+    for (final r in ref.watch(remindersProvider).value ?? const <ReminderRow>[])
+      if (r.profileId == profile) reminderKey(r.accountId, r.channelKey, r.startAt),
+  };
+});
+
+String reminderKey(int accountId, String channelKey, DateTime start) =>
+    '$accountId|$channelKey|${start.millisecondsSinceEpoch ~/ 1000}';
+
+/// A stream of an account opened or closed: refreshes and downloads leave it
+/// the connection.
+Future<void> streamActivity(SyncService sync, DownloadService downloads, bool active) async {
+  sync.setPlaying(active);
+  await downloads.setPlaying(active);
+}
+
+/// Deletes an account with all that depends on it (CPT-06).
+Future<void> deleteAccount(WidgetRef ref, AccountRow account) async {
+  final (reminders, accounts, downloads) =
+      (ref.read(reminderServiceProvider), ref.read(accountServiceProvider), ref.read(downloadServiceProvider));
+  await reminders.removeAll(accountId: account.id);
+  await accounts.delete(account);
+  await downloads.accountDeleted();
+}
 
 /// Set by `main` from the platform channel; true on Android TV.
 final isTvProvider = Provider<bool>((ref) => false);
@@ -141,6 +231,39 @@ final dataSaverProvider = StreamProvider<bool>(
 final hardwareDecodingProvider = StreamProvider<bool>(
     (ref) => ref.watch(databaseProvider).watchSetting('hwdec').map((v) => v != 'false'));
 
+final bufferModeProvider = StreamProvider<BufferMode>((ref) => ref
+    .watch(databaseProvider)
+    .watchSetting('buffer')
+    .map((v) => BufferMode.values.asNameMap()[v] ?? BufferMode.normal));
+
+/// Warns before using mobile data (REG-04).
+final warnMobileDataProvider = StreamProvider<bool>(
+    (ref) => ref.watch(databaseProvider).watchSetting('warnMobileData').map((v) => v != 'false'));
+
+/// Windows: the window stays above the others (PLT-07).
+final alwaysOnTopProvider = StreamProvider<bool>(
+    (ref) => ref.watch(databaseProvider).watchSetting('alwaysOnTop').map((v) => v == 'true'));
+
+/// Mouse moved with the arrows of the remote, on TV.
+final tvPointerProvider = StreamProvider<bool>(
+    (ref) => ref.watch(databaseProvider).watchSetting('tvPointer').map((v) => v == 'true'));
+
+Future<void> setTvPointer(WidgetRef ref, bool on) => ref.read(databaseProvider).setSetting('tvPointer', '$on');
+
+/// Where recordings go (ENR-01).
+final recordFolderProvider = StreamProvider<String>((ref) => ref
+    .watch(databaseProvider)
+    .watchSetting('recordFolder')
+    .map((v) => v ?? p.join(Platform.environment['USERPROFILE'] ?? '.', 'Videos', 'IPTV Reader')));
+
+/// Settings that are only read when something starts, such as playback. A
+/// provider nobody listens to is paused: read alone, it would never answer.
+final settingsReadOnce = [dataSaverProvider, hardwareDecodingProvider, bufferModeProvider, recordFolderProvider];
+
+/// A setting of the current profile, such as its languages.
+final profileSettingProvider = StreamProvider.family<String?, String>((ref, key) =>
+    ref.watch(databaseProvider).watchSetting(key, profileId: ref.watch(activeProfileIdProvider)));
+
 // ---- sync progress -------------------------------------------------------------
 
 final syncProgressProvider = StreamProvider.family<SyncProgress?, int>((ref, accountId) async* {
@@ -162,7 +285,8 @@ final categoryCountsProvider = FutureProvider.family<Map<String, int>, CategoryS
   ref
     ..watch(categoriesProvider(arg))
     ..watch(syncProgressProvider(arg.accountId).select((p) => p.value?.done));
-  return ref.watch(databaseProvider).categoryCounts(arg.accountId, arg.kind);
+  final hidden = arg.kind == ContentKind.live ? ref.watch(hiddenKeysProvider(arg.accountId)) : const <String>{};
+  return ref.watch(databaseProvider).categoryCounts(arg.accountId, arg.kind, hidden: hidden);
 });
 
 final categoryPrefsProvider = StreamProvider<List<CategoryPrefRow>>(
@@ -176,11 +300,18 @@ final categoryPrefsProvider = StreamProvider<List<CategoryPrefRow>>(
 /// Category keys the current profile must not see: hidden ones, and locked
 /// ones (adult by default, PAR-02) until the PIN is entered (PAR-03).
 /// Null while loading, so nothing locked can flash on screen.
-final excludedCategoriesProvider = Provider.family<Set<String>?, CategoryScope>((ref, arg) {
+final excludedCategoriesProvider = Provider.family<Set<String>?, CategoryScope>(
+    (ref, arg) => _excluded(ref, arg, unlocked: ref.watch(parentalUnlockedProvider)));
+
+/// The same as if the PIN had not been entered, for what is seen outside the
+/// app, such as the home screen of a TV.
+final alwaysExcludedCategoriesProvider =
+    Provider.family<Set<String>?, CategoryScope>((ref, arg) => _excluded(ref, arg, unlocked: false));
+
+Set<String>? _excluded(Ref ref, CategoryScope arg, {required bool unlocked}) {
   final cats = ref.watch(categoriesProvider(arg)).value;
   final prefs = ref.watch(categoryPrefsProvider).value;
   if (cats == null || prefs == null) return null;
-  final unlocked = ref.watch(parentalUnlockedProvider);
   final byKey = {
     for (final p in prefs.where((p) => p.accountId == arg.accountId && p.kind == arg.kind.index)) p.categoryKey: p,
   };
@@ -190,7 +321,49 @@ final excludedCategoriesProvider = Provider.family<Set<String>?, CategoryScope>(
     if (s.hidden || (s.locked && !unlocked)) out.add(c.externalId);
   }
   return out;
-});
+}
+
+final hiddenChannelsProvider = StreamProvider<List<HiddenChannelRow>>(
+    (ref) => ref.watch(databaseProvider).watchHiddenChannels(ref.watch(activeProfileIdProvider)));
+
+/// Channels hidden one by one, with all their qualities (DIR-08).
+final hiddenKeysProvider = Provider.family<Set<String>, int>((ref, accountId) => {
+      for (final h in ref.watch(hiddenChannelsProvider).value ?? const <HiddenChannelRow>[])
+        if (h.accountId == accountId) h.variantKey,
+    });
+
+/// Keeps of [rows] what may be shown: neither locked nor hidden (PAR-03). An
+/// entry whose category is unknown stays out, as it might be locked; those
+/// kept on the device say theirs.
+Future<List<ProgressRow>> visibleEntries(Ref ref, int accountId, List<ProgressRow> rows, {bool asLocked = false}) async {
+  final provider = asLocked ? alwaysExcludedCategoriesProvider : excludedCategoriesProvider;
+  Set<String>? excluded(ContentKind k) => ref.watch(provider((accountId: accountId, kind: k)));
+  final live = excluded(ContentKind.live);
+  final movies = excluded(ContentKind.movie);
+  final series = excluded(ContentKind.series);
+  if (live == null || movies == null || series == null) return const [];
+  final db = ref.read(databaseProvider);
+
+  Iterable<String> keys(ContentKind k) => rows.where((r) => r.kind == k.index).map((r) => r.stableKey);
+  final channels = await db.categoriesOf(accountId, ContentKind.live, keys(ContentKind.live));
+  final films = await db.categoriesOf(accountId, ContentKind.movie, keys(ContentKind.movie));
+  final shows = await db.categoriesOf(accountId, ContentKind.series,
+      rows.where((r) => r.kind == ContentKind.episode.index).map((r) => r.seriesKey).nonNulls);
+  final kept = {
+    for (final d in await db.allDownloads())
+      if (d.accountId == accountId) '${d.kind}|${d.stableKey}': d.categoryId,
+  };
+  return [
+    for (final r in rows)
+      if (switch (ContentKind.values[r.kind]) {
+        ContentKind.live => (channels[r.stableKey], live),
+        ContentKind.movie => (films[r.stableKey] ?? kept['${r.kind}|${r.stableKey}'], movies),
+        _ => (shows[r.seriesKey] ?? kept['${r.kind}|${r.stableKey}'], series),
+      }
+          case (final String category, final Set<String> out) when !out.contains(category))
+        r,
+  ];
+}
 
 /// Categories shown in a browser, in provider order, without hidden ones.
 /// Locked ones stay listed with a padlock and ask for the PIN when opened.
