@@ -511,8 +511,10 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
       controls: NoVideoControls,
       fit: fit,
       wakelock: false, // see PlayerSession
-      // Section 5.7: leaving the app pauses the video.
-      pauseUponEnteringBackgroundMode: true,
+      // A minimised window keeps playing and recording, as on any PC player.
+      // A phone or a TV pauses (section 5.7), and the live channel starts again on return.
+      pauseUponEnteringBackgroundMode: !Platform.isWindows,
+      resumeUponEnteringForegroundMode: s.isLive,
     );
     return switch (s.aspect) {
       AspectMode.ratio169 => Center(

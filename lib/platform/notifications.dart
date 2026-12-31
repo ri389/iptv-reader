@@ -62,6 +62,22 @@ class SystemNotifier implements ReminderNotifier {
   }
 
   @override
+  Future<void> introduce(ReminderRow r) async {
+    if (!Platform.isWindows || !await _ready) return;
+    try {
+      await _plugin.show(
+        id: r.id,
+        title: texts().reminderAdded,
+        body: '${r.title}, ${r.channelName}',
+        payload: '${r.id}',
+        notificationDetails: const NotificationDetails(windows: WindowsNotificationDetails()),
+      );
+    } catch (e) {
+      debugPrint('Notification not shown: ${e.runtimeType}');
+    }
+  }
+
+  @override
   Future<void> schedule(ReminderRow r) async {
     if (!await _ready || !r.startAt.isAfter(DateTime.now())) return;
     final l = texts();

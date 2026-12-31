@@ -10,6 +10,10 @@ import '../db/database.dart';
 abstract class ReminderNotifier {
   /// Asks for the permissions the system wants. False when refused.
   Future<bool> prepare();
+
+  /// Shows at once that [r] is set, for the first reminder of this device.
+  /// Windows drops the planned notifications of an app it never saw notify.
+  Future<void> introduce(ReminderRow r);
   Future<void> schedule(ReminderRow r);
   Future<void> cancel(int id);
 }
@@ -37,6 +41,8 @@ class ReminderService {
 
   /// Slightly before the system, whose own notification is then not needed.
   static const _lead = Duration(seconds: 2);
+
+  static const _introducedKey = 'notificationsIntroduced';
 
   Future<void> start() async {
     final now = _now();
@@ -84,7 +90,13 @@ class ReminderService {
       startAt: programme.start,
       endAt: programme.end,
     ));
-    if (notified) await notifier.schedule(row);
+    if (notified) {
+      if (await db.setting(_introducedKey) == null) {
+        await notifier.introduce(row);
+        await db.setSetting(_introducedKey, 'true');
+      }
+      await notifier.schedule(row);
+    }
     return (added: true, notified: notified);
   }
 

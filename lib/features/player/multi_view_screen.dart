@@ -451,7 +451,7 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
                   controller: s.controller,
                   controls: NoVideoControls,
                   wakelock: false, // see PlayerSession
-                  pauseUponEnteringBackgroundMode: true,
+                  pauseUponEnteringBackgroundMode: !Platform.isWindows,
                   resumeUponEnteringForegroundMode: true,
                 ),
                 if (s.error == null && (s.opening || s.reconnectAttempt > 0 || s.player.state.buffering))

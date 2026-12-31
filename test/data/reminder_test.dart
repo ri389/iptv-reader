@@ -7,8 +7,16 @@ import 'package:opliplayer/data/reminders/reminder_service.dart';
 class _Notifier implements ReminderNotifier {
   bool allowed = true;
   final planned = <int>{};
+  final introduced = <int>[];
   @override
   Future<bool> prepare() async => allowed;
+  @override
+  Future<void> introduce(ReminderRow r) async {
+    // Before the first planned one, which Windows would drop.
+    expect(planned, isEmpty);
+    introduced.add(r.id);
+  }
+
   @override
   Future<void> schedule(ReminderRow r) async => planned.add(r.id);
   @override
@@ -34,6 +42,13 @@ void main() {
   tearDown(() async {
     service.dispose();
     await db.close();
+  });
+
+  test('only the first reminder of a device shows a notification at once', () async {
+    await service.toggle(1, channel, at(const Duration(hours: 2)));
+    await service.toggle(1, channel, at(const Duration(hours: 4)));
+    expect(notifier.introduced, hasLength(1));
+    expect(notifier.planned, hasLength(2));
   });
 
   test('set then removed, notification included', () async {

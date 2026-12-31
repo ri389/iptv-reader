@@ -90,7 +90,10 @@ class _PipScreenState extends State<PipScreen> {
       controller: s.controller,
       controls: NoVideoControls,
       wakelock: false,
-      pauseUponEnteringBackgroundMode: true,
+      // A minimised window keeps playing and recording, as on any PC player.
+      // A phone or a TV pauses, and the live channel starts again on return.
+      pauseUponEnteringBackgroundMode: !Platform.isWindows,
+      resumeUponEnteringForegroundMode: s.isLive,
     );
     if (!_window) return ColoredBox(color: Colors.black, child: video);
 
