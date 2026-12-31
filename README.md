@@ -21,3 +21,14 @@ flutter test
 flutter run -d windows
 flutter run -d <id-appareil-android>
 ```
+
+## Installateur Windows
+
+Avec [Inno Setup 6](https://jrsoftware.org/isinfo.php), depuis PowerShell :
+
+```powershell
+flutter build windows --release
+ISCC /DAppVersion=1.0.0 "/DCrtDir=<Visual Studio>\VC\Redist\MSVC\<version>\x64\Microsoft.VC142.CRT" windows\installer\iptv_reader.iss
+```
+
+Le résultat est dans `build\installer`.
