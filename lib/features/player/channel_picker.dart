@@ -101,6 +101,7 @@ class _ChannelPickerState extends ConsumerState<_ChannelPicker> {
       favoritesCategoryKey => AsyncData(favorites),
       final id => ref.watch(liveChannelsProvider((accountId: _account.id, categoryId: id))),
     };
+    final cramped = MediaQuery.sizeOf(context).height - MediaQuery.viewInsetsOf(context).bottom < 300;
     return Align(
       alignment: Alignment.centerRight,
       child: Material(
@@ -135,7 +136,8 @@ class _ChannelPickerState extends ConsumerState<_ChannelPicker> {
                     ],
                   ),
                 ),
-                if (widget.accounts.length > 1)
+                // Leaves the room to the results above the keyboard of a phone.
+                if (widget.accounts.length > 1 && (_found == null || !cramped))
                   _Choice<int>(
                     value: _account.id,
                     items: {for (final a in widget.accounts) a.id: a.name},
