@@ -109,6 +109,7 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
     }
     if (main.closed) return;
     await main.player.setVolume(volume);
+    await main.takeSound();
     if (open.contains(main)) return;
     await (main.isLive && heard is LivePlayRequest ? main.switchTo(heard) : main.retry());
   }
@@ -119,6 +120,7 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
     for (final t in _tiles) {
       unawaited(t.session.player.setVolume(t == _active ? _volume : 0));
     }
+    unawaited(_active.session.takeSound());
   }
 
   void _listen(_Tile t) {
@@ -340,6 +342,8 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
       },
       child: Scaffold(
         backgroundColor: Colors.black,
+        // The videos keep their size behind the keyboard of the channel search.
+        resizeToAvoidBottomInset: false,
         body: MouseRegion(
           onHover: (_) => _showControls(),
           child: LayoutBuilder(

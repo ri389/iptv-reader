@@ -13,6 +13,7 @@ import '../../data/db/database.dart';
 import '../../data/kinds.dart';
 import 'aspect.dart';
 import 'play_request.dart';
+import 'sound_turn.dart';
 
 export 'aspect.dart' show AspectMode;
 
@@ -49,7 +50,7 @@ PlaybackError classifyPlaybackError(String message) {
 
 /// Playback logic shared by every screen size: opening, reconnecting,
 /// zapping, resume points and next episode. The widget only draws it.
-class PlayerSession extends ChangeNotifier {
+class PlayerSession extends ChangeNotifier implements SoundUser {
   PlayerSession({
     required this._request,
     required this.db,
@@ -116,12 +117,30 @@ class PlayerSession extends ChangeNotifier {
     await _applyPatience();
     // Surround mixed down to two speakers would otherwise clip.
     await native.setProperty('audio-normalize-downmix', 'yes');
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      // media_kit picks OpenSL ES, deprecated and run on a tiny low-latency
-      // buffer; AudioTrack is meant for media. OpenSL stays as a fallback.
-      await native.setProperty('ao', 'audiotrack,opensles');
-    }
+    // Silent until its turn comes, see [takeSound].
+    if (_oneSound) await native.setProperty('ao', 'null');
   }();
+
+  static final _oneSound = defaultTargetPlatform == TargetPlatform.android;
+  static final _sound = SoundTurn();
+  late bool _wantsSound = !secondary;
+
+  /// Becomes the one player that is heard. Elsewhere than on Android, players
+  /// can sound together and only their volume matters.
+  Future<void> takeSound() async {
+    if (_oneSound) await _sound.take(this);
+  }
+
+  @override
+  Future<void> setSound(bool on) async {
+    final native = player.platform;
+    if (native is! NativePlayer) return;
+    await _configured;
+    if (on && _disposed) throw StateError('closed');
+    // media_kit picks OpenSL ES, deprecated and run on a tiny low-latency
+    // buffer; AudioTrack is meant for media. OpenSL stays as a fallback.
+    await native.setProperty('ao', on ? 'audiotrack,opensles' : 'null');
+  }
 
   /// Seconds of video to gather before playing again after a pause of the
   /// network. The more often it runs dry, the more is gathered: one longer
@@ -238,6 +257,10 @@ class PlayerSession extends ChangeNotifier {
     try {
       final stream = await _resolve();
       await _configured;
+      if (_wantsSound || (!secondary && _sound.free)) {
+        _wantsSound = false;
+        await takeSound();
+      }
       // Close the previous stream first: accounts limit connections (LEC-21).
       await player.stop();
       if (stale()) return;
@@ -700,6 +723,7 @@ class PlayerSession extends ChangeNotifier {
     }
     await save;
     _keepAwake(false);
+    await _sound.leave(this);
     await player.dispose();
   }
 
