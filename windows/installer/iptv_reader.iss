@@ -1,5 +1,5 @@
 ; Windows installer, made with Inno Setup 6 after "flutter build windows --release":
-;   ISCC /DAppVersion=1.0.0 "/DCrtDir=<Visual Studio>\VC\Redist\MSVC\<version>\x64\Microsoft.VC142.CRT" windows\installer\iptv_reader.iss
+;   ISCC /DAppVersion=1.1.0 "/DCrtDir=<Visual Studio>\VC\Redist\MSVC\<version>\x64\Microsoft.VC142.CRT" windows\installer\iptv_reader.iss
 ; The result goes to build\installer.
 
 #ifndef AppVersion

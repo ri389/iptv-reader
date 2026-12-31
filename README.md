@@ -9,6 +9,9 @@ La version V1 couvre le direct avec son guide et ses rappels, les films et les s
 l'enregistrement du direct (Windows), la fenêtre flottante, les profils, le contrôle parental, le multi-écran et la
 liaison par QR code entre appareils.
 
+Sur Android TV, tout se fait à la télécommande. Un pointeur de souris, déplacé avec les flèches, est aussi disponible :
+la touche Menu ou le bouton souris de la barre du haut l'affiche et le masque, OK clique.
+
 Le cahier des charges complet est dans [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGES.md).
 
 ## Prérequis
@@ -42,7 +45,7 @@ Avec [Inno Setup 6](https://jrsoftware.org/isinfo.php), depuis PowerShell :
 
 ```powershell
 flutter build windows --release
-ISCC /DAppVersion=1.0.0 "/DCrtDir=<Visual Studio>\VC\Redist\MSVC\<version>\x64\Microsoft.VC142.CRT" windows\installer\iptv_reader.iss
+ISCC /DAppVersion=1.1.0 "/DCrtDir=<Visual Studio>\VC\Redist\MSVC\<version>\x64\Microsoft.VC142.CRT" windows\installer\iptv_reader.iss
 ```
 
 Le résultat est dans `build\installer`.
