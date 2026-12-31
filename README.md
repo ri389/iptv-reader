@@ -32,3 +32,7 @@ ISCC /DAppVersion=1.0.0 "/DCrtDir=<Visual Studio>\VC\Redist\MSVC\<version>\x64\M
 ```
 
 Le résultat est dans `build\installer`.
+
+## Site de présentation
+
+Le site (Angular, pages statiques) est dans [site/](site/README.md).

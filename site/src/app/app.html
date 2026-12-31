@@ -1,0 +1,62 @@
+<div class="top">
+  <header class="wrap bar">
+    <a class="brand" href="/" aria-label="IPTV Reader, accueil"><img src="logo.svg" alt="" width="40" height="40">IPTV Reader</a>
+    <a class="jump" href="#telecharger">Télécharger</a>
+  </header>
+
+  <div class="wrap intro">
+    <h1>Votre IPTV, sur le PC et le téléphone.</h1>
+    <div class="pitch">
+      <p>IPTV Reader est un lecteur gratuit. Ajoutez le compte Xtream ou le lien M3U que vous avez déjà : vos chaînes, vos films et vos séries sont là.</p>
+      <div class="actions">
+        @for (c of choices(); track c.id; let first = $first) {
+          <a class="button" [class.solid]="first" [href]="c.url">{{ c.name }} <small>{{ c.size }}</small></a>
+        }
+      </div>
+      @if (device() === 'apple') {
+        <p class="note">Pas encore de version pour iPhone, iPad ou Mac.</p>
+      }
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="stage"><div class="wrap"><app-zapper /></div></div>
+
+  <section class="slow" aria-labelledby="titre-lente">
+    <div class="wrap">
+      <div class="phones">
+        <img src="img/tel-direct.webp" width="540" height="1140" loading="lazy" alt="Sur téléphone, une chaîne en lecture au-dessus de la liste des chaînes">
+        <img src="img/tel-accueil.webp" width="540" height="1140" loading="lazy" alt="Accueil de l’application sur téléphone">
+      </div>
+      <div class="copy">
+        <h2 id="titre-lente">Ça tient quand la connexion est lente</h2>
+        <dl>
+          <dt>Le catalogue reste sur l’appareil</dt>
+          <dd>L’application s’ouvre tout de suite, sans tout retélécharger à chaque fois.</dd>
+          <dt>Une version plus légère à portée de main</dt>
+          <dd>Quand l’image s’arrête trop souvent, l’application propose la même chaîne dans une qualité inférieure, si votre fournisseur en a une.</dd>
+          <dt>Un réglage pour économiser les données</dt>
+          <dd>Des affiches et des chaînes moins lourdes, et un avertissement avant de lire en réseau mobile.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="home" aria-labelledby="titre-maison">
+    <div class="wrap">
+      <h2 id="titre-maison">Pour toute la maison</h2>
+      <p>Chacun a son profil, avec ses favoris et ses reprises. Un code PIN verrouille les catégories que les enfants ne doivent pas ouvrir. Vous choisissez la langue audio, les sous-titres, le format de l’image, et le thème clair ou sombre. L’application est en français et en anglais.</p>
+    </div>
+  </section>
+
+  <app-downloads />
+  <app-questions />
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>IPTV Reader est un lecteur multimédia. Il ne fournit, ne vend et n’héberge aucun contenu, abonnement ou liste de chaînes. Vous êtes responsable des sources que vous y ajoutez et de leur légalité.</p>
+    <p>Les chaînes des captures d’écran sont inventées. Les films montrés sont ceux de <a href="https://studio.blender.org/films/">Blender Studio</a>, sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">Creative Commons Attribution</a>. Affiches recadrées pour l’occasion.</p>
+  </div>
+</footer>

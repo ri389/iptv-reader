@@ -1,0 +1,28 @@
+<section class="downloads" id="telecharger" aria-labelledby="titre-telecharger">
+  <div class="wrap">
+    <h2 id="titre-telecharger">Télécharger IPTV Reader {{ version }}</h2>
+    <div class="files">
+      <article class="file">
+        <h3>Windows</h3>
+        <p class="needs">Windows 10 ou 11, 64 bits. Le programme s’installe sans mot de passe administrateur.</p>
+        <a class="button solid" [href]="files.windows.url">Télécharger pour Windows ({{ files.windows.size }})</a>
+        <ol>
+          <li>Ouvrez le fichier téléchargé.</li>
+          <li>Si Windows affiche « Éditeur inconnu », cliquez sur « Informations complémentaires », puis « Exécuter quand même ».</li>
+          <li>Lancez IPTV Reader depuis le menu Démarrer.</li>
+        </ol>
+      </article>
+      <article class="file">
+        <h3>Android</h3>
+        <p class="needs">Android 7 ou plus récent, processeur 64 bits. Presque tous les téléphones vendus depuis 2017.</p>
+        <a class="button solid" [href]="files.android.url">Télécharger pour Android ({{ files.android.size }})</a>
+        <ol>
+          <li>Ouvrez le fichier APK téléchargé.</li>
+          <li>Android demande d’autoriser l’installation depuis votre navigateur : acceptez, puis revenez en arrière.</li>
+          <li>Touchez « Installer ».</li>
+        </ol>
+      </article>
+    </div>
+    <p class="apple">Il n’y a pas encore de version pour iPhone, iPad ou Mac.</p>
+  </div>
+</section>
