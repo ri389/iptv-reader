@@ -55,6 +55,8 @@ class ContentPanel extends StatelessWidget {
           color: color,
           child: Navigator(
             key: navigatorKey,
+            // The arrows go on to the menu and the top bar (ERG-01).
+            routeDirectionalTraversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
             pages: [
               MaterialPage<void>(key: const ValueKey('panel'), child: Material(color: color, child: child)),
             ],

@@ -243,7 +243,8 @@ class _TvPointerState extends ConsumerState<TvPointer> with SingleTickerProvider
   void _move(Offset delta) {
     final size = _size;
     final wanted = _place.value + delta;
-    final place = Offset(wanted.dx.clamp(0.0, size.width - 1), wanted.dy.clamp(0.0, size.height - 1));
+    // The arrow is drawn below and right of its tip: some of it must show.
+    final place = Offset(wanted.dx.clamp(0.0, size.width - 10), wanted.dy.clamp(0.0, size.height - 12));
     final moved = place - _place.value;
     _place.value = place;
     if (moved != Offset.zero) _hover(moved);

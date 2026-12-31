@@ -137,6 +137,32 @@ void main() {
     });
   }
 
+  testWidgets('on a TV the arrows go from the content to the menu and to the top bar', (tester) async {
+    await open(tester, const Size(960, 540), tv: true);
+    // Settings are a page inside a panel, which used to hold the focus.
+    await tester.tap(find.byIcon(Icons.settings_outlined).first);
+    await settle(tester);
+    Rect selected() => FocusManager.instance.primaryFocus!.rect;
+    Future<void> press(LogicalKeyboardKey key, int times) async {
+      for (var i = 0; i < times; i++) {
+        await tester.sendKeyEvent(key);
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    await press(LogicalKeyboardKey.arrowRight, 2);
+    await press(LogicalKeyboardKey.arrowDown, 3);
+    expect(selected().left, greaterThan(96));
+    await press(LogicalKeyboardKey.arrowLeft, 5);
+    expect(selected().right, lessThan(97));
+
+    await press(LogicalKeyboardKey.arrowRight, 1);
+    expect(selected().left, greaterThan(90));
+    await press(LogicalKeyboardKey.arrowUp, 12);
+    expect(selected().bottom, lessThan(77));
+    await close(tester);
+  });
+
   testWidgets('a series opens next to its categories, and back closes it', (tester) async {
     await open(tester, const Size(1600, 900));
     await tester.tap(find.byIcon(Icons.video_library_outlined));
