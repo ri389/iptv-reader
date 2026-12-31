@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { deviceFrom } from './device';
+import { thumbFor } from './scrollbar/scrollbar';
 import { features } from './zapper/features';
 
 async function page(): Promise<HTMLElement> {
@@ -17,6 +18,16 @@ describe('deviceFrom', () => {
     ['Mozilla/5.0 (X11; Linux x86_64)', 'other'],
   ] as const;
   for (const [ua, device] of cases) it(`${device}`, () => expect(deviceFrom(ua)).toBe(device));
+});
+
+describe('thumbFor', () => {
+  it('follows the page from top to bottom', () => {
+    expect(thumbFor(800, 3200, 0)).toEqual({ size: 200, at: 0 });
+    expect(thumbFor(800, 3200, 1200)).toEqual({ size: 200, at: 300 });
+    expect(thumbFor(800, 3200, 2400)).toEqual({ size: 200, at: 600 });
+  });
+  it('stays easy to grab on a very long page', () => expect(thumbFor(800, 80000, 0)!.size).toBe(48));
+  it('disappears when everything is visible', () => expect(thumbFor(800, 700, 0)).toBeNull());
 });
 
 describe('page', () => {

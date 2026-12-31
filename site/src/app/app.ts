@@ -3,11 +3,12 @@ import { Device, deviceFrom } from './device';
 import { Downloads } from './downloads/downloads';
 import { Questions } from './questions/questions';
 import { Platform, files } from './release';
+import { Scrollbar } from './scrollbar/scrollbar';
 import { Zapper } from './zapper/zapper';
 
 @Component({
   selector: 'app-root',
-  imports: [Downloads, Questions, Zapper],
+  imports: [Downloads, Questions, Scrollbar, Zapper],
   templateUrl: './app.html',
 })
 export class App {

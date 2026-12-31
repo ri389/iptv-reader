@@ -7,7 +7,7 @@
   <div class="wrap intro">
     <h1>Votre IPTV, sur le PC et le téléphone.</h1>
     <div class="pitch">
-      <p>IPTV Reader est un lecteur gratuit. Ajoutez le compte Xtream ou le lien M3U que vous avez déjà : vos chaînes, vos films et vos séries sont là.</p>
+      <p>IPTV Reader est un lecteur gratuit. Ajoutez le compte Xtream ou le lien M3U que vous avez déjà : vos chaînes, vos films et vos séries sont là.</p>
       <div class="actions">
         @for (c of choices(); track c.id; let first = $first) {
           <a class="button" [class.solid]="first" [href]="c.url">{{ c.name }} <small>{{ c.size }}</small></a>
@@ -60,3 +60,5 @@
     <p>Les chaînes des captures d’écran sont inventées. Les films montrés sont ceux de <a href="https://studio.blender.org/films/">Blender Studio</a>, sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">Creative Commons Attribution</a>. Affiches recadrées pour l’occasion.</p>
   </div>
 </footer>
+
+<app-scrollbar />
