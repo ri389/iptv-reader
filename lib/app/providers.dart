@@ -244,6 +244,9 @@ final warnMobileDataProvider = StreamProvider<bool>(
 final alwaysOnTopProvider = StreamProvider<bool>(
     (ref) => ref.watch(databaseProvider).watchSetting('alwaysOnTop').map((v) => v == 'true'));
 
+/// Whether the device has a small window for the video (LEC-10).
+final canPipProvider = FutureProvider<bool>((_) => PlatformBridge.canPip());
+
 /// Mouse moved with the arrows of the remote, on TV.
 final tvPointerProvider = StreamProvider<bool>(
     (ref) => ref.watch(databaseProvider).watchSetting('tvPointer').map((v) => v == 'true'));

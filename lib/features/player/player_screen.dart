@@ -317,6 +317,9 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
 
   bool get _panelShown => _session.error != null || _session.nextEpisodeCountdown != null;
 
+  /// Many TVs have no small window: no button for it there.
+  VoidCallback? get _pip => (ref.read(canPipProvider).value ?? false) ? widget.onPip : null;
+
   KeyEventResult _onKey(FocusNode _, KeyEvent e) {
     final k = e.logicalKey;
     final down = e is KeyDownEvent || e is KeyRepeatEvent;
@@ -456,7 +459,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
       constraints: const BoxConstraints(maxWidth: 640),
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => _OptionsSheet(session: _session, onMultiView: widget.onMultiView, onPip: widget.onPip),
+      builder: (_) => _OptionsSheet(session: _session, onMultiView: widget.onMultiView, onPip: _pip),
     );
     // The multi-view screen may have taken the place of this one.
     if (!mounted) return;
@@ -526,6 +529,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final s = _session;
+    ref.watch(canPipProvider);
     final buffering = s.opening || (s.player.state.buffering && s.error == null);
     final bar = _Controls(
       session: s,
@@ -533,7 +537,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
       fullscreen: widget.fullscreen,
       onToggleFullscreen: widget.onToggleFullscreen,
       onMultiView: widget.onMultiView,
-      onPip: widget.onPip,
+      onPip: _pip,
       onRecord: s.isLive && Platform.isWindows ? _toggleRecording : null,
       onClose: widget.onClose,
       onChannels: _openChannelList,
@@ -788,7 +792,7 @@ class _Controls extends StatelessWidget {
   final bool fullscreen;
   final VoidCallback? onToggleFullscreen;
   final VoidCallback onMultiView;
-  final VoidCallback onPip;
+  final VoidCallback? onPip;
   final VoidCallback? onRecord;
   final VoidCallback onClose;
   final VoidCallback onChannels;
@@ -849,12 +853,13 @@ class _Controls extends StatelessWidget {
                           ),
                       ],
                       if (onRecord != null) _RecordButton(session: session, onPressed: onRecord!),
-                      _PointerButton(
-                        icon: Icons.picture_in_picture_alt_rounded,
-                        tooltip: l.pip,
-                        size: 26,
-                        onPressed: onPip,
-                      ),
+                      if (onPip != null)
+                        _PointerButton(
+                          icon: Icons.picture_in_picture_alt_rounded,
+                          tooltip: l.pip,
+                          size: 26,
+                          onPressed: onPip!,
+                        ),
                       _PointerButton(icon: Icons.grid_view_rounded, tooltip: l.multiView, size: 26, onPressed: onMultiView),
                       _PointerButton(icon: Icons.open_in_new_rounded, tooltip: l.openExternal, onPressed: onExternal),
                     ],
@@ -1485,7 +1490,7 @@ class _OptionsSheet extends ConsumerWidget {
 
   final PlayerSession session;
   final VoidCallback onMultiView;
-  final VoidCallback onPip;
+  final VoidCallback? onPip;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1525,14 +1530,15 @@ class _OptionsSheet extends ConsumerWidget {
                 onMultiView();
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.picture_in_picture_alt_rounded),
-              title: Text(l.pip),
-              onTap: () {
-                Navigator.pop(context);
-                onPip();
-              },
-            ),
+            if (onPip != null)
+              ListTile(
+                leading: const Icon(Icons.picture_in_picture_alt_rounded),
+                title: Text(l.pip),
+                onTap: () {
+                  Navigator.pop(context);
+                  onPip!();
+                },
+              ),
             if (audio.length > 1) ...[
               SectionTitle(l.audioTrack),
               for (final (i, t) in audio.indexed)

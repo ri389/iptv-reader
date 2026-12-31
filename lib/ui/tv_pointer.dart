@@ -290,7 +290,8 @@ class _TvPointerState extends ConsumerState<TvPointer> with SingleTickerProvider
                 child: Stack(textDirection: TextDirection.ltr, children: [
                   if (_hint)
                     Align(
-                      alignment: const Alignment(0, 0.9),
+                      // At the top: the buttons of the player are at the bottom.
+                      alignment: const Alignment(0, -0.68),
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: scheme.surfaceContainerHighest,
