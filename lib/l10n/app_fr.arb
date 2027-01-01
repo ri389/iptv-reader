@@ -81,6 +81,9 @@
   "noContent": "Aucun contenu dans cette catégorie",
   "noEpg": "Pas de programme disponible",
   "upNext": "À suivre",
+  "backToLive": "Revenir au direct",
+  "pauseTooLong": "Pause longue : retour au direct",
+  "currentList": "Liste en cours",
   "liveBadge": "DIRECT",
   "replayDays": "Replay {days} j",
   "@replayDays": {

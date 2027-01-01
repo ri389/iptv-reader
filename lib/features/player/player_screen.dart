@@ -18,6 +18,7 @@ import '../../ui/layout.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../live/programme_sheet.dart';
+import 'channel_picker.dart';
 import 'mobile_data.dart';
 import 'multi_view_screen.dart';
 import 'phone_orientation.dart';
@@ -350,7 +351,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
         return KeyEventResult.handled;
       }
       if (k == LogicalKeyboardKey.mediaPlay) {
-        unawaited(_session.player.play());
+        if (!_session.player.state.playing) unawaited(_session.togglePlay());
         return KeyEventResult.handled;
       }
       if (k == LogicalKeyboardKey.mediaPause) {
@@ -444,19 +445,12 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
     final r = _session.request;
     if (r is! LivePlayRequest) return;
     _hideTimer?.cancel();
-    final picked = await showGeneralDialog<int>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: context.l10n.close,
-      barrierColor: Colors.black38,
-      transitionDuration: const Duration(milliseconds: 160),
-      pageBuilder: (c, _, _) => _ChannelListPanel(request: r),
-      transitionBuilder: (_, a, _, child) => SlideTransition(
-        position: Tween(begin: const Offset(-0.2, 0), end: Offset.zero).animate(a),
-        child: FadeTransition(opacity: a, child: child),
-      ),
-    );
-    if (picked != null) await _session.jumpTo(picked);
+    final picked = await pickChannel(context, accounts: [r.account], account: r.account, current: r);
+    // Choosing what is already on only closes the list.
+    if (picked != null && picked.channels[picked.index].id != _session.channel?.id) {
+      unawaited(_session.switchTo(picked));
+    }
+    if (!mounted) return;
     _rootFocus.requestFocus();
     _showControls();
   }
@@ -618,6 +612,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
                   if (buffering && s.reconnectAttempt == 0) const Center(child: CircularProgressIndicator()),
                   if (s.reconnectAttempt > 0 && s.error == null)
                     _Pill(text: l.reconnecting(s.reconnectAttempt, PlayerSession.maxReconnects)),
+                  if (s.caughtUp && s.error == null && s.reconnectAttempt == 0) _Pill(text: l.pauseTooLong),
                   if (_volumeDragStart != null)
                     _Pill(text: '🔊 ${s.player.state.volume.round()} %', alignment: Alignment.centerRight),
                   if (_brightness != null)
@@ -1211,14 +1206,17 @@ class _LiveInfo extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(color: const Color(0xFFD92D3A), borderRadius: BorderRadius.circular(5)),
-                    child: Text(
-                      l.liveBadge,
-                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                  if (session.behind >= const Duration(seconds: 5))
+                    _BackToLive(session: session)
+                  else
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(color: const Color(0xFFD92D3A), borderRadius: BorderRadius.circular(5)),
+                      child: Text(
+                        l.liveBadge,
+                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
                   const SizedBox(width: 8),
                   if (ch.number != null) Text('${ch.number}  ', style: white.titleMedium),
                   Expanded(
@@ -1264,6 +1262,30 @@ class _LiveInfo extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Takes the place of the live badge after a pause: how late the picture is,
+/// and the way back.
+class _BackToLive extends StatelessWidget {
+  const _BackToLive({required this.session});
+
+  final PlayerSession session;
+
+  @override
+  Widget build(BuildContext context) => ExcludeFocus(
+    child: TextButton.icon(
+      style: TextButton.styleFrom(
+        backgroundColor: Colors.white24,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(0, 34),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+      ),
+      onPressed: session.goLive,
+      icon: const Icon(Icons.fast_forward_rounded, size: 18),
+      label: Text('${context.l10n.backToLive}  -${formatClock(session.behind)}'),
+    ),
+  );
 }
 
 class _ErrorPanel extends StatelessWidget {
@@ -1411,86 +1433,6 @@ class _NextEpisodePanel extends StatelessWidget {
   }
 }
 
-class _ChannelListPanel extends ConsumerWidget {
-  const _ChannelListPanel({required this.request});
-
-  final LivePlayRequest request;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    final width = MediaQuery.sizeOf(context).width.clamp(280.0, 420.0);
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Material(
-        color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.94),
-        child: SizedBox(
-          width: width,
-          height: double.infinity,
-          child: SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SectionTitle(l.channelList),
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: request.channels.length,
-                    itemExtent: 64,
-                    // Starts near the playing channel.
-                    controller: ScrollController(initialScrollOffset: (request.index - 3).clamp(0, 1 << 20) * 64.0),
-                    itemBuilder: (c, i) {
-                      final ch = request.channels[i];
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                        child: FocusCard(
-                          autofocus: i == request.index,
-                          scale: 1.02,
-                          onPressed: () => Navigator.pop(c, i),
-                          semanticLabel: splitDisplayName(ch.name).title,
-                          child: Container(
-                            color: i == request.index ? Theme.of(c).colorScheme.primaryContainer : null,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Row(
-                              children: [
-                                SizedBox(
-                                  width: 44,
-                                  child: Text(
-                                    ch.number?.toString() ?? '${i + 1}',
-                                    style: Theme.of(c).textTheme.bodySmall,
-                                  ),
-                                ),
-                                NetImage(
-                                  ch.logo,
-                                  width: 48,
-                                  height: 36,
-                                  fit: BoxFit.contain,
-                                  placeholderIcon: Icons.live_tv,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    splitDisplayName(ch.name).title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Long press on OK: favorite, audio, subtitles, aspect ratio (LEC-03, LEC-04).
 class _OptionsSheet extends ConsumerWidget {
   const _OptionsSheet({required this.session, required this.onMultiView, required this.onPip});
@@ -1523,6 +1465,15 @@ class _OptionsSheet extends ConsumerWidget {
           shrinkWrap: true,
           children: [
             _VideoFactsLine(session: session),
+            if (session.behind >= const Duration(seconds: 5))
+              ListTile(
+                leading: const Icon(Icons.fast_forward_rounded),
+                title: Text(l.backToLive),
+                onTap: () {
+                  Navigator.pop(context);
+                  unawaited(session.goLive());
+                },
+              ),
             if (ch != null)
               ListTile(
                 autofocus: true,

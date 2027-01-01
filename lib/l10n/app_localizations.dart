@@ -413,6 +413,24 @@ abstract class AppLocalizations {
   /// **'À suivre'**
   String get upNext;
 
+  /// No description provided for @backToLive.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir au direct'**
+  String get backToLive;
+
+  /// No description provided for @pauseTooLong.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pause longue : retour au direct'**
+  String get pauseTooLong;
+
+  /// No description provided for @currentList.
+  ///
+  /// In fr, this message translates to:
+  /// **'Liste en cours'**
+  String get currentList;
+
   /// No description provided for @liveBadge.
   ///
   /// In fr, this message translates to:

@@ -192,6 +192,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get upNext => 'À suivre';
 
   @override
+  String get backToLive => 'Revenir au direct';
+
+  @override
+  String get pauseTooLong => 'Pause longue : retour au direct';
+
+  @override
+  String get currentList => 'Liste en cours';
+
+  @override
   String get liveBadge => 'DIRECT';
 
   @override

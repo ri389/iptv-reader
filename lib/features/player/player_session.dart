@@ -114,6 +114,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
         // Held here, not by the video widgets: two of them follow each other
         // when going full screen, and the first one leaving would release it.
         _keepAwake(playing);
+        _onPlaying(playing);
         notifyListeners();
       }),
       player.stream.position.listen(_onPosition),
@@ -142,10 +143,6 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     // media_kit gives up after 5 s without an answer: too short for a slow or
     // busy mobile network.
     await native.setProperty('network-timeout', '20');
-    // More ahead, less behind, for the same memory: that is up to two minutes
-    // of video in store at 6 Mb/s.
-    await native.setProperty('demuxer-max-bytes', '${(secondary ? 24 : _ahead) * 1024 * 1024}');
-    await native.setProperty('demuxer-max-back-bytes', '${(secondary ? 4 : 32) * 1024 * 1024}');
     // Streams that offer several qualities: mpv takes the heaviest.
     if (dataSaver) await native.setProperty('hls-bitrate', '1500000');
     await _applyPatience();
@@ -258,6 +255,8 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     );
   }
 
+  /// More ahead than behind: that is up to two minutes of video in store at
+  /// 6 Mb/s.
   int get _ahead => switch (buffer) {
     BufferMode.low => 32,
     BufferMode.normal => 96,
@@ -407,6 +406,8 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     bool stale() => _disposed || generation != _generation;
     _retryTimer?.cancel();
     _countdownTimer?.cancel();
+    _endPause();
+    _behind = Duration.zero;
     nextEpisodeCountdown = null;
     error = null;
     opening = true;
@@ -426,6 +427,8 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
       if (stale()) return;
       await _setOnline(!stream.local || _recorder != null);
       if (stale()) return;
+      await _sizeStore();
+      if (stale()) return;
       await player.open(Media(stream.url, httpHeaders: stream.headers, start: resumeAt));
       if (stale()) return;
       _afterOpen();
@@ -437,6 +440,20 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
         notifyListeners();
       }
     }
+  }
+
+  /// Nobody goes back in a live channel: that memory lengthens the pauses it
+  /// can take instead. Lent and taken back as it plays, it would fill up the
+  /// store after a pause, and lose pictures.
+  Future<void> _sizeStore() async {
+    final native = player.platform;
+    if (native is! NativePlayer) return;
+    final back = secondary ? 4 : 32;
+    final ahead = secondary ? 24 : _ahead;
+    final keep = isLive ? 4 : back;
+    await native.setProperty('demuxer-donate-buffer', isLive ? 'no' : 'yes');
+    await native.setProperty('demuxer-max-back-bytes', '${keep * 1024 * 1024}');
+    await native.setProperty('demuxer-max-bytes', '${(ahead + back - keep) * 1024 * 1024}');
   }
 
   Future<PlayableStream> _resolve({bool remote = false}) async {
@@ -559,6 +576,11 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
   void _onError(String message) {
     if (kDebugMode) debugPrint('player error: $message');
     if (_disposed || opening) return;
+    // Opening again would play: that waits for the end of the pause.
+    if (_pausedAt != null) {
+      _lost = true;
+      return;
+    }
     // The decoder refuses this video: opening it again would not help.
     if (direct && message.toLowerCase().contains('could not open codec')) return _giveUpDirect();
     _scheduleReconnect(classifyPlaybackError(message));
@@ -574,7 +596,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
       var received = player.state.buffer;
       _stallTimer = Timer.periodic(const Duration(seconds: 20), (_) {
         final now = player.state.buffer;
-        if (now > received) {
+        if (now > received || _pausedAt != null) {
           received = now;
         } else {
           _scheduleReconnect(PlaybackError.noNetwork);
@@ -632,6 +654,8 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
   void _onCompleted(bool completed) {
     if (kDebugMode && completed) debugPrint('player completed');
     if (!completed || _disposed || _suspended || opening) return;
+    // libmpv pauses at the end of what it has: nobody asked for it.
+    _endPause();
     final r = _request;
     if (r is LivePlayRequest) {
       // A live stream never ends on its own: the connection dropped.
@@ -762,7 +786,94 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     return player.seek(target);
   }
 
-  Future<void> togglePlay() => player.playOrPause();
+  Future<void> togglePlay() => _pausedAt != null && _lost ? _openAfterPause() : player.playOrPause();
+
+  // ---- pause ------------------------------------------------------------------------------
+
+  DateTime? _pausedAt;
+  Timer? _pauseTimer;
+
+  /// What comes next was not received during the pause. Playing on would show
+  /// what is in store, then jump ahead with the sound out of step, or stop.
+  bool _lost = false;
+
+  Duration _behind = Duration.zero;
+
+  /// How far the pauses put this channel behind the live broadcast.
+  Duration get behind {
+    if (!isLive) return Duration.zero;
+    final since = _pausedAt;
+    return since == null ? _behind : _behind + DateTime.now().difference(since);
+  }
+
+  /// The pause was too long to go on from there: said on screen for a while.
+  bool caughtUp = false;
+  Timer? _caughtUpTimer;
+
+  void _onPlaying(bool playing) {
+    if (_disposed || playing != player.state.playing) return;
+    if (playing) {
+      if (_pausedAt == null) return;
+      final (late, lost) = (behind, _lost);
+      _endPause();
+      _behind = late;
+      // Started again by something else than [togglePlay].
+      if (lost) unawaited(_openAfterPause());
+    } else if (_pausedAt == null &&
+        !opening &&
+        !_suspended &&
+        error == null &&
+        _retryTimer?.isActive != true &&
+        !player.state.completed) {
+      _pausedAt = DateTime.now();
+      _lost = false;
+      if (isLive) _watchPause();
+    }
+  }
+
+  /// A channel goes on during the pause and is stored, as long as there is
+  /// room and the server agrees.
+  void _watchPause() {
+    var stored = '';
+    var fedAt = DateTime.now();
+    _pauseTimer?.cancel();
+    _pauseTimer = Timer.periodic(const Duration(seconds: 1), (timer) async {
+      final native = player.platform;
+      if (native is! NativePlayer) return;
+      final idle = await native.getProperty('demuxer-cache-idle') == 'yes';
+      final end = await native.getProperty('demuxer-cache-time');
+      if (!timer.isActive || _disposed) return;
+      final now = DateTime.now();
+      if (end != stored) (stored, fedAt) = (end, now);
+      // Nothing new for long: the connection died, or the device slept.
+      if (idle || now.difference(fedAt) > const Duration(seconds: 20)) _lost = true;
+      notifyListeners();
+    });
+  }
+
+  void _endPause() {
+    _pauseTimer?.cancel();
+    _pausedAt = null;
+    _lost = false;
+  }
+
+  Future<void> _openAfterPause() {
+    reconnectAttempt = 0;
+    if (!isLive) return _open(resumeAt: _lastPosition);
+    caughtUp = true;
+    _caughtUpTimer?.cancel();
+    _caughtUpTimer = Timer(const Duration(seconds: 4), () {
+      caughtUp = false;
+      notifyListeners();
+    });
+    return _open();
+  }
+
+  /// Leaves the delay left by the pauses.
+  Future<void> goLive() {
+    reconnectAttempt = 0;
+    return _open();
+  }
 
   /// Kept for the next videos of this profile.
   void setAspect(AspectMode mode) {
@@ -938,6 +1049,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     for (final t in [_retryTimer, _stallTimer, _saveTimer, _countdownTimer, _directTimer]) {
       t?.cancel();
     }
+    _endPause();
     nextEpisodeCountdown = null;
     await saveProgress();
     await _dropRecorder();
@@ -959,7 +1071,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     // Reads position and duration synchronously before the player goes away.
     final save = saveProgress();
     _disposed = true;
-    for (final t in [_retryTimer, _stallTimer, _saveTimer, _countdownTimer, _directTimer]) {
+    for (final t in [_retryTimer, _stallTimer, _saveTimer, _countdownTimer, _directTimer, _pauseTimer, _caughtUpTimer]) {
       t?.cancel();
     }
     for (final s in _subs) {

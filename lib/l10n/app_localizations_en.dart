@@ -189,6 +189,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get upNext => 'Up next';
 
   @override
+  String get backToLive => 'Back to live';
+
+  @override
+  String get pauseTooLong => 'Long pause: back to live';
+
+  @override
+  String get currentList => 'Current list';
+
+  @override
   String get liveBadge => 'LIVE';
 
   @override

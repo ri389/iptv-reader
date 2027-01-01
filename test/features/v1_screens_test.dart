@@ -15,7 +15,9 @@ import 'package:opliplayer/features/accounts/add_account_screen.dart';
 import 'package:opliplayer/features/downloads/downloads_tab.dart';
 import 'package:opliplayer/features/live/channel_sheet.dart';
 import 'package:opliplayer/features/live/live_screen.dart';
+import 'package:opliplayer/features/player/channel_picker.dart';
 import 'package:opliplayer/features/player/pip_screen.dart';
+import 'package:opliplayer/features/player/play_request.dart';
 import 'package:opliplayer/l10n/app_localizations.dart';
 import 'package:opliplayer/platform/platform_bridge.dart';
 
@@ -95,6 +97,56 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
   }
+
+  testWidgets('the channel list of the player gives every category (DIR-04)', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late List<ChannelRow> recent;
+    await tester.runAsync(() async {
+      await db.into(db.categories).insert(CategoriesCompanion.insert(
+          accountId: account.id, kind: ContentKind.live.index, externalId: 'sport', name: 'sport', sortOrder: 1));
+      for (final (key, name, category) in [('1', 'TF1', 'news'), ('2', 'LCI', 'news'), ('3', 'Foot', 'sport'), ('4', 'Tennis', 'sport')]) {
+        await db.into(db.channels).insert(channel(key, name, category));
+      }
+      recent = [(await db.channelByKey(account.id, '3'))!, (await db.channelByKey(account.id, '1'))!];
+    });
+    LivePlayRequest? picked;
+    await show(
+      tester,
+      Builder(
+        builder: (c) => TextButton(
+          onPressed: () async => picked = await pickChannel(c,
+              accounts: [account], account: account, current: LivePlayRequest(account, channels: recent, index: 1)),
+          child: const Text('list'),
+        ),
+      ),
+    );
+    Future<void> step() async {
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(settled);
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    await tester.tap(find.text('list'));
+    await step();
+    // The recent channels first, and nothing else.
+    expect(find.text('Liste en cours'), findsOneWidget);
+    expect(find.text('Foot'), findsOneWidget);
+    expect(find.text('LCI'), findsNothing);
+
+    await tester.tap(find.text('Liste en cours'));
+    await step();
+    await tester.tap(find.text('sport').last);
+    await step();
+    expect(find.text('TF1'), findsNothing);
+    await tester.tap(find.text('Tennis'));
+    await step();
+    expect(picked!.channels.map((c) => c.name), ['Foot', 'Tennis']);
+    expect(picked!.index, 1);
+    await close(tester);
+  });
 
   test('locked entries leave "continue watching" until the PIN is entered (PAR-03)', () async {
     for (final (key, category) in [('ok', 'action'), ('x', 'adult')]) {
