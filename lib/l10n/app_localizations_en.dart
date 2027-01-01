@@ -496,6 +496,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hardwareDecoding => 'Hardware decoding';
 
   @override
+  String get directVideo => 'Direct video display';
+
+  @override
+  String get directVideoHint =>
+      'Smoother on most TVs. Turn off if the picture is black or distorted.';
+
+  @override
+  String videoFps(int fps) {
+    return '$fps fps';
+  }
+
+  @override
+  String get videoDirect => 'direct display';
+
+  @override
+  String get videoHardware => 'hardware decoding';
+
+  @override
+  String get videoSoftware => 'software decoding';
+
+  @override
+  String videoDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pictures lost',
+      one: '1 picture lost',
+      zero: 'no picture lost',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get warnMobileData => 'Warn before playing on mobile data';
 
   @override
@@ -518,6 +551,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get about => 'About';
+
+  @override
+  String screenDrawn(String size) {
+    return 'App drawn in $size';
+  }
+
+  @override
+  String screenOfTv(String panel, String system, String abi) {
+    return 'Screen: $panel · system: $system · $abi';
+  }
 
   @override
   String get legal => 'Legal notice';

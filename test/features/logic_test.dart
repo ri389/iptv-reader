@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:opliplayer/data/catalog/content_service.dart';
 import 'package:opliplayer/data/db/database.dart';
 import 'package:opliplayer/data/kinds.dart';
@@ -105,5 +106,14 @@ void main() {
     expect(p.progressAt(DateTime(2026, 1, 1, 20, 30)), closeTo(0.5, 0.001));
     expect(p.progressAt(DateTime(2026, 1, 1, 22)), 1.0);
     expect(p.isOnAt(DateTime(2026, 1, 1, 21)), isFalse);
+  });
+
+  test('a direct display is only judged on a real video track', () {
+    const automatic = [VideoTrack('auto', null, null), VideoTrack('no', null, null)];
+    Tracks tracks(List<VideoTrack> video) => Tracks(video: video);
+    expect(PlayerSession.hasVideo(tracks(automatic)), isFalse);
+    // A radio with its logo.
+    expect(PlayerSession.hasVideo(tracks([...automatic, const VideoTrack('1', null, null, albumart: true)])), isFalse);
+    expect(PlayerSession.hasVideo(tracks([...automatic, const VideoTrack('1', null, null, codec: 'h264')])), isTrue);
   });
 }

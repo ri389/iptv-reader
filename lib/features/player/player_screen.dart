@@ -24,6 +24,7 @@ import 'phone_orientation.dart';
 import 'pip_screen.dart';
 import 'play_request.dart';
 import 'player_session.dart';
+import 'session_video.dart';
 
 Future<void> openPlayer(BuildContext context, PlayRequest request) async {
   final navigator = Navigator.of(context, rootNavigator: true);
@@ -48,17 +49,19 @@ Future<void> openFullscreen(BuildContext context, PlayerSession session) =>
       ),
     );
 
-PlayerSession createSession(WidgetRef ref, PlayRequest request, {bool secondary = false}) {
+PlayerSession createSession(WidgetRef ref, PlayRequest request, {bool secondary = false, bool direct = false}) {
   final (sync, downloads) = (ref.read(syncServiceProvider), ref.read(downloadServiceProvider));
+  final hardware = ref.read(hardwareDecodingProvider).value ?? true;
   return PlayerSession(
     request: request,
     db: ref.read(databaseProvider),
     content: ref.read(contentServiceProvider),
     profileId: ref.read(activeProfileIdProvider),
-    hardwareDecoding: ref.read(hardwareDecodingProvider).value ?? true,
+    hardwareDecoding: hardware,
     dataSaver: ref.read(dataSaverProvider).value ?? false,
     buffer: ref.read(bufferModeProvider).value ?? BufferMode.normal,
     secondary: secondary,
+    direct: direct && hardware && !PlayerSession.directUnavailable,
     onActive: (active) => streamActivity(sync, downloads, active),
   );
 }
@@ -77,7 +80,7 @@ class PlayerScreen extends ConsumerStatefulWidget {
 }
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen> {
-  late final PlayerSession _session;
+  late PlayerSession _session;
   bool get _shared => widget.session != null;
 
   /// Windows only: the window covers the taskbar.
@@ -90,12 +93,27 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       _session = widget.session!;
       if (Platform.isWindows) _setNative(true);
     } else {
-      _session = createSession(ref, widget.request!);
+      final direct = ref.read(isTvProvider) && (ref.read(directVideoProvider).value ?? true);
+      _session = createSession(ref, widget.request!, direct: direct)..addListener(_onSession);
       unawaited(_session.start());
     }
     if (Platform.isAndroid) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     }
+  }
+
+  /// The TV cannot show this video directly: it is drawn the usual way.
+  void _onSession() {
+    if (!_session.directFailed || _multi || !mounted) return;
+    final failed = _session..removeListener(_onSession);
+    final next = createSession(ref, failed.request);
+    setState(() => _session = next);
+    unawaited(() async {
+      // The account may allow a single connection.
+      await failed.close();
+      if (!next.closed) await next.start(at: failed.handover);
+      failed.dispose();
+    }());
   }
 
   bool? _phone;
@@ -144,6 +162,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     setState(() => _multi = true);
     await openMultiView(context, _session, fromPage: false);
     if (mounted) setState(() => _multi = false);
+    _onSession();
   }
 
   Future<void> _openPip() async {
@@ -170,6 +189,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     body: _multi
         ? null
         : PlayerSurface(
+            key: ObjectKey(_session),
             session: _session,
             embedded: false,
             fullscreen: _shared || _native,
@@ -215,8 +235,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
   bool _aspectNotice = false;
   Size _box = Size.zero;
   bool _controls = true;
-  final _videoKey = GlobalKey<VideoState>();
-  bool? _subtitlesRaised;
+  final _videoKey = GlobalKey();
   int _seekRepeats = 0;
   double? _volumeDragStart;
   double _width = 0;
@@ -488,33 +507,19 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
   // ---- build ---------------------------------------------------------------------------------
 
   /// Subtitles move up while the buttons are shown over the bottom of the video.
-  void _placeSubtitles() {
-    if (!mounted) return;
-    final bottom = _controls ? (widget.embedded ? 120.0 : 140.0) : 24.0;
-    _videoKey.currentState?.setSubtitleViewPadding(EdgeInsets.fromLTRB(16, 0, 16, bottom));
-  }
-
   Widget _video() {
     final s = _session;
-    if (_controls != _subtitlesRaised) {
-      _subtitlesRaised = _controls;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _placeSubtitles());
-    }
     final fit = switch (s.aspect) {
       AspectMode.fit => BoxFit.contain,
       AspectMode.fill => BoxFit.cover,
       _ => BoxFit.fill,
     };
-    final video = Video(
+    final video = SessionVideo(
       key: _videoKey,
-      controller: s.controller,
-      controls: NoVideoControls,
+      session: s,
       fit: fit,
-      wakelock: false, // see PlayerSession
-      // A minimised window keeps playing and recording, as on any PC player.
-      // A phone or a TV pauses (section 5.7), and the live channel starts again on return.
-      pauseUponEnteringBackgroundMode: !Platform.isWindows,
-      resumeUponEnteringForegroundMode: s.isLive,
+      resume: s.isLive,
+      subtitleBottom: _controls ? (widget.embedded ? 120 : 140) : 24,
     );
     return switch (s.aspect) {
       AspectMode.ratio169 => Center(
@@ -1517,6 +1522,7 @@ class _OptionsSheet extends ConsumerWidget {
         child: ListView(
           shrinkWrap: true,
           children: [
+            _VideoFactsLine(session: session),
             if (ch != null)
               ListTile(
                 autofocus: true,
@@ -1579,6 +1585,66 @@ class _OptionsSheet extends ConsumerWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// What the player decodes and how, refreshed every second: says where a video
+/// that jerks loses its pictures.
+class _VideoFactsLine extends StatefulWidget {
+  const _VideoFactsLine({required this.session});
+
+  final PlayerSession session;
+
+  @override
+  State<_VideoFactsLine> createState() => _VideoFactsLineState();
+}
+
+class _VideoFactsLineState extends State<_VideoFactsLine> {
+  VideoFacts? _facts;
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _read());
+    _read();
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  Future<void> _read() async {
+    try {
+      final facts = await widget.session.videoFacts();
+      if (mounted) setState(() => _facts = facts);
+    } catch (_) {
+      // The player has just been closed.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final f = _facts;
+    final parts = [
+      if (f != null) ...[
+        if (f.codec != null) f.codec!.toUpperCase(),
+        if (f.width != null && f.height != null) '${f.width} × ${f.height}',
+        if (f.fps != null && f.fps! > 0) l.videoFps(f.fps!.round()),
+        f.direct ? l.videoDirect : (f.hardware ? l.videoHardware : l.videoSoftware),
+        l.videoDropped(f.dropped),
+      ],
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      child: Text(
+        parts.join(' · '),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
     );
   }

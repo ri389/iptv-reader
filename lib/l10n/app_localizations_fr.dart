@@ -499,6 +499,39 @@ class AppLocalizationsFr extends AppLocalizations {
   String get hardwareDecoding => 'Décodage matériel';
 
   @override
+  String get directVideo => 'Affichage vidéo direct';
+
+  @override
+  String get directVideoHint =>
+      'Plus fluide sur la plupart des télés. À désactiver si l’image est noire ou déformée.';
+
+  @override
+  String videoFps(int fps) {
+    return '$fps images/s';
+  }
+
+  @override
+  String get videoDirect => 'affichage direct';
+
+  @override
+  String get videoHardware => 'décodage matériel';
+
+  @override
+  String get videoSoftware => 'décodage logiciel';
+
+  @override
+  String videoDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count images perdues',
+      one: '1 image perdue',
+      zero: 'aucune image perdue',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get warnMobileData => 'Avertir avant de lire en réseau mobile';
 
   @override
@@ -522,6 +555,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get about => 'À propos';
+
+  @override
+  String screenDrawn(String size) {
+    return 'Application dessinée en $size';
+  }
+
+  @override
+  String screenOfTv(String panel, String system, String abi) {
+    return 'Écran : $panel · système : $system · $abi';
+  }
 
   @override
   String get legal => 'Mentions légales';

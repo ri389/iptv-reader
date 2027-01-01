@@ -16,6 +16,7 @@ import '../../data/db/database.dart';
 import '../../data/kinds.dart';
 import '../../data/playback_settings.dart';
 import '../../data/recording/live_recorder.dart';
+import '../../platform/direct_video.dart';
 import 'aspect.dart';
 import 'play_request.dart';
 import 'sound_turn.dart';
@@ -34,6 +35,27 @@ ChannelRow? lighterVariant(ChannelRow current, List<ChannelRow> variants) {
 /// A recording that ended: where it is, if anything was written, and what
 /// stopped it when nobody asked.
 typedef RecordingEnd = ({File? file, RecordingError? error});
+
+/// See [PlayerSession.videoFacts].
+class VideoFacts {
+  const VideoFacts({
+    this.codec,
+    this.width,
+    this.height,
+    this.fps,
+    required this.hardware,
+    required this.direct,
+    required this.dropped,
+  });
+
+  final String? codec;
+  final int? width;
+  final int? height;
+  final double? fps;
+  final bool hardware;
+  final bool direct;
+  final int dropped;
+}
 
 enum PlaybackError { streamDead, accessDenied, tooManyConnections, noNetwork }
 
@@ -69,6 +91,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     this.dataSaver = false,
     this.buffer = BufferMode.normal,
     this.secondary = false,
+    this.direct = false,
     this.onActive,
   }) : player = Player(
          configuration: PlayerConfiguration(
@@ -77,9 +100,11 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
            logLevel: MPVLogLevel.warn,
          ),
        ) {
-    controller = VideoController(
-      player,
-      configuration: VideoControllerConfiguration(enableHardwareAcceleration: hardwareDecoding),
+    controller = direct
+        ? null
+        : VideoController(
+            player,
+            configuration: VideoControllerConfiguration(enableHardwareAcceleration: hardwareDecoding),
     );
     _subs = [
       player.stream.error.listen(_onError),
@@ -124,11 +149,114 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     // Streams that offer several qualities: mpv takes the heaviest.
     if (dataSaver) await native.setProperty('hls-bitrate', '1500000');
     await _applyPatience();
+    if (direct) await _connectSurface(native);
     // Surround mixed down to two speakers would otherwise clip.
     await native.setProperty('audio-normalize-downmix', 'yes');
     // Silent until its turn comes, see [takeSound].
     if (_oneSound) await native.setProperty('ao', 'null');
   }();
+
+  // ---- direct display -----------------------------------------------------------------
+
+  /// The decoder of the device puts its pictures on screen itself. The graphics
+  /// chip of many TVs is too slow to draw each of them first: the picture then
+  /// jerks and falls behind the sound.
+  final bool direct;
+
+  /// The device cannot show this video directly: another session has to play
+  /// it, with [direct] off.
+  bool directFailed = false;
+
+  /// The device cannot do it at all.
+  static bool directUnavailable = false;
+  static int _commonFailures = 0;
+
+  Timer? _directTimer;
+
+  DirectVideo? _surface;
+
+  /// Texture filled by the decoder.
+  final texture = ValueNotifier<int?>(null);
+
+  /// Before anything is opened: libmpv freezes at times when its output
+  /// changes under a video that already plays.
+  Future<void> _connectSurface(NativePlayer native) async {
+    final surface = await DirectVideo.open();
+    if (surface == null || _disposed) {
+      await surface?.close();
+      directUnavailable = true;
+      if (!_disposed) _giveUpDirect();
+      return;
+    }
+    _surface = surface;
+    await native.setProperty('hwdec', 'mediacodec');
+    await native.setProperty('hwdec-codecs', 'h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1');
+    await native.setProperty('wid', '${surface.surface.value}');
+    await native.setProperty('vo', 'mediacodec_embed');
+    // media_kit leaves the video out as long as its own output is not used.
+    await native.setProperty('vid', 'auto');
+    surface.surface.addListener(_onSurface);
+    texture.value = surface.texture;
+  }
+
+  /// Android takes the surface away while the app is behind another.
+  Future<void> _onSurface() async {
+    final native = player.platform;
+    final wid = _surface?.surface.value;
+    if (_disposed || native is! NativePlayer || wid == null) return;
+    if (wid == 0) {
+      await native.setProperty('vid', 'no');
+    } else {
+      await native.setProperty('wid', '$wid');
+      await native.setProperty('vid', 'auto');
+    }
+  }
+
+  /// Checked every second until the decoder shows its pictures.
+  void _watchDirect() {
+    _directTimer?.cancel();
+    if (!direct || directFailed) return;
+    var misses = 0;
+    _directTimer = Timer.periodic(const Duration(seconds: 1), (timer) async {
+      final native = player.platform;
+      if (native is! NativePlayer || _surface?.surface.value == 0) return;
+      final moving = _started && !opening && player.state.playing && !player.state.buffering;
+      if (!moving || !hasVideo(player.state.tracks)) return;
+      final decoder = await native.getProperty('hwdec-current');
+      if (!timer.isActive || _disposed || _suspended) return;
+      if (decoder == 'mediacodec') return timer.cancel();
+      if (++misses >= 3) _giveUpDirect();
+    });
+  }
+
+  void _giveUpDirect() {
+    _directTimer?.cancel();
+    if (directFailed) return;
+    directFailed = true;
+    // Every TV decodes this format: twice is enough to stop trying.
+    if (player.state.tracks.video.any((t) => t.codec == 'h264') && ++_commonFailures >= 2) directUnavailable = true;
+    notifyListeners();
+  }
+
+  static bool hasVideo(Tracks tracks) => tracks.video.any((t) => t.id != 'auto' && t.id != 'no' && t.albumart != true);
+
+  /// What is being decoded and how, to understand a video that jerks.
+  Future<VideoFacts?> videoFacts() async {
+    final native = player.platform;
+    if (native is! NativePlayer || _disposed) return null;
+    Future<String> read(String name) => native.getProperty(name);
+    final decoder = await read('hwdec-current');
+    return VideoFacts(
+      codec: player.state.tracks.video.map((t) => t.codec).nonNulls.firstOrNull,
+      width: player.state.width,
+      height: player.state.height,
+      fps: double.tryParse(await read('container-fps')),
+      hardware: decoder.isNotEmpty && decoder != 'no',
+      direct: await read('current-vo') == 'mediacodec_embed',
+      dropped: (int.tryParse(await read('frame-drop-count')) ?? 0) +
+          (int.tryParse(await read('decoder-frame-drop-count')) ?? 0),
+    );
+  }
 
   int get _ahead => switch (buffer) {
     BufferMode.low => 32,
@@ -199,7 +327,9 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
   final ContentService content;
   final int profileId;
   final Player player;
-  late final VideoController controller;
+
+  /// Null with a [direct] display, see [texture].
+  late final VideoController? controller;
   late final List<StreamSubscription<Object?>> _subs;
 
   PlayRequest _request;
@@ -255,10 +385,14 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
 
   // ---- opening ------------------------------------------------------------------------
 
-  Future<void> start() {
+  /// Starts at [at], or where the request says.
+  Future<void> start({Duration? at}) {
     unawaited(_loadAspect());
-    return _open(resumeAt: _startPosition());
+    return _open(resumeAt: at ?? _startPosition());
   }
+
+  /// Where a session that replaces this one has to start.
+  Duration? get handover => isLive || _lastPosition == Duration.zero ? null : _lastPosition;
 
   Duration? _startPosition() => switch (_request) {
     MoviePlayRequest(:final start) => start,
@@ -387,6 +521,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
   }
 
   void _afterOpen() {
+    _watchDirect();
     _saveTimer?.cancel();
     final r = _request;
     if (r is LivePlayRequest) {
@@ -424,6 +559,8 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
   void _onError(String message) {
     if (kDebugMode) debugPrint('player error: $message');
     if (_disposed || opening) return;
+    // The decoder refuses this video: opening it again would not help.
+    if (direct && message.toLowerCase().contains('could not open codec')) return _giveUpDirect();
     _scheduleReconnect(classifyPlaybackError(message));
   }
 
@@ -511,7 +648,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
   }
 
   void _scheduleReconnect(PlaybackError kind) {
-    if (_disposed || _suspended || _retryTimer?.isActive == true) return;
+    if (_disposed || _suspended || directFailed || _retryTimer?.isActive == true) return;
     if (kDebugMode) debugPrint('player reconnect #${reconnectAttempt + 1}: $kind');
     _stallTimer?.cancel();
     if (kind == PlaybackError.accessDenied || kind == PlaybackError.tooManyConnections) {
@@ -798,7 +935,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     opening = false;
     error = null;
     reconnectAttempt = 0;
-    for (final t in [_retryTimer, _stallTimer, _saveTimer, _countdownTimer]) {
+    for (final t in [_retryTimer, _stallTimer, _saveTimer, _countdownTimer, _directTimer]) {
       t?.cancel();
     }
     nextEpisodeCountdown = null;
@@ -822,7 +959,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     // Reads position and duration synchronously before the player goes away.
     final save = saveProgress();
     _disposed = true;
-    for (final t in [_retryTimer, _stallTimer, _saveTimer, _countdownTimer]) {
+    for (final t in [_retryTimer, _stallTimer, _saveTimer, _countdownTimer, _directTimer]) {
       t?.cancel();
     }
     for (final s in _subs) {
@@ -834,6 +971,8 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     await _recordings.close();
     await _sound.leave(this);
     await player.dispose();
+    _surface?.surface.removeListener(_onSurface);
+    await _surface?.close();
     await _setOnline(false);
   }
 

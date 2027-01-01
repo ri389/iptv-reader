@@ -935,6 +935,48 @@ abstract class AppLocalizations {
   /// **'Décodage matériel'**
   String get hardwareDecoding;
 
+  /// No description provided for @directVideo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Affichage vidéo direct'**
+  String get directVideo;
+
+  /// No description provided for @directVideoHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus fluide sur la plupart des télés. À désactiver si l’image est noire ou déformée.'**
+  String get directVideoHint;
+
+  /// No description provided for @videoFps.
+  ///
+  /// In fr, this message translates to:
+  /// **'{fps} images/s'**
+  String videoFps(int fps);
+
+  /// No description provided for @videoDirect.
+  ///
+  /// In fr, this message translates to:
+  /// **'affichage direct'**
+  String get videoDirect;
+
+  /// No description provided for @videoHardware.
+  ///
+  /// In fr, this message translates to:
+  /// **'décodage matériel'**
+  String get videoHardware;
+
+  /// No description provided for @videoSoftware.
+  ///
+  /// In fr, this message translates to:
+  /// **'décodage logiciel'**
+  String get videoSoftware;
+
+  /// No description provided for @videoDropped.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{aucune image perdue} one{1 image perdue} other{{count} images perdues}}'**
+  String videoDropped(int count);
+
   /// No description provided for @warnMobileData.
   ///
   /// In fr, this message translates to:
@@ -982,6 +1024,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'À propos'**
   String get about;
+
+  /// No description provided for @screenDrawn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Application dessinée en {size}'**
+  String screenDrawn(String size);
+
+  /// No description provided for @screenOfTv.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écran : {panel} · système : {system} · {abi}'**
+  String screenOfTv(String panel, String system, String abi);
 
   /// No description provided for @legal.
   ///

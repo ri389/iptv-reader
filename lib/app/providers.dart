@@ -231,6 +231,10 @@ final dataSaverProvider = StreamProvider<bool>(
 final hardwareDecodingProvider = StreamProvider<bool>(
     (ref) => ref.watch(databaseProvider).watchSetting('hwdec').map((v) => v != 'false'));
 
+/// TV: the decoder puts its pictures on screen itself, see PlayerSession.
+final directVideoProvider = StreamProvider<bool>(
+    (ref) => ref.watch(databaseProvider).watchSetting('directVideo').map((v) => v != 'false'));
+
 final bufferModeProvider = StreamProvider<BufferMode>((ref) => ref
     .watch(databaseProvider)
     .watchSetting('buffer')
@@ -247,6 +251,9 @@ final alwaysOnTopProvider = StreamProvider<bool>(
 /// Whether the device has a small window for the video (LEC-10).
 final canPipProvider = FutureProvider<bool>((_) => PlatformBridge.canPip());
 
+/// TV: what the app is drawn with, see [PlatformBridge.screen].
+final screenProvider = FutureProvider.autoDispose<Map<String, Object?>?>((_) => PlatformBridge.screen());
+
 /// Mouse moved with the arrows of the remote, on TV.
 final tvPointerProvider = StreamProvider<bool>(
     (ref) => ref.watch(databaseProvider).watchSetting('tvPointer').map((v) => v == 'true'));
@@ -261,7 +268,13 @@ final recordFolderProvider = StreamProvider<String>((ref) => ref
 
 /// Settings that are only read when something starts, such as playback. A
 /// provider nobody listens to is paused: read alone, it would never answer.
-final settingsReadOnce = [dataSaverProvider, hardwareDecodingProvider, bufferModeProvider, recordFolderProvider];
+final settingsReadOnce = [
+  dataSaverProvider,
+  hardwareDecodingProvider,
+  directVideoProvider,
+  bufferModeProvider,
+  recordFolderProvider,
+];
 
 /// A setting of the current profile, such as its languages.
 final profileSettingProvider = StreamProvider.family<String?, String>((ref, key) =>

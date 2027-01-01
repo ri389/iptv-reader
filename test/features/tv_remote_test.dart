@@ -7,6 +7,7 @@ import 'package:opliplayer/app/app.dart';
 import 'package:opliplayer/app/providers.dart';
 import 'package:opliplayer/data/accounts/credentials_store.dart';
 import 'package:opliplayer/data/db/database.dart';
+import 'package:opliplayer/features/settings/settings_screen.dart';
 import 'package:opliplayer/l10n/app_localizations.dart';
 import 'package:opliplayer/ui/remote_field.dart';
 import 'package:opliplayer/ui/tv_pointer.dart';
@@ -163,6 +164,28 @@ void main() {
     expect(on('below'), isTrue);
   });
 
+  testWidgets('a click elsewhere ends the typing, and the remote keeps a selection', (tester) async {
+    final text = FocusNode();
+    addTearDown(text.dispose);
+    await show(
+      tester,
+      Column(children: [
+        RemoteField(focusNode: text, builder: (n, _) => TextField(focusNode: n)),
+        const SizedBox(height: 200, width: 200, child: Text('elsewhere')),
+      ]),
+      pointer: false,
+    );
+    text.requestFocus();
+    await tester.pump();
+    expect(text.hasFocus, isTrue);
+
+    await tester.tap(find.text('elsewhere'));
+    await tester.pump();
+    await tester.pump();
+    expect(text.hasFocus, isFalse);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'field for the remote');
+  });
+
   testWidgets('on a TV the welcome screen has a selected button, and Menu turns the mouse on', (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
     late WidgetRef ref;
@@ -197,6 +220,42 @@ void main() {
     await tapKey(tester, LogicalKeyboardKey.contextMenu);
     await settle();
     expect(find.text(l.tvPointerOn), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('the direct display is on, and can be turned off on a TV', (tester) async {
+    tester.view.physicalSize = const Size(1280, 6000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final db = AppDatabase(NativeDatabase.memory());
+    await tester.pumpWidget(ProviderScope(
+      retry: (_, _) => null,
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        credentialsStoreProvider.overrideWithValue(MemoryCredentialsStore()),
+        isTvProvider.overrideWithValue(true),
+      ],
+      child: const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: SettingsScreen()),
+      ),
+    ));
+    Future<void> settle() async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    await settle();
+    final l = AppLocalizations.of(tester.element(find.byType(SettingsScreen)));
+    final tile = find.widgetWithText(SwitchListTile, l.directVideo);
+    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+    await tester.tap(tile);
+    await settle();
+    expect(tester.widget<SwitchListTile>(tile).value, isFalse);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 8));

@@ -135,7 +135,14 @@ class _RemoteFieldState extends ConsumerState<RemoteField> {
           ),
           child: child,
         ),
-        child: widget.builder(_inner, false),
+        // A click of the pointer elsewhere ends the typing: otherwise the
+        // keyboard opens again on coming back from a channel.
+        child: TapRegion(
+          onTapOutside: (_) {
+            if (_inner.hasFocus) _inner.unfocus();
+          },
+          child: widget.builder(_inner, false),
+        ),
       ),
     );
   }

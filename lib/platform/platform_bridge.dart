@@ -76,6 +76,19 @@ class PlatformBridge {
 
   static Future<void> setAlwaysOnTop(bool on) => _ask<void>('setAlwaysOnTop', on);
 
+  /// TV: pixels the app is drawn with, those Android offers and those of the
+  /// panel.
+  static Future<Map<String, Object?>?> screen() async {
+    if (!Platform.isAndroid) return null;
+    try {
+      return await _channel.invokeMapMethod<String, Object?>('screen');
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   // ---- phone ---------------------------------------------------------------------------
 
   static Future<bool> onMobileData() async => Platform.isAndroid && (await _ask<bool>('onMobileData') ?? false);

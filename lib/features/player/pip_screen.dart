@@ -4,11 +4,11 @@ import 'dart:io';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../platform/platform_bridge.dart';
 import '../../ui/widgets.dart';
 import 'player_session.dart';
+import 'session_video.dart';
 
 /// Shows only the video of [session] while the app is a small window above
 /// the others (LEC-10). Completes when it is back to its size; true when the
@@ -86,15 +86,7 @@ class _PipScreenState extends State<PipScreen> {
   @override
   Widget build(BuildContext context) {
     final s = widget.session;
-    final video = Video(
-      controller: s.controller,
-      controls: NoVideoControls,
-      wakelock: false,
-      // A minimised window keeps playing and recording, as on any PC player.
-      // A phone or a TV pauses, and the live channel starts again on return.
-      pauseUponEnteringBackgroundMode: !Platform.isWindows,
-      resumeUponEnteringForegroundMode: s.isLive,
-    );
+    final video = SessionVideo(session: s, resume: s.isLive);
     if (!_window) return ColoredBox(color: Colors.black, child: video);
 
     final l = context.l10n;

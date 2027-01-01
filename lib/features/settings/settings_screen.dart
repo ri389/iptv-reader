@@ -215,11 +215,29 @@ class SettingsScreen extends ConsumerWidget {
               value: hw,
               onChanged: (v) => db.setSetting('hwdec', '$v'),
             ),
+            if (ref.watch(isTvProvider))
+              SwitchListTile(
+                secondary: const Icon(Icons.speed_rounded),
+                title: Text(l.directVideo),
+                subtitle: Text(l.directVideoHint),
+                value: ref.watch(directVideoProvider).value ?? true,
+                onChanged: hw ? (v) => db.setSetting('directVideo', '$v') : null,
+              ),
           ]),
           SectionTitle(l.parentalControl),
           _ParentalSection(account: active),
           SectionTitle(l.about),
           _Group(children: [
+            if (ref.watch(screenProvider).value case final s? when ref.watch(isTvProvider))
+              ListTile(
+                leading: const Icon(Icons.tv_rounded),
+                title: Text(l.screenDrawn('${s['width']} × ${s['height']}')),
+                subtitle: Text(l.screenOfTv(
+                  '${s['panelWidth']} × ${s['panelHeight']}',
+                  '${s['uiWidth']} × ${s['uiHeight']}',
+                  '${s['abi']}',
+                )),
+              ),
             ListTile(
               leading: const Icon(Icons.gavel_outlined),
               title: Text(l.legal),

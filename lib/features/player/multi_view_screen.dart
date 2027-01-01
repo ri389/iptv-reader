@@ -17,6 +17,7 @@ import 'phone_orientation.dart';
 import 'play_request.dart';
 import 'player_screen.dart';
 import 'player_session.dart';
+import 'session_video.dart';
 
 /// Up to four videos at once, starting with the one of [session], which keeps
 /// playing on the way in and back (LEC-20). [fromPage]: opened from a player
@@ -447,13 +448,7 @@ class _MultiViewScreenState extends ConsumerState<MultiViewScreen> {
             builder: (context, _) => Stack(
               fit: StackFit.expand,
               children: [
-                Video(
-                  controller: s.controller,
-                  controls: NoVideoControls,
-                  wakelock: false, // see PlayerSession
-                  pauseUponEnteringBackgroundMode: !Platform.isWindows,
-                  resumeUponEnteringForegroundMode: true,
-                ),
+                SessionVideo(session: s, resume: true),
                 if (s.error == null && (s.opening || s.reconnectAttempt > 0 || s.player.state.buffering))
                   const Center(child: CircularProgressIndicator()),
                 if (s.error != null) _Failure(session: s),

@@ -27,13 +27,36 @@ import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
+    private var video: DirectVideo? = null
+    private var screen: SharpScreen? = null
     private val background = Executors.newSingleThreadExecutor()
 
     /** Link of the home screen row that opened the app, until it is asked for. */
     private var pendingLink: String? = null
 
+    override fun attachBaseContext(base: Context) {
+        val found = if (isTv(base)) SharpScreen.of(base) else null
+        screen = found
+        super.attachBaseContext(
+            if (found == null || !found.sharpened) {
+                base
+            } else {
+                base.createConfigurationContext(Configuration().apply { densityDpi = found.density })
+            },
+        )
+    }
+
+    /** Called by Flutter with its view. */
+    override fun setContentView(view: View) {
+        val sharp = screen?.takeIf { it.sharpened }
+        super.setContentView(if (sharp == null) view else SharpFrame(this, view, sharp.width))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        screen?.modeId?.takeIf { it != 0 }?.let { mode ->
+            window.attributes = window.attributes.apply { preferredDisplayModeId = mode }
+        }
         // Android frames the whole app as soon as a key of a remote or of a
         // keyboard is used; the app shows its own focus.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -56,17 +79,21 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         channel = null
+        video?.dispose()
+        video = null
         background.shutdown()
         super.onDestroy()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        video = DirectVideo(flutterEngine.dartExecutor.binaryMessenger, flutterEngine.renderer)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "opliplayer/platform")
         channel!!
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "isTv" -> result.success(isTv())
+                    "isTv" -> result.success(isTv(this))
+                    "screen" -> result.success(screen?.describe(findViewById(FLUTTER_VIEW_ID)))
                     "deviceName" -> result.success(deviceName())
                     // Follows the phone when it is turned over, even with the
                     // system's auto-rotation off. Flutter's own landscape
@@ -157,19 +184,20 @@ class MainActivity : FlutterActivity() {
         Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() }
             ?: Build.MODEL
 
-    private fun isTv(): Boolean {
-        val uiMode = getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
+    private fun isTv(context: Context): Boolean {
+        val uiMode = context.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
+        val features = context.packageManager
         return uiMode.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
-            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
-            (!hasBattery() && !hasTouchscreen() && !packageManager.hasSystemFeature(PackageManager.FEATURE_PC))
+            features.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            (!hasBattery(context) && !hasTouchscreen() && !features.hasSystemFeature(PackageManager.FEATURE_PC))
     }
 
     // Many televisions and boxes run a plain Android that does not declare
     // itself as Android TV: they are known by what they lack. The hardware is
     // asked, since such systems often claim a touchscreen they do not have.
 
-    private fun hasBattery(): Boolean =
-        registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+    private fun hasBattery(context: Context): Boolean =
+        context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             ?.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true) ?: true
 
     private fun hasTouchscreen(): Boolean = InputDevice.getDeviceIds().any { id ->
