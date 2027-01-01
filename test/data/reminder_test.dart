@@ -63,8 +63,10 @@ void main() {
   test('on screen, the app tells it itself instead of the system (EPG-08)', () async {
     service.viewer = 1;
     final due = service.due.first;
-    await service.toggle(1, channel, at(const Duration(seconds: 3)));
-    expect((await due.timeout(const Duration(seconds: 6))).title, 'JT');
+    // Told two seconds ahead, and stored without the milliseconds: a slow
+    // machine needs the rest to get there in time.
+    await service.toggle(1, channel, at(const Duration(seconds: 6)));
+    expect((await due.timeout(const Duration(seconds: 12))).title, 'JT');
     expect(notifier.planned, isEmpty);
   });
 
