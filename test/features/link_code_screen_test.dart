@@ -54,7 +54,8 @@ void main() {
       expect(find.text('This code has expired.'), findsOneWidget);
       expect(find.byType(QrView), findsNothing);
 
-      service.life = const Duration(minutes: 5);
+      // Not a round number: 5:00 shows when the clock has not moved yet.
+      service.life = const Duration(minutes: 4, seconds: 55);
       await tester.tap(find.text('New code'));
       await tester.pump();
       expect(find.byType(QrView), findsOneWidget);

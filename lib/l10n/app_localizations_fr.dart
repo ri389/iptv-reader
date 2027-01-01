@@ -891,6 +891,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get nextChannel => 'Chaîne suivante';
 
   @override
+  String get louder => 'Renforcer le son';
+
+  @override
   String get mute => 'Couper le son';
 
   @override

@@ -359,7 +359,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
         return KeyEventResult.handled;
       }
       if (k == LogicalKeyboardKey.keyM) {
-        unawaited(_session.player.setVolume(_session.player.state.volume > 0 ? 0 : 100));
+        unawaited(_session.toggleMute());
         return KeyEventResult.handled;
       }
       if (k == LogicalKeyboardKey.keyA) {
@@ -596,11 +596,12 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
                   ? null
                   : (d) {
                       if (_volumeDragStart == null) return _dim(d.delta.dy);
-                      final v = (s.player.state.volume - d.delta.dy * 0.5).clamp(0.0, 100.0);
-                      unawaited(s.player.setVolume(v));
+                      final v = s.player.state.volume - d.delta.dy * 0.5;
+                      unawaited(s.setVolume(v));
                       setState(() {});
                     },
               onVerticalDragEnd: widget.embedded ? null : (_) => setState(() {
+                      if (_volumeDragStart != null) unawaited(s.keepVolume());
                       _volumeDragStart = null;
                       _brightness = null;
                       _dimming = false;
@@ -1093,6 +1094,9 @@ SliderThemeData _sliderTheme(double track, double thumb) => SliderThemeData(
   trackShape: const RoundedRectSliderTrackShape(),
 );
 
+/// Amplified sound: a loud passage may be distorted.
+const _louderColor = Color(0xFFFFB84D);
+
 class _VolumeControl extends StatelessWidget {
   const _VolumeControl({required this.session, required this.slider});
 
@@ -1107,7 +1111,8 @@ class _VolumeControl extends StatelessWidget {
       stream: p.stream.volume,
       initialData: p.state.volume,
       builder: (context, snap) {
-        final v = (snap.data ?? 100).clamp(0.0, 100.0);
+        final v = (snap.data ?? 100).clamp(0.0, PlayerSession.maxVolume);
+        final louder = v > 100;
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1115,18 +1120,24 @@ class _VolumeControl extends StatelessWidget {
               icon: v == 0 ? Icons.volume_off_rounded : (v < 50 ? Icons.volume_down_rounded : Icons.volume_up_rounded),
               tooltip: v == 0 ? l.unmute : l.mute,
               size: 24,
-              onPressed: () => p.setVolume(v > 0 ? 0 : 100),
+              onPressed: session.toggleMute,
             ),
             if (slider)
               SizedBox(
                 width: 120,
                 child: ExcludeFocus(
                   child: SliderTheme(
-                    data: _sliderTheme(4, 7).copyWith(activeTrackColor: Colors.white),
-                    child: Slider(value: v, max: 100, onChanged: p.setVolume),
+                    data: _sliderTheme(4, 7).copyWith(activeTrackColor: louder ? _louderColor : Colors.white),
+                    child: Slider(
+                      value: v,
+                      max: PlayerSession.maxVolume,
+                      onChanged: (v) => session.setVolume((v - 100).abs() < 4 ? 100 : v),
+                      onChangeEnd: (_) => session.keepVolume(),
+                    ),
                   ),
                 ),
               ),
+            if (slider && louder) Text('${v.round()} %', style: _clockStyle.copyWith(color: _louderColor)),
           ],
         );
       },
@@ -1489,6 +1500,7 @@ class _OptionsSheet extends ConsumerWidget {
                 onMultiView();
               },
             ),
+            _LouderTile(session: session),
             if (onPip != null)
               ListTile(
                 leading: const Icon(Icons.picture_in_picture_alt_rounded),
@@ -1541,6 +1553,32 @@ class _OptionsSheet extends ConsumerWidget {
   }
 }
 
+/// Amplifies a video whose sound is too quiet: a press goes to the next level.
+class _LouderTile extends StatelessWidget {
+  const _LouderTile({required this.session});
+
+  final PlayerSession session;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<double>(
+    stream: session.player.stream.volume,
+    initialData: session.player.state.volume,
+    builder: (context, snap) {
+      final v = snap.data ?? 100;
+      final next = v < 125 ? 125.0 : (v < PlayerSession.maxVolume ? PlayerSession.maxVolume : 100.0);
+      return ListTile(
+        leading: Icon(Icons.volume_up_rounded, color: v > 100 ? _louderColor : null),
+        title: Text(context.l10n.louder),
+        trailing: Text('${v.round()} %', style: Theme.of(context).textTheme.titleMedium),
+        onTap: () async {
+          await session.setVolume(next);
+          await session.keepVolume();
+        },
+      );
+    },
+  );
+}
+
 /// What the player decodes and how, refreshed every second: says where a video
 /// that jerks loses its pictures.
 class _VideoFactsLine extends StatefulWidget {
@@ -1589,6 +1627,7 @@ class _VideoFactsLineState extends State<_VideoFactsLine> {
         if (f.fps != null && f.fps! > 0) l.videoFps(f.fps!.round()),
         f.direct ? l.videoDirect : (f.hardware ? l.videoHardware : l.videoSoftware),
         l.videoDropped(f.dropped),
+        ?f.audio,
       ],
     ];
     return Padding(

@@ -46,6 +46,7 @@ class VideoFacts {
     required this.hardware,
     required this.direct,
     required this.dropped,
+    this.audio,
   });
 
   final String? codec;
@@ -55,6 +56,9 @@ class VideoFacts {
   final bool hardware;
   final bool direct;
   final int dropped;
+
+  /// Codec and number of channels, such as "AC3 5.1".
+  final String? audio;
 }
 
 enum PlaybackError { streamDead, accessDenied, tooManyConnections, noNetwork }
@@ -147,8 +151,10 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     if (dataSaver) await native.setProperty('hls-bitrate', '1500000');
     await _applyPatience();
     if (direct) await _connectSurface(native);
-    // Surround mixed down to two speakers would otherwise clip.
-    await native.setProperty('audio-normalize-downmix', 'yes');
+    // Surround mixed down to two speakers keeps its loudness. Normalised, it
+    // would never clip, but everything comes out 8 dB lower: voices get lost.
+    await native.setProperty('audio-normalize-downmix', 'no');
+    await native.setProperty('volume-max', '${maxVolume.round()}');
     // Silent until its turn comes, see [takeSound].
     if (_oneSound) await native.setProperty('ao', 'null');
   }();
@@ -243,7 +249,9 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     if (native is! NativePlayer || _disposed) return null;
     Future<String> read(String name) => native.getProperty(name);
     final decoder = await read('hwdec-current');
+    final audio = await read('audio-codec-name');
     return VideoFacts(
+      audio: audio.isEmpty ? null : '${audio.toUpperCase()} ${await read('audio-params/hr-channels')}'.trim(),
       codec: player.state.tracks.video.map((t) => t.codec).nonNulls.firstOrNull,
       width: player.state.width,
       height: player.state.height,
@@ -387,6 +395,7 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
   /// Starts at [at], or where the request says.
   Future<void> start({Duration? at}) {
     unawaited(_loadAspect());
+    unawaited(_loadVolume().catchError((_) {}));
     return _open(resumeAt: at ?? _startPosition());
   }
 
@@ -873,6 +882,35 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
   Future<void> goLive() {
     reconnectAttempt = 0;
     return _open();
+  }
+
+  // ---- volume ------------------------------------------------------------------------------
+
+  /// Beyond 100, quiet videos are amplified: up to 10 dB more.
+  static const maxVolume = 150.0;
+
+  double _audible = 100;
+
+  Future<void> setVolume(double volume) {
+    final v = volume.clamp(0.0, maxVolume);
+    if (v > 0) _audible = v;
+    return player.setVolume(v);
+  }
+
+  Future<void> toggleMute() => setVolume(player.state.volume > 0 ? 0 : _audible);
+
+  /// An amplified volume is kept for the next videos of this profile.
+  Future<void> keepVolume() => db.setSetting(
+    'volume',
+    _audible > 100 ? '${_audible.round()}' : null,
+    profileId: profileId,
+  );
+
+  Future<void> _loadVolume() async {
+    final saved = double.tryParse(await db.setting('volume', profileId: profileId) ?? '');
+    // Muted or changed meanwhile: that choice stays.
+    if (saved == null || _disposed || secondary || player.state.volume != 100) return;
+    await setVolume(saved);
   }
 
   /// Kept for the next videos of this profile.

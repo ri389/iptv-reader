@@ -1571,6 +1571,12 @@ abstract class AppLocalizations {
   /// **'Chaîne suivante'**
   String get nextChannel;
 
+  /// No description provided for @louder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renforcer le son'**
+  String get louder;
+
   /// No description provided for @mute.
   ///
   /// In fr, this message translates to:
