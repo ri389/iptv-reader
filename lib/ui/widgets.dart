@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,6 +54,44 @@ String formatClock(Duration d) {
 
 String formatTimeOfDay(BuildContext context, DateTime t) =>
     MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(t), alwaysUse24HourFormat: true);
+
+/// The time of day, kept up to date.
+class CurrentTime extends StatefulWidget {
+  const CurrentTime({super.key, this.style});
+
+  final TextStyle? style;
+
+  @override
+  State<CurrentTime> createState() => _CurrentTimeState();
+}
+
+class _CurrentTimeState extends State<CurrentTime> {
+  late Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _wait();
+  }
+
+  /// Until the next minute begins.
+  void _wait() {
+    final now = DateTime.now();
+    _timer = Timer(Duration(milliseconds: 60050 - now.second * 1000 - now.millisecond), () {
+      setState(() {});
+      _wait();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Text(formatTimeOfDay(context, DateTime.now()), style: widget.style);
+}
 
 /// Network image decoded at its display size to save memory (PER-08).
 class NetImage extends ConsumerWidget {

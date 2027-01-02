@@ -597,6 +597,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
       onAspect: _cycleAspect,
       onExternal: _openExternal,
     );
+    final pillTop = !_controls ? 32.0 : (widget.embedded ? 58.0 : 96.0);
     return Focus(
       focusNode: _rootFocus,
       autofocus: !widget.embedded,
@@ -661,8 +662,8 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
                   _video(),
                   if (buffering && s.reconnectAttempt == 0) const Center(child: CircularProgressIndicator()),
                   if (s.reconnectAttempt > 0 && s.error == null)
-                    _Pill(text: l.reconnecting(s.reconnectAttempt, PlayerSession.maxReconnects)),
-                  if (s.caughtUp && s.error == null && s.reconnectAttempt == 0) _Pill(text: l.pauseTooLong),
+                    _Pill(text: l.reconnecting(s.reconnectAttempt, PlayerSession.maxReconnects), top: pillTop),
+                  if (s.caughtUp && s.error == null && s.reconnectAttempt == 0) _Pill(text: l.pauseTooLong, top: pillTop),
                   if (_volumeDragStart != null || _volumeNotice != null)
                     IgnorePointer(
                       child: _Pill(
@@ -688,7 +689,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
                       ),
                     ),
                   if (_aspectNotice && s.error == null)
-                    IgnorePointer(child: _Pill(text: aspectLabel(l, s.aspect))),
+                    IgnorePointer(child: _Pill(text: aspectLabel(l, s.aspect), top: pillTop)),
                   if (s.error != null) _ErrorPanel(session: s, onClose: widget.onClose),
                   if (s.nextEpisodeCountdown != null) _NextEpisodePanel(session: s),
                   if (s.lighter != null && s.error == null) _LighterPanel(session: s, channel: s.lighter!),
@@ -718,16 +719,19 @@ String playbackErrorMessage(AppLocalizations l, PlaybackError e) => switch (e) {
 };
 
 class _Pill extends StatelessWidget {
-  const _Pill({required this.text, this.alignment = Alignment.topCenter});
+  const _Pill({required this.text, this.alignment = Alignment.topCenter, this.top = 32});
 
   final String text;
   final Alignment alignment;
+
+  /// Lower while the controls are shown: the time is there.
+  final double top;
 
   @override
   Widget build(BuildContext context) => Align(
     alignment: alignment,
     child: Container(
-      margin: const EdgeInsets.all(32),
+      margin: EdgeInsets.fromLTRB(32, top, 32, 32),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(24)),
       child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 16)),
@@ -875,52 +879,7 @@ class _Controls extends StatelessWidget {
                 safe: !embedded,
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(8, embedded ? 6 : 10, 8, embedded ? 16 : 36),
-                  child: Row(
-                    children: [
-                      if (!embedded) ...[
-                        _PointerButton(
-                          icon: Icons.arrow_back_rounded,
-                          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                          onPressed: onClose,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            splitDisplayName(session.title).title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white),
-                          ),
-                        ),
-                      ] else
-                        const Spacer(),
-                      if (live) ...[
-                        if (!embedded)
-                          _PointerButton(icon: Icons.list_rounded, tooltip: l.channelList, onPressed: onChannels),
-                        _PointerButton(
-                          icon: Icons.info_outline_rounded,
-                          tooltip: l.programmeInfo,
-                          onPressed: onProgramme,
-                        ),
-                        if (session.hasPreviousChannel)
-                          _PointerButton(
-                            icon: Icons.history,
-                            tooltip: l.previousChannel,
-                            onPressed: session.previousChannel,
-                          ),
-                      ],
-                      if (onRecord != null) _RecordButton(session: session, onPressed: onRecord!),
-                      if (onPip != null)
-                        _PointerButton(
-                          icon: Icons.picture_in_picture_alt_rounded,
-                          tooltip: l.pip,
-                          size: 26,
-                          onPressed: onPip!,
-                        ),
-                      _PointerButton(icon: Icons.grid_view_rounded, tooltip: l.multiView, size: 26, onPressed: onMultiView),
-                      _PointerButton(icon: Icons.open_in_new_rounded, tooltip: l.openExternal, onPressed: onExternal),
-                    ],
-                  ),
+                  child: _topBar(context),
                 ),
               ),
             ),
@@ -982,6 +941,90 @@ class _Controls extends StatelessWidget {
                 ),
               ),
             ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Title, time in the middle and buttons. Where the buttons reach the middle,
+  /// the time goes below them, or to the free left side inside a page.
+  Widget _topBar(BuildContext context) {
+    final l = context.l10n;
+    final live = session.isLive;
+    final buttons = [
+        if (live) ...[
+          if (!embedded)
+            _PointerButton(icon: Icons.list_rounded, tooltip: l.channelList, onPressed: onChannels),
+          _PointerButton(
+            icon: Icons.info_outline_rounded,
+            tooltip: l.programmeInfo,
+            onPressed: onProgramme,
+          ),
+          if (session.hasPreviousChannel)
+            _PointerButton(
+              icon: Icons.history,
+              tooltip: l.previousChannel,
+              onPressed: session.previousChannel,
+            ),
+        ],
+        if (onRecord != null) _RecordButton(session: session, onPressed: onRecord!),
+        if (onPip != null)
+          _PointerButton(
+            icon: Icons.picture_in_picture_alt_rounded,
+            tooltip: l.pip,
+            size: 26,
+            onPressed: onPip!,
+          ),
+        _PointerButton(icon: Icons.grid_view_rounded, tooltip: l.multiView, size: 26, onPressed: onMultiView),
+        _PointerButton(icon: Icons.open_in_new_rounded, tooltip: l.openExternal, onPressed: onExternal),
+    ];
+    final time = CurrentTime(
+      style: _clockStyle.copyWith(fontSize: embedded ? 15 : 20, shadows: const [Shadow(blurRadius: 6)]),
+    );
+    final title = [
+      _PointerButton(
+        icon: Icons.arrow_back_rounded,
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        onPressed: onClose,
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          splitDisplayName(session.title).title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white),
+        ),
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, c) {
+        final count = (live ? (embedded ? 1 : 2) + (session.hasPreviousChannel ? 1 : 0) : 0) +
+            (onRecord != null ? 1 : 0) +
+            (onPip != null ? 1 : 0) +
+            2;
+        // 48 a button, more for the time of a recording, and half the clock.
+        final centred = c.maxWidth / 2 > count * 48 + (session.recorder != null ? 60 : 0) + 40;
+        if (centred) {
+          return Row(
+            children: [
+              Expanded(child: Row(children: embedded ? const [] : title)),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: time),
+              Expanded(
+                child: Row(mainAxisAlignment: MainAxisAlignment.end, children: buttons),
+              ),
+            ],
+          );
+        }
+        if (embedded) {
+          return Row(children: [const SizedBox(width: 8), time, const Spacer(), ...buttons]);
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(children: [...title, ...buttons]),
+            time,
           ],
         );
       },
