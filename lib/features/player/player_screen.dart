@@ -239,6 +239,11 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
   final _videoKey = GlobalKey();
   int _seekRepeats = 0;
   double? _volumeDragStart;
+
+  /// Shown for a moment after an arrow key changed the volume.
+  double? _volumeNotice;
+  Timer? _volumeTimer;
+  (DateTime, Offset)? _lastClick;
   double _width = 0;
 
   /// Shown while the left half is dragged (LEC-09).
@@ -260,6 +265,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
   @override
   void dispose() {
     _noticeTimer?.cancel();
+    _volumeTimer?.cancel();
     _hideTimer?.cancel();
     unawaited(_recordings.cancel());
     if (_brightnessChanged) unawaited(PlatformBridge.setBrightness(null));
@@ -335,6 +341,32 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
     _showControls();
   }
 
+  /// On a PC two clicks pause or resume, one only shows the controls. Counted
+  /// here and not by [GestureDetector.onDoubleTap], which would hold back every
+  /// button over the video and take two quick presses of one for itself.
+  void _onClick(TapUpDetails d) {
+    final last = _lastClick;
+    final now = DateTime.now();
+    if (last != null &&
+        now.difference(last.$1) < const Duration(milliseconds: 500) &&
+        (d.localPosition - last.$2).distance < 40) {
+      _lastClick = null;
+      return _onOk();
+    }
+    _lastClick = (now, d.localPosition);
+    _showControls();
+  }
+
+  void _stepVolume({required bool up, required bool held}) {
+    final v = PlayerSession.steppedVolume(_volumeNotice ?? _session.player.state.volume, up: up, held: held);
+    unawaited(_session.setVolume(v));
+    setState(() => _volumeNotice = v);
+    _volumeTimer?.cancel();
+    _volumeTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _volumeNotice = null);
+    });
+  }
+
   bool get _panelShown => _session.error != null || _session.nextEpisodeCountdown != null;
 
   /// Many TVs have no small window: no button for it there.
@@ -359,6 +391,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
         return KeyEventResult.handled;
       }
       if (k == LogicalKeyboardKey.keyM) {
+        _volumeNotice = null;
         unawaited(_session.toggleMute());
         return KeyEventResult.handled;
       }
@@ -381,6 +414,23 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
       }
       if (k == LogicalKeyboardKey.channelDown) {
         unawaited(_session.zap(-1));
+        return KeyEventResult.handled;
+      }
+    }
+
+    if (_mouse && !_panelShown) {
+      if (k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.arrowDown) {
+        if (down) {
+          _stepVolume(up: k == LogicalKeyboardKey.arrowUp, held: e is KeyRepeatEvent);
+        } else {
+          unawaited(_session.keepVolume());
+        }
+        return KeyEventResult.handled;
+      }
+      // The arrows being taken, these change channel on a keyboard.
+      if (_session.isLive && e is KeyDownEvent && (k == LogicalKeyboardKey.pageUp || k == LogicalKeyboardKey.pageDown)) {
+        unawaited(_session.zap(k == LogicalKeyboardKey.pageUp ? 1 : -1));
+        _showControls();
         return KeyEventResult.handled;
       }
     }
@@ -563,10 +613,9 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
             _box = c.biggest;
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () {
+              onTapUp: (d) {
                 _rootFocus.requestFocus();
-                // With a mouse the controls follow the pointer; a click pauses.
-                _mouse ? _onOk() : _toggleControls();
+                _mouse ? _onClick(d) : _toggleControls();
               },
               onDoubleTapDown: s.isLive || _mouse
                   ? null
@@ -574,7 +623,7 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
                       if (d.localPosition.dx < _width / 3) unawaited(s.seekBy(const Duration(seconds: -10)));
                       if (d.localPosition.dx > _width * 2 / 3) unawaited(s.seekBy(const Duration(seconds: 10)));
                     },
-              onDoubleTap: _mouse ? widget.onToggleFullscreen : (s.isLive ? null : () {}),
+              onDoubleTap: s.isLive || _mouse ? null : () {},
               // DIR-03 on mobile: swipe to change channel.
               onHorizontalDragEnd: s.isLive && !_mouse
                   ? (d) {
@@ -614,8 +663,13 @@ class _PlayerSurfaceState extends ConsumerState<PlayerSurface> {
                   if (s.reconnectAttempt > 0 && s.error == null)
                     _Pill(text: l.reconnecting(s.reconnectAttempt, PlayerSession.maxReconnects)),
                   if (s.caughtUp && s.error == null && s.reconnectAttempt == 0) _Pill(text: l.pauseTooLong),
-                  if (_volumeDragStart != null)
-                    _Pill(text: '🔊 ${s.player.state.volume.round()} %', alignment: Alignment.centerRight),
+                  if (_volumeDragStart != null || _volumeNotice != null)
+                    IgnorePointer(
+                      child: _Pill(
+                        text: '🔊 ${(_volumeNotice ?? s.player.state.volume).round()} %',
+                        alignment: Alignment.centerRight,
+                      ),
+                    ),
                   if (_brightness != null)
                     _Pill(text: '☀ ${(_brightness! * 100).round()} %', alignment: Alignment.centerLeft),
                   AnimatedOpacity(

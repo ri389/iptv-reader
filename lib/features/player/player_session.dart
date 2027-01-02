@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io' show File;
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart' show TargetPlatform, debugPrint, defaultTargetPlatform, kDebugMode;
@@ -895,6 +896,13 @@ class PlayerSession extends ChangeNotifier implements SoundUser {
     final v = volume.clamp(0.0, maxVolume);
     if (v > 0) _audible = v;
     return player.setVolume(v);
+  }
+
+  /// The volume after one press of an arrow key. A key held down stops at 100:
+  /// amplifying takes a press of its own.
+  static double steppedVolume(double volume, {required bool up, bool held = false}) {
+    final v = (volume + (up ? 5 : -5)).clamp(0.0, maxVolume);
+    return held && up && v > 100 ? math.max(volume, 100) : v;
   }
 
   Future<void> toggleMute() => setVolume(player.state.volume > 0 ? 0 : _audible);

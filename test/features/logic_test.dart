@@ -116,4 +116,15 @@ void main() {
     expect(PlayerSession.hasVideo(tracks([...automatic, const VideoTrack('1', null, null, albumart: true)])), isFalse);
     expect(PlayerSession.hasVideo(tracks([...automatic, const VideoTrack('1', null, null, codec: 'h264')])), isTrue);
   });
+
+  test('the arrow keys step the volume, a held key stops at 100', () {
+    expect(PlayerSession.steppedVolume(50, up: true), 55);
+    expect(PlayerSession.steppedVolume(3, up: false), 0);
+    expect(PlayerSession.steppedVolume(98, up: true, held: true), 100);
+    expect(PlayerSession.steppedVolume(100, up: true, held: true), 100);
+    expect(PlayerSession.steppedVolume(100, up: true), 105);
+    expect(PlayerSession.steppedVolume(120, up: true, held: true), 120);
+    expect(PlayerSession.steppedVolume(120, up: false, held: true), 115);
+    expect(PlayerSession.steppedVolume(150, up: true), 150);
+  });
 }
